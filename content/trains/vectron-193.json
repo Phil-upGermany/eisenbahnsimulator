@@ -28,5 +28,13 @@
   "airDragNPerMps2": {
     "value": 8,
     "estimate": "Angenommen und grob mit der Widerstandskurve im Akiem-Datenblatt (1000 t) verglichen"
-  }
+  },
+  "electricBrakePowerKw": { "value": 6400, "estimate": "Netzbremse wie Antriebsleistung angenommen; das Datenblatt nennt nur 2600 kW Widerstandsbremse bei Gleichstrom" },
+  "pneumaticBrakeForceKn": { "value": 100, "estimate": "Keine Quelle gefunden; angenommen" },
+  "brakeApplyS": { "value": 5, "estimate": "Keine Quelle gefunden; angenommen" },
+  "brakeReleaseS": { "value": 10, "estimate": "Keine Quelle gefunden; angenommen" },
+  "brakeSignalSpeedMps": { "value": 250, "estimate": "Übliche Durchschlagsgeschwindigkeit der Druckluftbremse, nicht an einer Quelle geprüft" },
+  "supplyVoltageKv": { "value": 15, "source": "akiem" },
+  "drivetrainEfficiency": { "value": 0.85, "estimate": "Keine Quelle gefunden; angenommen" },
+  "auxiliaryPowerKw": { "value": 100, "estimate": "Keine Quelle gefunden; angenommen" }
 }

@@ -3,8 +3,8 @@ import { loadTrains, loadWagons } from "../src/data/load";
 import { buildTrain } from "../src/data/toTrain";
 import { STEP_S } from "../src/sim/fixedStep";
 import { availableTractionN, gradeForceN, runningResistanceN } from "../src/sim/forces";
-import { stepTrain } from "../src/sim/step";
-import type { GradeSection, Train, TrainState } from "../src/sim/types";
+import { createTrainState, stepTrain } from "../src/sim/step";
+import type { Controls, GradeSection, Train } from "../src/sim/types";
 
 const unit = (id: string) => loadTrains().find((t) => t.id === id)!;
 const eaos = loadWagons().find((w) => w.id === "eaos-5334")!;
@@ -15,17 +15,19 @@ const freight = (loaded: boolean) =>
 const flat: GradeSection[] = [{ startM: -10_000, gradePermille: 0 }];
 const geislingen: GradeSection[] = [{ startM: -10_000, gradePermille: 22.5 }];
 
+const power = (throttle: number): Controls => ({ throttle, electricBrake: 0, pneumaticBrake: 0 });
+
 function drive(train: Train, profile: GradeSection[], seconds: number, throttle = 1) {
-  let state: TrainState = { positionM: 0, speedMps: 0 };
+  let state = createTrainState(train);
   for (let i = 0; i < seconds / STEP_S; i++) {
-    state = stepTrain(train, profile, state, throttle, STEP_S);
+    state = stepTrain(train, profile, state, power(throttle), STEP_S);
   }
   return state;
 }
 
 describe("Fahrphysik", () => {
   it("Talent 2 beschleunigt in der Ebene glaubwürdig an", () => {
-    const first = stepTrain(talent, flat, { positionM: 0, speedMps: 0 }, 1, STEP_S);
+    const first = stepTrain(talent, flat, createTrainState(talent), power(1), STEP_S);
     expect(first.accelerationMps2).toBeGreaterThan(1);
     expect(first.accelerationMps2).toBeLessThan(1.4);
   });

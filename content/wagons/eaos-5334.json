@@ -30,5 +30,9 @@
   "airDragNPerMps2": {
     "value": 2,
     "estimate": "Angenommen und grob mit der Widerstandskurve im Akiem-Datenblatt (1000 t) verglichen"
-  }
+  },
+  "pneumaticBrakeForceEmptyKn": { "value": 20, "estimate": "Keine Quelle gefunden; angenommen" },
+  "pneumaticBrakeForceLoadedKn": { "value": 55, "estimate": "Keine Quelle gefunden; angenommen" },
+  "brakeApplyS": { "value": 18, "estimate": "Langsame Güterzugbremsstellung angenommen" },
+  "brakeReleaseS": { "value": 40, "estimate": "Langsame Güterzugbremsstellung angenommen" }
 }

@@ -47,5 +47,13 @@
   "airDragNPerMps2": {
     "value": 9,
     "estimate": "Angenommen und grob mit der Widerstandskurve im Akiem-Datenblatt (1000 t) verglichen"
-  }
+  },
+  "electricBrakePowerKw": { "value": 2280, "estimate": "Wie die Dauerleistung des Antriebs angenommen" },
+  "pneumaticBrakeForceKn": { "value": 150, "estimate": "Aus der in der deutschen Wikipedia genannten Bremsverzögerung von 0,9 m/s² und der Masse abgeleitet" },
+  "brakeApplyS": { "value": 3, "estimate": "Keine Quelle gefunden; für das Spielgefühl angenommen" },
+  "brakeReleaseS": { "value": 3, "estimate": "Keine Quelle gefunden; für das Spielgefühl angenommen" },
+  "brakeSignalSpeedMps": { "value": 10000, "estimate": "Elektrisch angesteuert angenommen, wirkt praktisch gleichzeitig" },
+  "supplyVoltageKv": { "value": 15, "source": "wikiDe" },
+  "drivetrainEfficiency": { "value": 0.85, "estimate": "Keine Quelle gefunden; angenommen" },
+  "auxiliaryPowerKw": { "value": 150, "estimate": "Keine Quelle gefunden; angenommen" }
 }

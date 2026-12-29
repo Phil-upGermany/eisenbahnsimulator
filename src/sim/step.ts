@@ -1,38 +1,85 @@
+import {
+  electricBrakeForceN,
+  maxBrakeForceN,
+  pneumaticBrakeForceN,
+  stepPneumaticBrake,
+} from "./brakes";
+import { currentA, electricPowerW } from "./electric";
 import { availableTractionN, gradeForceN, inertialMassKg, runningResistanceN } from "./forces";
-import type { GradeSection, StepResult, Train, TrainState } from "./types";
+import type { Controls, GradeSection, StepResult, Train, TrainState } from "./types";
 
-/**
- * Rechnet einen Zeitschritt. `throttle` ist die Fahrhebelstellung von 0 bis 1.
- * Bremsen folgen in Schritt 2c.
- */
+const clamp01 = (value: number) => Math.min(Math.max(value, 0), 1);
+
+export function createTrainState(train: Train, positionM = 0, speedMps = 0): TrainState {
+  return {
+    positionM,
+    speedMps,
+    brakeDemands: [],
+    brakeLevels: train.vehicles.map(() => 0),
+    drawnJ: 0,
+    recoveredJ: 0,
+  };
+}
+
+/** Rechnet einen Zeitschritt. Sobald gebremst wird, ist die Zugkraft abgeschaltet. */
 export function stepTrain(
   train: Train,
   profile: GradeSection[],
   state: TrainState,
-  throttle: number,
+  controls: Controls,
   dtS: number,
 ): StepResult {
-  const tractiveForceN =
-    Math.min(Math.max(throttle, 0), 1) * availableTractionN(train.traction, state.speedMps);
-  const driveN = tractiveForceN - gradeForceN(train, profile, state.positionM);
-  const resistanceN = runningResistanceN(train, state.speedMps);
+  const electric = clamp01(controls.electricBrake);
+  const pneumatic = clamp01(controls.pneumaticBrake);
+  const braking = electric > 0 || pneumatic > 0;
 
-  // Im Stand wirkt der Widerstand gegen die Richtung, in die der Zug losfahren will.
+  const tractiveForceN = braking
+    ? 0
+    : clamp01(controls.throttle) * availableTractionN(train.traction, state.speedMps);
+
+  const { brakeDemands, brakeLevels } = stepPneumaticBrake(
+    train,
+    state.brakeDemands,
+    state.brakeLevels,
+    pneumatic,
+    dtS,
+  );
+  const electricForceN = electric * electricBrakeForceN(train.traction, state.speedMps);
+  const brakeForceN = Math.min(
+    electricForceN + pneumaticBrakeForceN(train, brakeLevels),
+    maxBrakeForceN(train),
+  );
+
+  const driveN = tractiveForceN - gradeForceN(train, profile, state.positionM);
+  // Widerstand und Bremsen wirken immer gegen die Bewegung.
+  const opposingN = runningResistanceN(train, state.speedMps) + brakeForceN;
+  // Im Stand wirken sie gegen die Richtung, in die der Zug losfahren will.
   const direction = Math.sign(state.speedMps) || Math.sign(driveN);
-  const heldAtRest = state.speedMps === 0 && Math.abs(driveN) <= resistanceN;
+  const heldAtRest = state.speedMps === 0 && Math.abs(driveN) <= opposingN;
   const accelerationMps2 = heldAtRest
     ? 0
-    : (driveN - direction * resistanceN) / inertialMassKg(train);
+    : (driveN - direction * opposingN) / inertialMassKg(train);
 
   let speedMps = state.speedMps + accelerationMps2 * dtS;
   // Beim Richtungswechsel erst anhalten; der nächste Schritt prüft, ob er liegen bleibt.
   if (state.speedMps * speedMps < 0) speedMps = 0;
 
+  const drivePowerW = tractiveForceN * Math.abs(speedMps);
+  const brakePowerW = electricForceN * Math.abs(speedMps);
+  const powerW = electricPowerW(train.supply, drivePowerW, brakePowerW);
+
   return {
     positionM: state.positionM + speedMps * dtS,
     speedMps,
+    brakeDemands,
+    brakeLevels,
+    drawnJ: state.drawnJ + Math.max(powerW, 0) * dtS,
+    recoveredJ: state.recoveredJ + Math.max(-powerW, 0) * dtS,
     accelerationMps2,
     tractiveForceN,
-    wheelPowerW: tractiveForceN * speedMps,
+    brakeForceN,
+    wheelPowerW: drivePowerW - brakePowerW,
+    electricPowerW: powerW,
+    currentA: currentA(train.supply, powerW),
   };
 }

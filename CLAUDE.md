@@ -52,7 +52,8 @@ Danach: zehn Speicherplätze mit Export/Import, einfachere Entspannt-Modi.
   - [x] 2a Schema (`src/data`), Fahrzeugdateien (`content/`): Werte mit `source` oder `estimate`
   - [x] 2b Fahrphysik (`src/sim`), Zugaufbau (`src/data/toTrain.ts`). Fahrwiderstände sind
         Schätzungen, die Haftwertformel (Curtius-Kniffler) ist noch nicht nachgeprüft
-  - [ ] 2c Bremsen, Strom und Energie
+  - [x] 2c Elektrische Bremse und Druckluftbremse, Strom und Energie. Fast alle Bremswerte
+        sind Schätzungen
 - [ ] Handytest zu Meilenstein 1 steht aus (auf Wunsch des Nutzers später, spätestens bei 3)
 - [ ] 3 Strecke und Züge sichtbar, Kamera, Zoom, 40-Wagen-Test
 - [ ] 4 Führerstand und Eingabe

@@ -26,38 +26,49 @@ const common = {
   sources: z.record(z.string(), source),
 };
 
+/** Werte, die jedes Fahrzeug für die Fahrphysik braucht. */
+const running = {
+  emptyMassT: value,
+  maxSpeedKmh: value,
+  rotatingMassFactor: value,
+  rollingResistanceNPerKn: value,
+  /** Luftwiderstand in N je (m/s)^2; beim Triebzug für den ganzen Zug. */
+  airDragNPerMps2: value,
+  /** Zeit, bis die Druckluftbremse voll angelegt bzw. gelöst ist. */
+  brakeApplyS: value,
+  brakeReleaseS: value,
+};
+
 /** Triebfahrzeug: Triebzug oder Lok. Einheiten stehen im Namen. */
 export const tractionSchema = z.strictObject({
   ...common,
+  ...running,
   kind: z.enum(["multipleUnit", "locomotive"]),
   /** Länge jedes Wagenteils von vorn nach hinten; eine Lok hat genau einen. */
   carLengthsM: z.array(value).min(1),
-  emptyMassT: value,
   /** Masse auf den angetriebenen Achsen, begrenzt die Zugkraft (Haftung). */
   drivenMassT: value,
   continuousPowerKw: value,
   /** Höchste Leistung am Rad, die das Spiel zulässt. */
   maxPowerKw: value,
   startingTractiveEffortKn: value,
-  maxSpeedKmh: value,
-  rotatingMassFactor: value,
-  rollingResistanceNPerKn: value,
-  /** Luftwiderstand in N je (m/s)^2; bei Triebzug der ganze Zug. */
-  airDragNPerMps2: value,
   electricBrakeForceKn: value,
+  electricBrakePowerKw: value,
+  pneumaticBrakeForceKn: value,
+  brakeSignalSpeedMps: value,
+  supplyVoltageKv: value,
+  drivetrainEfficiency: value,
+  auxiliaryPowerKw: value,
 });
 
 export const wagonSchema = z.strictObject({
   ...common,
+  ...running,
   kind: z.literal("wagon"),
   lengthM: value,
-  emptyMassT: value,
   maxPayloadT: value,
-  maxSpeedKmh: value,
-  rotatingMassFactor: value,
-  rollingResistanceNPerKn: value,
-  /** Luftwiderstand eines Wagens in N je (m/s)^2. */
-  airDragNPerMps2: value,
+  pneumaticBrakeForceEmptyKn: value,
+  pneumaticBrakeForceLoadedKn: value,
 });
 
 export type TractionFile = z.infer<typeof tractionSchema>;
