@@ -40,6 +40,10 @@ export const tractionSchema = z.strictObject({
   maxPowerKw: value,
   startingTractiveEffortKn: value,
   maxSpeedKmh: value,
+  rotatingMassFactor: value,
+  rollingResistanceNPerKn: value,
+  /** Luftwiderstand in N je (m/s)^2; bei Triebzug der ganze Zug. */
+  airDragNPerMps2: value,
   electricBrakeForceKn: value,
 });
 
@@ -50,6 +54,10 @@ export const wagonSchema = z.strictObject({
   emptyMassT: value,
   maxPayloadT: value,
   maxSpeedKmh: value,
+  rotatingMassFactor: value,
+  rollingResistanceNPerKn: value,
+  /** Luftwiderstand eines Wagens in N je (m/s)^2. */
+  airDragNPerMps2: value,
 });
 
 export type TractionFile = z.infer<typeof tractionSchema>;

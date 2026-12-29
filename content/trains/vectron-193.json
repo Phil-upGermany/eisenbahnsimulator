@@ -16,5 +16,17 @@
   "maxPowerKw": { "value": 6400, "source": "akiem" },
   "startingTractiveEffortKn": { "value": 320, "source": "akiem" },
   "maxSpeedKmh": { "value": 160, "source": "akiem" },
-  "electricBrakeForceKn": { "value": 240, "source": "akiem" }
+  "electricBrakeForceKn": { "value": 240, "source": "akiem" },
+  "rotatingMassFactor": {
+    "value": 1.2,
+    "estimate": "Lok mit Motoren; Wikibooks Fahrdynamik nennt allgemein 1,1 bis 1,5"
+  },
+  "rollingResistanceNPerKn": {
+    "value": 2.5,
+    "estimate": "Keine Quelle für dieses Fahrzeug; üblicher Größenbereich angenommen"
+  },
+  "airDragNPerMps2": {
+    "value": 8,
+    "estimate": "Angenommen und grob mit der Widerstandskurve im Akiem-Datenblatt (1000 t) verglichen"
+  }
 }

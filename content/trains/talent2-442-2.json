@@ -35,5 +35,17 @@
   "electricBrakeForceKn": {
     "value": 120,
     "estimate": "Keine Quelle gefunden; rund 60 % der Anfahrzugkraft angenommen"
+  },
+  "rotatingMassFactor": {
+    "value": 1.1,
+    "estimate": "Triebzug; Wikibooks Fahrdynamik nennt allgemein 1,1 bis 1,5"
+  },
+  "rollingResistanceNPerKn": {
+    "value": 2,
+    "estimate": "Keine Quelle für dieses Fahrzeug; üblicher Größenbereich angenommen"
+  },
+  "airDragNPerMps2": {
+    "value": 9,
+    "estimate": "Angenommen und grob mit der Widerstandskurve im Akiem-Datenblatt (1000 t) verglichen"
   }
 }

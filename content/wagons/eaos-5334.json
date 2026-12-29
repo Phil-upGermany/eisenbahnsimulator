@@ -18,5 +18,17 @@
   "maxSpeedKmh": {
     "value": 100,
     "estimate": "Aus der Zeile „s“ im Lastgrenzenraster abgeleitet, die üblicherweise 100 km/h bedeutet"
+  },
+  "rotatingMassFactor": {
+    "value": 1.05,
+    "estimate": "Wagen ohne Antrieb, nur Radsätze drehen sich"
+  },
+  "rollingResistanceNPerKn": {
+    "value": 1.4,
+    "estimate": "Keine Quelle für dieses Fahrzeug; üblicher Größenbereich angenommen"
+  },
+  "airDragNPerMps2": {
+    "value": 2,
+    "estimate": "Angenommen und grob mit der Widerstandskurve im Akiem-Datenblatt (1000 t) verglichen"
   }
 }

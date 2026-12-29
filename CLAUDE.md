@@ -50,7 +50,8 @@ Danach: zehn Speicherplätze mit Export/Import, einfachere Entspannt-Modi.
 - [x] 1 Grundgerüst (Renderer-Anzeige, Querformat-Hinweis, Vollbild) – Gerätetest offen
 - [ ] 2 Physik mit Tests, Datenschema, Fahrzeugdaten
   - [x] 2a Schema (`src/data`), Fahrzeugdateien (`content/`): Werte mit `source` oder `estimate`
-  - [ ] 2b Fahrphysik (Zugkraft, Fahrwiderstand, Steigung). Für den Fahrwiderstand fehlt noch eine Quelle
+  - [x] 2b Fahrphysik (`src/sim`), Zugaufbau (`src/data/toTrain.ts`). Fahrwiderstände sind
+        Schätzungen, die Haftwertformel (Curtius-Kniffler) ist noch nicht nachgeprüft
   - [ ] 2c Bremsen, Strom und Energie
 - [ ] Handytest zu Meilenstein 1 steht aus (auf Wunsch des Nutzers später, spätestens bei 3)
 - [ ] 3 Strecke und Züge sichtbar, Kamera, Zoom, 40-Wagen-Test
