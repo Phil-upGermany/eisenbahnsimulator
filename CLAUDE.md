@@ -55,7 +55,8 @@ Danach: zehn Speicherplätze mit Export/Import, einfachere Entspannt-Modi.
   - [x] 2c Elektrische Bremse und Druckluftbremse, Strom und Energie. Fast alle Bremswerte
         sind Schätzungen
 - [ ] Handytest zu Meilenstein 1 steht aus (auf Wunsch des Nutzers später, spätestens bei 3)
-- [ ] 3 Strecke und Züge sichtbar, Kamera, Zoom (gebaut) – 40-Wagen-Test auf PC und Handy offen.
+- [ ] 3 Strecke und Züge sichtbar, Kamera, Zoom (gebaut) – 40-Wagen-Test am PC bestanden
+      (165 FPS, langsamstes Bild 6–12 ms, gemeldet 2026-12-29), Handy offen.
       Knöpfe Gas/Rollen/Bremse (`src/ui/drivePanel.ts`) sind vorläufig bis Meilenstein 4
 - [ ] 4 Führerstand und Eingabe
 - [ ] 5 Bahnhöfe und Signale
