@@ -1,4 +1,12 @@
-import { parseTraction, parseWagon } from "./parse";
+import { parseTrack, parseTraction, parseWagon } from "./parse";
+
+const trackFiles = import.meta.glob("../../content/tracks/*.json", {
+  eager: true,
+  import: "default",
+});
+
+export const loadTracks = () =>
+  Object.entries(trackFiles).map(([file, data]) => parseTrack(file, data));
 
 // Alle Dateien in den Ordnern werden automatisch geladen:
 // Ein neues Fahrzeug ist nur eine neue JSON-Datei.

@@ -12,6 +12,21 @@
     <button id="renderer" type="button">Renderer</button>
     <button id="vollbild" type="button">Vollbild</button>
   </div>
+  <div id="auswahl">
+    <select id="zug" aria-label="Zug"></select>
+    <select id="wagen" aria-label="Anzahl Wagen"></select>
+    <select id="ladung" aria-label="Ladung"></select>
+  </div>
+  <div id="fahren">
+    <button type="button" data-mode="bremse" aria-pressed="false">Bremse</button>
+    <button type="button" data-mode="rollen" aria-pressed="true">Rollen</button>
+    <button type="button" data-mode="gas" aria-pressed="false">Gas</button>
+  </div>
+  <div id="zoom">
+    <button type="button" data-zoom="in" aria-label="Hineinzoomen">+</button>
+    <button type="button" data-zoom="out" aria-label="Herauszoomen">−</button>
+    <button type="button" data-zoom="auto">Auto</button>
+  </div>
   <div id="querformat">Bitte dreh dein Gerät ins Querformat.</div>
   <script type="module" src="/src/app/main.ts"></script>
 </body>

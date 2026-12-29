@@ -10,6 +10,7 @@
     }
   },
   "carLengthsM": [{ "value": 18.98, "source": "akiem" }],
+  "carSprites": ["locomotive"],
   "emptyMassT": { "value": 90, "source": "akiem" },
   "drivenMassT": { "value": 90, "source": "akiem" },
   "continuousPowerKw": { "value": 6400, "source": "akiem" },

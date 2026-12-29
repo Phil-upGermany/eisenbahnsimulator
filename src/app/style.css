@@ -31,8 +31,38 @@ html, body {
   gap: 8px;
 }
 
-#knoepfe button {
+#auswahl, #fahren, #zoom {
+  position: fixed;
+  display: flex;
+  gap: 8px;
+  bottom: max(8px, env(safe-area-inset-bottom));
+}
+
+#auswahl { left: max(8px, env(safe-area-inset-left)); }
+#fahren { right: max(8px, env(safe-area-inset-right)); }
+
+#zoom {
+  bottom: 72px;
+  right: max(8px, env(safe-area-inset-right));
+  flex-direction: column;
+}
+
+#auswahl select {
+  min-height: 44px;
+  max-width: 11rem;
+  border: 0;
+  border-radius: 6px;
+  background: #000c;
+  color: #fff;
+  font: inherit;
+}
+
+#fahren button { min-width: 72px; min-height: 52px; }
+#fahren button[aria-pressed="true"] { background: #1c6dd0; }
+
+#knoepfe button, #fahren button, #zoom button {
   min-height: 44px; /* groß genug für Finger */
+  min-width: 44px;
   padding: 0 14px;
   border: 0;
   border-radius: 6px;

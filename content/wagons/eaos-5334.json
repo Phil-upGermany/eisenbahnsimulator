@@ -9,6 +9,8 @@
       "accessed": "2026-12-29"
     }
   },
+  "sprite": "gondolaEmpty",
+  "loadedSprite": "gondolaLoaded",
   "lengthM": { "value": 14.04, "source": "rcg" },
   "emptyMassT": {
     "value": 21.6,

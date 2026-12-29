@@ -1,0 +1,16 @@
+{
+  "id": "geislingen-amstetten",
+  "name": "Geislingen (Steige) – Amstetten (Württ)",
+  "note": "Bahnhofsnamen und Größenordnung (rund 6 km, bis 22,5 ‰) nach Wikipedia 'Geislinger Steige'. Gleisverlauf, Kilometerlagen und Bahnsteiglängen sind vereinfacht angenommen.",
+  "startM": -900,
+  "endM": 7200,
+  "grades": [
+    { "startM": -900, "gradePermille": 0 },
+    { "startM": 400, "gradePermille": 22.5 },
+    { "startM": 5400, "gradePermille": 0 }
+  ],
+  "stations": [
+    { "name": "Geislingen (Steige)", "positionM": 0, "platformLengthM": 210 },
+    { "name": "Amstetten (Württ)", "positionM": 6000, "platformLengthM": 210 }
+  ]
+}

@@ -1,5 +1,6 @@
 import type { Train, Vehicle } from "../sim/types";
 import type { TractionFile, WagonFile } from "./schema";
+import type { SpriteName } from "./spriteNames";
 
 const KG_PER_T = 1000;
 const KMH_PER_MPS = 3.6;
@@ -8,6 +9,29 @@ export interface WagonOrder {
   wagon: WagonFile;
   count: number;
   loaded: boolean;
+}
+
+export interface VehicleLook {
+  sprite: SpriteName;
+  lengthM: number;
+}
+
+/** Bilder und Längen in derselben Reihenfolge wie `buildTrain(...).vehicles`. */
+export function vehicleLooks(unit: TractionFile, order?: WagonOrder): VehicleLook[] {
+  const looks: VehicleLook[] = unit.carLengthsM.map((car, i) => ({
+    sprite: unit.carSprites[i] ?? unit.carSprites[0]!,
+    lengthM: car.value,
+  }));
+  if (order) {
+    const { wagon, count, loaded } = order;
+    for (let i = 0; i < count; i++) {
+      looks.push({
+        sprite: loaded ? wagon.loadedSprite : wagon.sprite,
+        lengthM: wagon.lengthM.value,
+      });
+    }
+  }
+  return looks;
 }
 
 /** Baut aus den Datendateien einen Zug für die Physik und rechnet in SI um. */

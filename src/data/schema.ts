@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { SPRITE_NAMES } from "./spriteNames";
 
 /**
  * Jede technische Zahl braucht eine Herkunft: entweder `source`
@@ -46,6 +47,8 @@ export const tractionSchema = z.strictObject({
   kind: z.enum(["multipleUnit", "locomotive"]),
   /** Länge jedes Wagenteils von vorn nach hinten; eine Lok hat genau einen. */
   carLengthsM: z.array(value).min(1),
+  /** Bild je Wagenteil, in derselben Reihenfolge wie `carLengthsM`. */
+  carSprites: z.array(z.enum(SPRITE_NAMES)).min(1),
   /** Masse auf den angetriebenen Achsen, begrenzt die Zugkraft (Haftung). */
   drivenMassT: value,
   continuousPowerKw: value,
@@ -69,7 +72,35 @@ export const wagonSchema = z.strictObject({
   maxPayloadT: value,
   pneumaticBrakeForceEmptyKn: value,
   pneumaticBrakeForceLoadedKn: value,
+  sprite: z.enum(SPRITE_NAMES),
+  loadedSprite: z.enum(SPRITE_NAMES),
 });
+
+/** Strecke. Dieselben Daten soll später auch die Karte verwenden. */
+export const trackSchema = z
+  .strictObject({
+    id: common.id,
+    name: common.name,
+    /** Herkunft der Angaben und was davon angenommen ist. */
+    note: z.string().min(1),
+    startM: z.number(),
+    endM: z.number(),
+    grades: z.array(z.strictObject({ startM: z.number(), gradePermille: z.number() })).min(1),
+    stations: z
+      .array(
+        z.strictObject({
+          name: z.string().min(1),
+          positionM: z.number(),
+          platformLengthM: z.number().positive(),
+        }),
+      )
+      .min(2),
+  })
+  .refine((t) => t.grades.every((g, i) => i === 0 || g.startM > t.grades[i - 1]!.startM), {
+    message: "'grades' muss nach startM aufsteigend sortiert sein",
+  });
+
+export type TrackFile = z.infer<typeof trackSchema>;
 
 export type TractionFile = z.infer<typeof tractionSchema>;
 export type WagonFile = z.infer<typeof wagonSchema>;
