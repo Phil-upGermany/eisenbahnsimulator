@@ -28,8 +28,9 @@ interpoliert. Karte und Strecke nutzen dieselben Daten. Welt in Chunks.
 - Push auf `main` veröffentlicht: https://phil-upgermany.github.io/eisenbahnsimulator/
 
 ## Ordner
-`src/sim` Physik, `src/render` PixiJS, `src/ui` HTML-Bedienoberfläche, `src/app`
-Verbindung; später `src/data`, `src/input`, `src/storage`, `content/`, `assets/`.
+`src/sim` Physik, `src/data` Schemas und Laden, `src/render` PixiJS (Platzhaltergrafik in
+`pixelArt/`), `src/ui` HTML-Bedienoberfläche, `src/app` Verbindung, `content/` Datendateien;
+später `src/input`, `src/storage`, `assets/`.
 `public/test.html` ist die Geräte-Testseite.
 
 ## Erste Version
@@ -47,17 +48,41 @@ Verbindung; später `src/data`, `src/input`, `src/storage`, `content/`, `assets/
 Danach: zehn Speicherplätze mit Export/Import, einfachere Entspannt-Modi.
 
 ## Stand
-- [x] 1 Grundgerüst (Renderer-Anzeige, Querformat-Hinweis, Vollbild) – Gerätetest offen
+- [x] 1 Grundgerüst (Renderer-Anzeige, Querformat-Hinweis, Vollbild)
 - [x] 2 Physik mit Tests, Datenschema, Fahrzeugdaten
   - [x] 2a Schema (`src/data`), Fahrzeugdateien (`content/`): Werte mit `source` oder `estimate`
   - [x] 2b Fahrphysik (`src/sim`), Zugaufbau (`src/data/toTrain.ts`). Fahrwiderstände sind
         Schätzungen, die Haftwertformel (Curtius-Kniffler) ist noch nicht nachgeprüft
   - [x] 2c Elektrische Bremse und Druckluftbremse, Strom und Energie. Fast alle Bremswerte
         sind Schätzungen
-- [ ] Handytest zu Meilenstein 1 steht aus (auf Wunsch des Nutzers später, spätestens bei 3)
-- [ ] 3 Strecke und Züge sichtbar, Kamera, Zoom (gebaut) – 40-Wagen-Test am PC bestanden
-      (165 FPS, langsamstes Bild 6–12 ms, gemeldet 2026-12-29), Handy offen.
-      Knöpfe Gas/Rollen/Bremse (`src/ui/drivePanel.ts`) sind vorläufig bis Meilenstein 4
-- [ ] 4 Führerstand und Eingabe
-- [ ] 5 Bahnhöfe und Signale
-- [ ] 6 Einstellungen, Renderer-Umschalter, 60-FPS-Messung
+- [x] 3 Strecke und Züge sichtbar, Folgekamera, Zoom. 40-Wagen-Test bestanden
+      (gemeldet 2026-12-29): PC 165 FPS (langsamstes Bild 6–12 ms), Handy stabil 60 FPS
+      (17 ms), obwohl das Display 120 Hz kann. Ursache ungeklärt, Ziel 60 FPS ist erfüllt.
+      Welcher Renderer am Handy lief und ob WebGL dort gleich läuft, wurde nicht gemeldet.
+- [ ] **4 Führerstand und Eingabe (als Nächstes)**
+  - Gemeinsame Eingabeschicht `src/input` für Tastatur (WASD/Pfeile, Escape), Maus,
+    Touch und Gamepad
+  - Führerstände als Datendateien (`content/cabs/`), je Fahrzeug eigene Bedienlogik,
+    am Original orientiert
+  - Tacho, Zugkraft-, Leistungs- und Stromanzeige (Werte liefert `StepResult`)
+  - Ersetzt die vorläufigen Knöpfe in `src/ui/drivePanel.ts`
+- [ ] 5 Bahnhöfe und Signale (Vor- und Hauptsignal, Zwangsbremsung, Steigungswarnung)
+- [ ] 6 Einstellungen in IndexedDB mit Version, Renderer-Umschalter, 60-FPS-Messung
+
+## Arbeitsweise mit diesem Nutzer
+- Vor jedem Commit auf Zugangsdaten und private Daten prüfen (Repository ist öffentlich).
+  Git ist im Repository mit der GitHub-noreply-Adresse eingerichtet; so lassen.
+- Vor Installationen fragen. Kein Force-Push, nichts löschen ohne Rückfrage.
+- Nach einem Push den Workflow-Lauf prüfen (`gh run watch`).
+
+## Hinweise zur Umgebung (Windows-PC)
+- Findet die Shell `git`, `node` oder `gh` nicht, die Ordner unter `%ProgramFiles%`
+  (`Git\cmd`, `nodejs`, `GitHub CLI`) vorn an `Path` setzen.
+- Lokale Vorschau: `.claude/launch.json`, Eintrag `vorschau` (nach `npm run build`).
+  Im eingebauten Browser im Hintergrund ist die Seite stark gedrosselt: FPS dort
+  nicht bewerten.
+
+## Offene Unsicherheiten
+- Schätzungen in den Datendateien sind als `estimate` markiert (Fahrwiderstand, Bremsen).
+- Haftwertformel in `src/sim/forces.ts` und Durchschlagsgeschwindigkeit 250 m/s sind
+  nicht an einer Quelle geprüft.
