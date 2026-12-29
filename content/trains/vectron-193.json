@@ -1,0 +1,20 @@
+{
+  "id": "vectron-193",
+  "name": "Vectron (BR 193)",
+  "kind": "locomotive",
+  "sources": {
+    "akiem": {
+      "title": "Akiem: Fact sheet Vectron BR 193",
+      "url": "https://www.akiem.com/wp-content/uploads/2020/09/Fiche-Technique-Vectron-EN.pdf",
+      "accessed": "2026-12-29"
+    }
+  },
+  "carLengthsM": [{ "value": 18.98, "source": "akiem" }],
+  "emptyMassT": { "value": 90, "source": "akiem" },
+  "drivenMassT": { "value": 90, "source": "akiem" },
+  "continuousPowerKw": { "value": 6400, "source": "akiem" },
+  "maxPowerKw": { "value": 6400, "source": "akiem" },
+  "startingTractiveEffortKn": { "value": 320, "source": "akiem" },
+  "maxSpeedKmh": { "value": 160, "source": "akiem" },
+  "electricBrakeForceKn": { "value": 240, "source": "akiem" }
+}

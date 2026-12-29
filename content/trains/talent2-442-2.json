@@ -1,0 +1,39 @@
+{
+  "id": "talent2-442-2",
+  "name": "Talent 2 (442.2, vierteilig)",
+  "kind": "multipleUnit",
+  "sources": {
+    "wikiDe": {
+      "title": "Wikipedia: Bombardier Talent 2",
+      "url": "https://de.wikipedia.org/wiki/Bombardier_Talent_2",
+      "accessed": "2026-12-29"
+    },
+    "wikiEn": {
+      "title": "Wikipedia (en): Bombardier Talent 2",
+      "url": "https://en.wikipedia.org/wiki/Bombardier_Talent_2",
+      "accessed": "2026-12-29"
+    }
+  },
+  "carLengthsM": [
+    { "value": 20.05, "source": "wikiEn" },
+    { "value": 16.1, "source": "wikiEn" },
+    { "value": 16.1, "source": "wikiEn" },
+    { "value": 20.05, "source": "wikiEn" }
+  ],
+  "emptyMassT": {
+    "value": 144,
+    "estimate": "Mitte zwischen Dreiteiler (114 t) und Fünfteiler (173 t) laut deutscher Wikipedia"
+  },
+  "drivenMassT": {
+    "value": 75,
+    "estimate": "Drei von fünf Drehgestellen angetrieben (aus 6 Fahrmotoren gefolgert), etwa halbe Zugmasse"
+  },
+  "continuousPowerKw": { "value": 2280, "source": "wikiDe" },
+  "maxPowerKw": { "value": 3030, "source": "wikiDe" },
+  "startingTractiveEffortKn": { "value": 204.8, "source": "wikiDe" },
+  "maxSpeedKmh": { "value": 160, "source": "wikiDe" },
+  "electricBrakeForceKn": {
+    "value": 120,
+    "estimate": "Keine Quelle gefunden; rund 60 % der Anfahrzugkraft angenommen"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "id": "eaos-5334",
+  "name": "Offener Güterwagen Eaos (5334)",
+  "kind": "wagon",
+  "sources": {
+    "rcg": {
+      "title": "Rail Cargo Group: Fact sheet Eaos I 5334, 5341 (Stand 2024)",
+      "url": "https://www.railcargo.com/bg/dam/jcr:c79eced4-6f4b-402f-b167-83f773713463/eaos-fs.pdf",
+      "accessed": "2026-12-29"
+    }
+  },
+  "lengthM": { "value": 14.04, "source": "rcg" },
+  "emptyMassT": {
+    "value": 21.6,
+    "estimate": "Datenblatt nennt 20,05 bis 23,1 t; mittlerer Wert gewählt"
+  },
+  "maxPayloadT": { "value": 57.5, "source": "rcg" },
+  "maxSpeedKmh": {
+    "value": 100,
+    "estimate": "Aus der Zeile „s“ im Lastgrenzenraster abgeleitet, die üblicherweise 100 km/h bedeutet"
+  }
+}
