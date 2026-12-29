@@ -1,0 +1,55 @@
+# Eisenbahnsimulator
+
+2D-Eisenbahnsimulator in Seitenansicht (Pixel-Art) für den Browser.
+Vision: `docs/PROJEKTBESCHREIBUNG.md`. Bei Widersprüchen gilt diese Datei
+(z. B. Browserspiel statt Godot).
+
+## Regeln
+- Der Nutzer ist Programmieranfänger: auf Deutsch antworten, verständlich erklären.
+- Kleine Schritte. Nach jedem Schritt `npm test` und `npm run build`, committen und
+  sagen, was auf welchem Gerät zu prüfen ist.
+- Keine Komplettneuschreibungen, keine neuen Abhängigkeiten ohne Rückfrage.
+- Größere Änderungen erst besprechen.
+- `src/sim` importiert weder PixiJS noch DOM; SI-Einheiten, Einheit im Namen (`speedMps`).
+- Fahrzeuge, Wagen, Führerstände und Strecken sind Datendateien mit geprüftem Schema.
+  Ein neues Fahrzeug braucht keine Änderung am Kerncode.
+- Fahrzeugdaten recherchieren, Quelle in der Datendatei, Schätzungen markieren.
+- Keine Logos oder fremden Grafiken ohne Nutzungsrecht (Repository ist öffentlich).
+
+## Technik
+TypeScript (strict), Vite, PixiJS v8, Vitest; Zod ist freigegeben (ab Meilenstein 2).
+WebGPU bevorzugt, Rückfall auf WebGL. Physik mit festem Zeitschritt, Darstellung
+interpoliert. Karte und Strecke nutzen dieselben Daten. Welt in Chunks.
+
+## Befehle
+- `npm run dev` Entwicklungsserver
+- `npm test` Tests
+- `npm run build` Typprüfung und Build nach `dist/`
+- Push auf `main` veröffentlicht: https://phil-upgermany.github.io/eisenbahnsimulator/
+
+## Ordner
+`src/sim` Physik, `src/render` PixiJS, `src/ui` HTML-Bedienoberfläche, `src/app`
+Verbindung; später `src/data`, `src/input`, `src/storage`, `content/`, `assets/`.
+`public/test.html` ist die Geräte-Testseite.
+
+## Erste Version
+- Talent 2 (BR 442) und Vectron (BR 193) mit leeren/beladenen Güterwagen.
+- Strecke Geislingen (Steige) – Amstetten (Württ), Verlauf vereinfacht, rund 6 km,
+  bis 22,5 ‰; zwei Bahnhöfe, Vor- und Hauptsignal. Warnung, wenn der Zug die
+  Steigung nicht schafft.
+- Realistisches Fahren, Zwangsbremsung bei Rot, noch keine PZB/LZB.
+- Zwei Bremsarten, Tacho, Zugkraft- und Leistungsanzeige, Folgekamera mit Zoom.
+- Tastatur, Touch, Gamepad. Nur Einstellungen speichern.
+- Ziel: 60 FPS mit 40 Wagen. Testgeräte: PC und Android-16-Handy, jeweils Vivaldi.
+  Steam Deck später, wenn überhaupt.
+- Nicht enthalten: Arcade, Wirtschaft, Karte, Wetter, Fahrgäste.
+
+Danach: zehn Speicherplätze mit Export/Import, einfachere Entspannt-Modi.
+
+## Stand
+- [x] 1 Grundgerüst (Renderer-Anzeige, Querformat-Hinweis, Vollbild) – Gerätetest offen
+- [ ] 2 Physik mit Tests, Datenschema, Fahrzeugdaten
+- [ ] 3 Strecke und Züge sichtbar, Kamera, Zoom, 40-Wagen-Test
+- [ ] 4 Führerstand und Eingabe
+- [ ] 5 Bahnhöfe und Signale
+- [ ] 6 Einstellungen, Renderer-Umschalter, 60-FPS-Messung

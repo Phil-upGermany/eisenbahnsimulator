@@ -2,67 +2,17 @@
 <html lang="de">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Eisenbahnsimulator – Testseite</title>
-  <style>
-    :root { color-scheme: light dark; }
-    body { font-family: system-ui, sans-serif; max-width: 36rem; margin: 3rem auto; padding: 0 1rem; }
-    dl { display: grid; grid-template-columns: max-content 1fr; gap: .5rem 1.5rem; }
-    dt { font-weight: 600; }
-    dd { margin: 0; }
-  </style>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Eisenbahnsimulator</title>
 </head>
 <body>
-  <h1>Eisenbahnsimulator läuft</h1>
-  <dl>
-    <dt>Bildschirm</dt><dd id="bildschirm">wird geprüft …</dd>
-    <dt>Browserfenster</dt><dd id="fenster">wird geprüft …</dd>
-    <dt>WebGPU</dt><dd id="webgpu">wird geprüft …</dd>
-    <dt>WebGL2</dt><dd id="webgl2">wird geprüft …</dd>
-    <dt>Gamepad</dt><dd id="gamepad">wird geprüft …</dd>
-  </dl>
-  <noscript>Für diese Seite muss JavaScript eingeschaltet sein.</noscript>
-
-  <script>
-    const zeige = (id, text) => {
-      const feld = document.getElementById(id);
-      if (feld.textContent !== text) feld.textContent = text;
-    };
-
-    function zeigeGroesse() {
-      zeige("bildschirm", `${screen.width} × ${screen.height} (Skalierung ${window.devicePixelRatio})`);
-      zeige("fenster", `${window.innerWidth} × ${window.innerHeight}`);
-    }
-    addEventListener("resize", zeigeGroesse);
-    zeigeGroesse();
-
-    const gl = document.createElement("canvas").getContext("webgl2");
-    zeige("webgl2", gl ? "verfügbar" : "nicht verfügbar");
-
-    async function pruefeWebGPU() {
-      try {
-        // Nur navigator.gpu reicht nicht: Erst ein Adapter zeigt, dass es wirklich geht.
-        const adapter = navigator.gpu && await navigator.gpu.requestAdapter();
-        zeige("webgpu", adapter ? "verfügbar" : "nicht verfügbar");
-      } catch {
-        zeige("webgpu", "nicht verfügbar");
-      }
-    }
-    pruefeWebGPU();
-
-    // Browser melden ein Gamepad erst, nachdem eine Taste darauf gedrückt wurde.
-    function zeigeGamepads() {
-      if (!navigator.getGamepads) {
-        zeige("gamepad", "wird von diesem Browser nicht unterstützt");
-        return;
-      }
-      const namen = [...navigator.getGamepads()].filter(Boolean).map((pad) => pad.id);
-      zeige("gamepad", namen.length
-        ? `erkannt: ${namen.join(", ")}`
-        : "keines erkannt (bitte eine Taste auf dem Gamepad drücken)");
-    }
-    setInterval(zeigeGamepads, 500);
-    zeigeGamepads();
-  </script>
+  <div id="spiel"></div>
+  <pre id="debug">Lädt …</pre>
+  <div id="knoepfe">
+    <button id="renderer" type="button">Renderer</button>
+    <button id="vollbild" type="button">Vollbild</button>
+  </div>
+  <div id="querformat">Bitte dreh dein Gerät ins Querformat.</div>
+  <script type="module" src="/src/app/main.ts"></script>
 </body>
 </html>

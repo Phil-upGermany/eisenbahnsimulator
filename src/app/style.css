@@ -1,0 +1,57 @@
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #111;
+  color: #fff;
+  font-family: system-ui, sans-serif;
+  /* Verhindert Scrollen und Zoomen der Seite bei Touch-Bedienung. */
+  touch-action: none;
+  user-select: none;
+}
+
+#spiel canvas { display: block; }
+
+#debug {
+  position: fixed;
+  top: max(8px, env(safe-area-inset-top));
+  left: max(8px, env(safe-area-inset-left));
+  margin: 0;
+  padding: 6px 10px;
+  background: #000a;
+  border-radius: 6px;
+  font: 13px/1.4 ui-monospace, monospace;
+}
+
+#knoepfe {
+  position: fixed;
+  top: 8px;
+  right: max(8px, env(safe-area-inset-right));
+  display: flex;
+  gap: 8px;
+}
+
+#knoepfe button {
+  min-height: 44px; /* groß genug für Finger */
+  padding: 0 14px;
+  border: 0;
+  border-radius: 6px;
+  background: #000a;
+  color: #fff;
+  font: inherit;
+}
+
+#querformat { display: none; }
+
+@media (orientation: portrait) and (pointer: coarse) {
+  #querformat {
+    display: grid;
+    place-items: center;
+    position: fixed;
+    inset: 0;
+    padding: 2rem;
+    background: #111;
+    text-align: center;
+    font-size: 1.4rem;
+  }
+}

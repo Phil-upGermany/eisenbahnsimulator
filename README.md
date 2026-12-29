@@ -1,12 +1,19 @@
 # Eisenbahnsimulator
 
-Ein Eisenbahnsimulator für den Browser. Das Projekt ist noch ganz am Anfang:
-Bisher gibt es nur eine Testseite, die Browser und Geräte prüft.
+Ein 2D-Eisenbahnsimulator in Seitenansicht für den Browser. Das Projekt ist am
+Anfang: Bisher gibt es ein Grundgerüst, noch keine Züge.
 
-## Testseite
+- Spiel: https://phil-upgermany.github.io/eisenbahnsimulator/
+- Geräte-Testseite: https://phil-upgermany.github.io/eisenbahnsimulator/test.html
 
-Die Seite zeigt Bildschirmgröße, WebGPU, WebGL2 und erkannte Gamepads.
-Lokal kannst du `index.html` einfach per Doppelklick öffnen.
+## Entwickeln
+
+```powershell
+npm install
+npm run dev
+npm test
+npm run build
+```
 
 ## Veröffentlichen
 
