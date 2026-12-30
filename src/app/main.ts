@@ -7,12 +7,13 @@ import { createCamera } from "../render/camera";
 import { activeRenderer, createRenderer } from "../render/createRenderer";
 import { createScene } from "../render/scene";
 import { itemsAhead, speedLimitAt } from "../sim/ahead";
+import { maxBrakeForceN } from "../sim/brakes";
 import { STANDSTILL_MPS } from "../sim/cab";
 import { createCabView } from "../ui/cabView";
 import { createDebugOverlay } from "../ui/debugOverlay";
 import { setupMenu, setupToggle } from "../ui/menu";
 import { setupFullscreenButton, setupRendererButton } from "../ui/screenButtons";
-import { createTrackStrip, STRIP_RANGE_M } from "../ui/trackStrip";
+import { createTrackStrip, stripRangeM } from "../ui/trackStrip";
 import { setupSelect } from "../ui/trainSelect";
 import { setupZoom } from "../ui/zoomButtons";
 import { readChoice, WAGON_COUNTS } from "./choice";
@@ -84,7 +85,13 @@ async function start() {
     cabFile,
     {
       maxSpeedKmh: choice.unit.maxSpeedKmh.value,
-      maxForceN: Math.max(traction.startingForceN, traction.electricBrakeForceN),
+      trainMaxKmh: traction.maxSpeedMps * 3.6,
+      maxForceN: traction.startingForceN,
+      maxBrakeForceN: Math.min(
+        traction.electricBrakeForceN +
+          train.vehicles.reduce((sum, v) => sum + v.pneumaticBrakeForceN, 0),
+        maxBrakeForceN(train),
+      ),
       maxPowerW: traction.maxPowerW / supply.efficiency + supply.auxiliaryPowerW,
       maxCurrentA:
         (traction.maxPowerW / supply.efficiency + supply.auxiliaryPowerW) / supply.voltageV,
@@ -124,6 +131,7 @@ async function start() {
   );
   wagonSelect.disabled = loadSelect.disabled = choice.unit.kind !== "locomotive";
 
+  let rangeM = stripRangeM(0);
   app.ticker.add((ticker) => {
     const frameS = ticker.elapsedMS / 1000;
     keyboard.update(frameS);
@@ -149,13 +157,16 @@ async function start() {
 
     if (!stripRoot.hidden) {
       const direction = cab.direction === -1 ? -1 : 1;
-      const items = itemsAhead(track, frontM, direction, STRIP_RANGE_M);
+      // Die Reichweite folgt dem Tempo weich, damit die Marken nicht springen.
+      const wantedM = stripRangeM(Math.abs(state.speedMps) * 3.6);
+      rangeM += (wantedM - rangeM) * (1 - Math.exp(-frameS));
+      const items = itemsAhead(track, frontM, direction, rangeM);
       let farStation = null;
       if (!items.some((i) => i.kind === "station")) {
         const next = itemsAhead(track, frontM, direction, Infinity).find((i) => i.kind === "station");
         if (next) farStation = { name: next.label, distanceM: next.distanceM };
       }
-      strip.update({ items, limitKmh, farStation });
+      strip.update({ items, rangeM, limitKmh, farStation });
     }
 
     overlay.update(frameS, () => [

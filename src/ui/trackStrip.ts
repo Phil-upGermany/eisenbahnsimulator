@@ -2,10 +2,14 @@
 import type { AheadItem } from "../sim/ahead";
 import { make, textWriter, writer } from "./dom";
 
-export const STRIP_RANGE_M = 2000;
+/** Je schneller, desto weiter reicht die Leiste: rund 90 s Fahrzeit. */
+export function stripRangeM(speedKmh: number): number {
+  return Math.min(Math.max(speedKmh * 25, 1000), 4000);
+}
 
 export interface StripData {
   items: AheadItem[];
+  rangeM: number;
   limitKmh: number | null;
   /** Nächster Haltepunkt, falls er weiter weg ist, als die Leiste reicht. */
   farStation: { name: string; distanceM: number } | null;
@@ -20,7 +24,11 @@ export function createTrackStrip(root: HTMLElement) {
   const limit = make("div", "schild");
   const line = make("div", "linie");
   const far = make("div", "fern");
+  const own = make("div", "selbst");
+  const end = make("div", "ende");
+  line.append(own, end);
   root.replaceChildren(limit, line, far);
+  const setEnd = textWriter(end);
   const setLimit = textWriter(limit);
   const setFar = textWriter(far);
   const markers: { node: HTMLElement; sign: HTMLElement; text: HTMLElement }[] = [];
@@ -51,10 +59,11 @@ export function createTrackStrip(root: HTMLElement) {
   }
 
   return {
-    update({ items, limitKmh, farStation }: StripData) {
+    update({ items, rangeM, limitKmh, farStation }: StripData) {
+      setEnd(formatDistance(Math.round(rangeM / 100) * 100));
       setLimit(limitKmh === null ? "–" : String(limitKmh));
       items.forEach((item, i) => {
-        const left = ((item.distanceM / STRIP_RANGE_M) * 100).toFixed(1);
+        const left = ((item.distanceM / rangeM) * 100).toFixed(1);
         marker(i)(`${item.kind}|${left}|${item.label}|${formatDistance(item.distanceM)}`);
       });
       for (let i = items.length; i < setters.length; i++) setters[i]!("");

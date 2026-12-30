@@ -15,6 +15,9 @@ export interface GaugeValues {
 
 export interface GaugeScale {
   maxSpeedKmh: number;
+  /** Höchstgeschwindigkeit des ganzen Zuges (Wagen können sie senken). */
+  trainMaxKmh: number;
+  maxBrakeForceN: number;
   maxForceN: number;
   maxPowerW: number;
   maxCurrentA: number;
@@ -31,7 +34,7 @@ function shape(parent: Element, tag: string, attributes: Record<string, string |
   return node;
 }
 
-function createSpeedometer(maxKmh: number) {
+function createSpeedometer(maxKmh: number, trainMaxKmh: number) {
   const top = Math.ceil(maxKmh / 20) * 20;
   const angle = (kmh: number) =>
     -SWEEP_DEG / 2 + (Math.min(Math.max(kmh, 0), top) / top) * SWEEP_DEG;
@@ -53,6 +56,7 @@ function createSpeedometer(maxKmh: number) {
       String(kmh);
   }
   const target = shape(view, "path", { d: "M0,-47 L5,-57 L-5,-57 Z", class: "soll" });
+  const limit = shape(view, "path", { d: "M0,-48 L6,-59 L-6,-59 Z", class: "erlaubt" });
   const needle = shape(view, "line", { y1: 8, y2: -48, class: "zeiger" });
   const digits = shape(view, "text", { x: 0, y: 34, class: "ziffern" });
   shape(view, "text", { x: 0, y: 45 }).textContent = "km/h";
@@ -63,13 +67,16 @@ function createSpeedometer(maxKmh: number) {
     if (v) target.setAttribute("transform", `rotate(${v})`);
   });
   const setDigits = textWriter(digits);
+  const setLimit = writer((v) => limit.setAttribute("transform", `rotate(${v})`));
   const setOver = writer((v) => view.classList.toggle("zu-schnell", v === "ja"));
 
   return {
     view,
     update({ speedKmh, limitKmh, afbTargetKmh }: GaugeValues) {
       setNeedle(angle(speedKmh).toFixed(1));
-      setDigits(String(Math.round(speedKmh)));
+      setDigits(speedKmh.toFixed(1).replace(".", ","));
+      // Roter Zeiger: erlaubt ist das Kleinere aus Strecke und Zug.
+      setLimit(angle(Math.min(limitKmh ?? trainMaxKmh, trainMaxKmh)).toFixed(1));
       setTarget(afbTargetKmh === null ? "" : String(angle(afbTargetKmh)));
       setOver(limitKmh !== null && Math.round(speedKmh) > limitKmh + 2 ? "ja" : "nein");
     },
@@ -100,6 +107,32 @@ function createBar(max: number) {
   };
 }
 
+/** Runde Anzeige für die Bremskraft: Bogen und Zahl in kN. */
+function createBrakeDial(maxForceN: number) {
+  const view = document.createElementNS(SVG, "svg");
+  view.setAttribute("viewBox", "-50 -50 100 100");
+  view.setAttribute("class", "bremsuhr");
+  const arc = { r: 40, pathLength: 360, transform: "rotate(135)" };
+  shape(view, "circle", { ...arc, class: "bogen", "stroke-dasharray": "270 360" });
+  const fill = shape(view, "circle", { ...arc, class: "wert", "stroke-dasharray": "0 360" });
+  const digits = shape(view, "text", { x: 0, y: 4, class: "ziffern" });
+  shape(view, "text", { x: 0, y: 17 }).textContent = "kN";
+  shape(view, "text", { x: 0, y: 44 }).textContent = "Bremse";
+  const setDigits = textWriter(digits);
+  const setArc = writer((v) => {
+    fill.setAttribute("stroke-dasharray", `${v} 360`);
+    fill.setAttribute("visibility", v === "0" ? "hidden" : "visible");
+  });
+
+  return {
+    view,
+    update(forceN: number) {
+      setDigits(String(Math.round(forceN / 1000)));
+      setArc((Math.min(forceN / maxForceN, 1) * 270).toFixed(0));
+    },
+  };
+}
+
 export function createGauges(displays: CabFile["displays"], scale: GaugeScale) {
   const view = make("div", "anzeigen");
   const bars = make("div", "balkenfeld");
@@ -107,10 +140,15 @@ export function createGauges(displays: CabFile["displays"], scale: GaugeScale) {
 
   for (const display of displays) {
     if (display === "speed") {
-      const speedometer = createSpeedometer(scale.maxSpeedKmh);
+      const speedometer = createSpeedometer(scale.maxSpeedKmh, scale.trainMaxKmh);
       view.appendChild(speedometer.view);
       updates.push(speedometer.update);
       continue;
+    }
+    if (display === "tractiveForce") {
+      const dial = createBrakeDial(scale.maxBrakeForceN);
+      view.appendChild(dial.view);
+      updates.push((v) => dial.update(v.brakeForceN));
     }
     const max =
       display === "tractiveForce"
@@ -122,10 +160,8 @@ export function createGauges(displays: CabFile["displays"], scale: GaugeScale) {
     bars.appendChild(bar.view);
     updates.push((v) => {
       if (display === "tractiveForce") {
-        const braking = v.brakeForceN > 0;
-        const forceN = braking ? v.brakeForceN : v.tractiveForceN;
-        const name = braking ? "Bremskraft" : "Zugkraft";
-        bar.update(name, forceN, `${Math.round(forceN / 1000)} kN`, braking);
+        const kn = Math.round(v.tractiveForceN / 1000);
+        bar.update("Zugkraft", v.tractiveForceN, `${kn} kN`, false);
       } else if (display === "power") {
         const feeding = v.electricPowerW < 0;
         const kw = Math.round(Math.abs(v.electricPowerW) / 1000);

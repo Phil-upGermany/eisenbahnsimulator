@@ -27,7 +27,7 @@ export function createScene(track: TrackFile, looks: VehicleLook[]) {
       const centreM = cameraCentreM(frontM, trainLengthM, viewWidthM);
       const centreY = -elevationAtM(track.grades, centreM);
       const offsetX = screenW / 2 - centreM * scale;
-      const offsetY = screenH * 0.75 - centreY * scale;
+      const offsetY = Math.max(screenH * 0.75, screenH - 36) - centreY * scale;
       meters.scale.set(scale);
       meters.position.set(offsetX, offsetY);
 
