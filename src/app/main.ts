@@ -1,4 +1,4 @@
-import { loadCabs, loadTracks, loadTrains, loadWagons } from "../data/load";
+import { loadCabs, loadGraphics, loadTracks, loadTrains, loadWagons } from "../data/load";
 import { buildCab, buildTrain, vehicleLooks } from "../data/toTrain";
 import type { Command } from "../input/commands";
 import { setupGamepad } from "../input/gamepad";
@@ -6,7 +6,9 @@ import { setupKeyboard } from "../input/keyboard";
 import { createCamera } from "../render/camera";
 import { activeRenderer, createRenderer } from "../render/createRenderer";
 import { createScene } from "../render/scene";
-import { itemsAhead, speedLimitAt } from "../sim/ahead";
+import { itemsAhead, signalsAhead, speedLimitAt } from "../sim/ahead";
+import { canClimb, maxWagons, steepestPermille } from "../sim/climb";
+import { describeHalt, haltAt } from "../sim/stations";
 import { maxBrakeForceN } from "../sim/brakes";
 import { STANDSTILL_MPS } from "../sim/cab";
 import { createCabView } from "../ui/cabView";
@@ -41,7 +43,7 @@ async function start() {
 
   const app = await createRenderer(params.get("renderer") === "webgl" ? "webgl" : "webgpu");
   element("spiel").appendChild(app.canvas);
-  const scene = createScene(track, vehicleLooks(choice.unit, order));
+  const scene = await createScene(track, vehicleLooks(choice.unit, order), loadGraphics());
   app.stage.addChild(scene.view);
 
   const simulation = createSimulation(train, track, buildCab(cabFile));
@@ -64,7 +66,20 @@ async function start() {
     const unit = units.find((u) => u.id === trainSelect.value);
     wagonSelect.disabled = loadSelect.disabled = unit?.kind !== "locomotive";
   };
-  trainSelect.addEventListener("change", lockWagons);
+  const updateMenu = () => {
+    lockWagons();
+    const text = climbWarning(
+      trainSelect.value,
+      Number(wagonSelect.value),
+      loadSelect.value === "beladen",
+    );
+    const box = element("steigungswarnung");
+    box.textContent = text;
+    box.hidden = !text;
+  };
+  for (const select of [trainSelect, wagonSelect, loadSelect]) {
+    select.addEventListener("change", updateMenu);
+  }
 
   const toggleField = (id: string, param: string, target: HTMLElement): Field => {
     const value = params.get(param) === "aus" ? "aus" : "";
@@ -94,7 +109,7 @@ async function start() {
       toggleField("zeige-leiste", "leiste", element("leiste")),
       toggleField("zeige-debug", "fps", element("debug")),
     ],
-    lockWagons,
+    updateMenu,
   );
 
   const send = (command: Command) => {
@@ -111,16 +126,34 @@ async function start() {
     }
   };
   let hintTimer = 0;
+  const showMessage = (text: string, warning = false, seconds = 4) => {
+    const hint = element("hinweis");
+    // Eine sichtbare Warnung wird nicht von gewöhnlichen Meldungen verdrängt.
+    if (!warning && !hint.hidden && hint.classList.contains("warnung")) return;
+    hint.textContent = text;
+    hint.classList.toggle("warnung", warning);
+    hint.hidden = false;
+    clearTimeout(hintTimer);
+    hintTimer = window.setTimeout(() => (hint.hidden = true), seconds * 1000);
+  };
   const explainDirection = () => {
     const moving = Math.abs(simulation.state.speedMps) > STANDSTILL_MPS;
     if (!moving && simulation.cab.drive === 0) return;
-    const hint = element("hinweis");
-    hint.textContent = moving
-      ? "Richtung wechseln geht nur im Stand"
-      : "Erst den Fahrschalter auf 0 stellen";
-    hint.hidden = false;
-    clearTimeout(hintTimer);
-    hintTimer = window.setTimeout(() => (hint.hidden = true), 2500);
+    showMessage(
+      moving ? "Richtung wechseln geht nur im Stand" : "Erst den Fahrschalter auf 0 stellen",
+    );
+  };
+
+  // Steigungswarnung: im Menü zur gewählten Zusammenstellung, beim Start zum Zug.
+  const steepest = steepestPermille(track.grades);
+  const climbWarning = (unitId: string, count: number, loaded: boolean): string => {
+    const unit = units.find((u) => u.id === unitId)!;
+    const build = (n: number) => buildTrain(unit, { wagon: choice.wagon, count: n, loaded });
+    const wagons = unit.kind === "locomotive" ? count : 0;
+    if (canClimb(build(wagons), steepest)) return "";
+    const most = unit.kind === "locomotive" ? maxWagons(build, steepest) : 0;
+    const advice = most > 0 ? ` Möglich sind etwa ${most} ${loaded ? "beladene" : "leere"} Wagen.` : "";
+    return `Dieser Zug schafft die Steigung von ${String(steepest).replace(".", ",")} ‰ nicht.${advice}`;
   };
   const keyboard = setupKeyboard(send, () => menu.isOpen);
   const gamepad = setupGamepad(send);
@@ -151,6 +184,12 @@ async function start() {
   setupZoom(element("zoom"), element("spiel"), send);
   setupFullscreenButton(element<HTMLButtonElement>("vollbild"));
 
+  const warning = climbWarning(choice.unit.id, choice.count, choice.loaded);
+  if (warning) showMessage(warning, true, 10);
+  const trainLengthM = train.vehicles.reduce((sum, v) => sum + v.lengthM, 0);
+  // Am Start steht der Zug schon am Bahnsteig; dort gibt es keine Meldung.
+  let reportedHalt: string | null = track.stations[0]!.name;
+
   let rangeM = stripRangeM(0);
   app.ticker.add((ticker) => {
     const frameS = ticker.elapsedMS / 1000;
@@ -161,7 +200,30 @@ async function start() {
     const state = simulation.state;
     const cab = simulation.cab;
     const viewWidthM = camera.update(state.speedMps, frameS);
-    scene.update(app.screen.width, app.screen.height - panel.offsetHeight, frontM, viewWidthM);
+    scene.update(
+      app.screen.width,
+      app.screen.height - panel.offsetHeight,
+      frontM,
+      viewWidthM,
+      simulation.signals,
+    );
+
+    for (const event of simulation.takeEvents()) {
+      const { name, behaviour } = event.signal;
+      if (event.type === "passedAtStop") {
+        showMessage(`Zwangsbremsung: „${name}“ zeigte Halt. Im Stand die Schnellbremsung lösen.`, true, 8);
+      } else if (behaviour.type === "departure") {
+        showMessage("Signal auf Fahrt – Abfahrt!");
+      } else if (Math.abs(state.speedMps) <= STANDSTILL_MPS) {
+        showMessage(`„${name}“ zeigt Fahrt`);
+      }
+    }
+    const halt = haltAt(track.stations, state.positionM, trainLengthM);
+    if (!halt) reportedHalt = null;
+    else if (Math.abs(state.speedMps) <= STANDSTILL_MPS && reportedHalt !== halt.station.name) {
+      reportedHalt = halt.station.name;
+      showMessage(describeHalt(halt), false, 6);
+    }
 
     const limitKmh = speedLimitAt(track.speedLimits, frontM);
     cabView.update(cab, {
@@ -180,13 +242,23 @@ async function start() {
       // Die Reichweite folgt dem Tempo weich, damit die Marken nicht springen.
       const wantedM = stripRangeM(Math.abs(state.speedMps) * 3.6);
       rangeM += (wantedM - rangeM) * (1 - Math.exp(-frameS));
-      const items = itemsAhead(track, frontM, direction, rangeM);
+      const signals = direction === 1 ? signalsAhead(track.signals, simulation.signals, frontM) : [];
+      // Nach dem Vorsignal bleibt das Hauptsignal immer auf der Leiste.
+      const nextSignal = signals[0];
+      const shownM =
+        nextSignal && nextSignal.aspect !== "unknown"
+          ? Math.max(rangeM, nextSignal.distanceM + 100)
+          : rangeM;
+      const items = [
+        ...itemsAhead(track, frontM, direction, shownM),
+        ...signals.filter((s) => s.distanceM <= shownM),
+      ];
       let farStation = null;
       if (!items.some((i) => i.kind === "station")) {
         const next = itemsAhead(track, frontM, direction, Infinity).find((i) => i.kind === "station");
         if (next) farStation = { name: next.label, distanceM: next.distanceM };
       }
-      strip.update({ items, rangeM, limitKmh, farStation });
+      strip.update({ items, rangeM: shownM, limitKmh, farStation });
     }
 
     overlay.update(frameS, () => [

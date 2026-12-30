@@ -4,19 +4,28 @@ import type { VehicleLook } from "../data/toTrain";
 import { elevationAtM } from "../sim/track";
 import { createAtlas } from "./atlas";
 import { createBackground } from "./background";
+import { createBuildingView } from "./buildingView";
+import { createSignalView } from "./signalView";
+import type { SignalState } from "../sim/signals";
 import { cameraCentreM } from "./camera";
 import { createStationSigns } from "./stationSigns";
 import { createTrainView } from "./trainView";
 import { createWorld } from "./world";
 
 /** `screenH` ist die Höhe über dem Führerpult. Setzt Welt, Zug und Schilder zusammen und richtet sie nach der Kamera aus. */
-export function createScene(track: TrackFile, looks: VehicleLook[]) {
+export async function createScene(
+  track: TrackFile,
+  looks: VehicleLook[],
+  graphics: Record<string, string>,
+) {
   const atlas = createAtlas(looks);
   const world = createWorld(track, atlas);
   const train = createTrainView(looks, atlas);
   const signs = createStationSigns(track);
   const meters = new Container();
-  meters.addChild(world.view, train.view);
+  const buildings = await createBuildingView(track, graphics);
+  const signals = createSignalView(track.signals, track.grades);
+  meters.addChild(world.view, buildings, signals.view, train.view);
   const view = new Container();
   const background = createBackground();
   view.addChild(background.view, meters, signs.view);
@@ -24,7 +33,14 @@ export function createScene(track: TrackFile, looks: VehicleLook[]) {
 
   return {
     view,
-    update(screenW: number, screenH: number, frontM: number, viewWidthM: number) {
+    update(
+      screenW: number,
+      screenH: number,
+      frontM: number,
+      viewWidthM: number,
+      signalStates: SignalState[],
+    ) {
+      signals.update(signalStates);
       const scale = screenW / viewWidthM;
       const centreM = cameraCentreM(frontM, trainLengthM, viewWidthM);
       const centreY = -elevationAtM(track.grades, centreM);

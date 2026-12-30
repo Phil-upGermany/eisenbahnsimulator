@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="192" viewBox="0 0 640 192" shape-rendering="crispEdges">
+  <!-- Frei gezeichnet, kein Abbild des echten Gebäudes. 16 Bildpunkte = 1 m. -->
+  <rect x="60" y="84" width="420" height="108" fill="#d9b98a"/>
+  <polygon points="50,86 92,52 448,52 490,86" fill="#8e4434"/>
+  <rect x="214" y="56" width="112" height="136" fill="#e2c597"/>
+  <polygon points="204,58 270,14 336,58" fill="#8e4434"/>
+  <circle cx="270" cy="50" r="11" fill="#fff" stroke="#333" stroke-width="3"/>
+  <path d="M270 43V50H276" stroke="#333" stroke-width="2" fill="none"/>
+  <rect x="60" y="132" width="420" height="5" fill="#b7935f"/>
+  <rect x="74" y="92" width="26" height="32" fill="#f3ecdc"/>
+  <rect x="76" y="94" width="22" height="28" fill="#2f4763"/>
+  <rect x="86" y="94" width="2" height="28" fill="#f3ecdc"/>
+  <path d="M76 192V155a11 11 0 0 1 22 0V192z" fill="#2f4763" stroke="#f3ecdc" stroke-width="3"/>
+  <rect x="120" y="92" width="26" height="32" fill="#f3ecdc"/>
+  <rect x="122" y="94" width="22" height="28" fill="#2f4763"/>
+  <rect x="132" y="94" width="2" height="28" fill="#f3ecdc"/>
+  <path d="M122 192V155a11 11 0 0 1 22 0V192z" fill="#2f4763" stroke="#f3ecdc" stroke-width="3"/>
+  <rect x="166" y="92" width="26" height="32" fill="#f3ecdc"/>
+  <rect x="168" y="94" width="22" height="28" fill="#2f4763"/>
+  <rect x="178" y="94" width="2" height="28" fill="#f3ecdc"/>
+  <path d="M168 192V155a11 11 0 0 1 22 0V192z" fill="#2f4763" stroke="#f3ecdc" stroke-width="3"/>
+  <rect x="344" y="92" width="26" height="32" fill="#f3ecdc"/>
+  <rect x="346" y="94" width="22" height="28" fill="#2f4763"/>
+  <rect x="356" y="94" width="2" height="28" fill="#f3ecdc"/>
+  <path d="M346 192V155a11 11 0 0 1 22 0V192z" fill="#2f4763" stroke="#f3ecdc" stroke-width="3"/>
+  <rect x="390" y="92" width="26" height="32" fill="#f3ecdc"/>
+  <rect x="392" y="94" width="22" height="28" fill="#2f4763"/>
+  <rect x="402" y="94" width="2" height="28" fill="#f3ecdc"/>
+  <path d="M392 192V155a11 11 0 0 1 22 0V192z" fill="#2f4763" stroke="#f3ecdc" stroke-width="3"/>
+  <rect x="436" y="92" width="26" height="32" fill="#f3ecdc"/>
+  <rect x="438" y="94" width="22" height="28" fill="#2f4763"/>
+  <rect x="448" y="94" width="2" height="28" fill="#f3ecdc"/>
+  <path d="M438 192V155a11 11 0 0 1 22 0V192z" fill="#2f4763" stroke="#f3ecdc" stroke-width="3"/>
+  <path d="M230 120V88a8 8 0 0 1 16 0V120z" fill="#2f4763" stroke="#f3ecdc" stroke-width="3"/>
+  <path d="M228 192V152a10 10 0 0 1 20 0V192z" fill="#2f4763" stroke="#f3ecdc" stroke-width="3"/>
+  <path d="M264 120V88a8 8 0 0 1 16 0V120z" fill="#2f4763" stroke="#f3ecdc" stroke-width="3"/>
+  <path d="M262 192V152a10 10 0 0 1 20 0V192z" fill="#2f4763" stroke="#f3ecdc" stroke-width="3"/>
+  <path d="M298 120V88a8 8 0 0 1 16 0V120z" fill="#2f4763" stroke="#f3ecdc" stroke-width="3"/>
+  <path d="M296 192V152a10 10 0 0 1 20 0V192z" fill="#2f4763" stroke="#f3ecdc" stroke-width="3"/>
+  <rect x="8" y="128" width="552" height="7" fill="#5b626c"/>
+  <rect x="8" y="135" width="552" height="3" fill="#3f444c"/>
+  <rect x="14" y="138" width="5" height="54" fill="#6a6f75"/>
+  <rect x="94" y="138" width="5" height="54" fill="#6a6f75"/>
+  <rect x="174" y="138" width="5" height="54" fill="#6a6f75"/>
+  <rect x="254" y="138" width="5" height="54" fill="#6a6f75"/>
+  <rect x="334" y="138" width="5" height="54" fill="#6a6f75"/>
+  <rect x="414" y="138" width="5" height="54" fill="#6a6f75"/>
+  <rect x="494" y="138" width="5" height="54" fill="#6a6f75"/>
+  <rect x="500" y="126" width="126" height="66" fill="#8a5a3b"/>
+  <polygon points="492,128 563,98 634,128" fill="#4c5563"/>
+  <rect x="540" y="144" width="46" height="48" fill="#6d442b"/>
+</svg>

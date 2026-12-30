@@ -91,6 +91,17 @@ button[aria-pressed="true"] { background: #1c6dd0; }
   background: #5cc8ff;
 }
 .marke.station span { bottom: 9px; color: #9fdcff; }
+.marke.signal b {
+  width: 10px;
+  height: 10px;
+  border: 2px solid #000;
+  border-radius: 50%;
+  background: #999;
+  box-shadow: 0 0 0 2px #fff;
+}
+.marke.signal.stop b { background: #ff2a1a; }
+.marke.signal.go b { background: #2ed573; }
+.marke.signal span { bottom: 9px; font-weight: 700; }
 .marke.grade b { width: 2px; height: 8px; background: #fff; }
 .marke.grade span { top: 26px; }
 .fern { color: #9fdcff; white-space: nowrap; }
@@ -112,6 +123,23 @@ button[aria-pressed="true"] { background: #1c6dd0; }
   color: #ffd23f;
 }
 .ende { position: absolute; right: 0; bottom: 6px; opacity: 0.8; }
+
+#hinweis {
+  position: fixed;
+  top: 116px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 90vw;
+  padding: 6px 14px;
+  border-radius: 8px;
+  background: #000c;
+  text-align: center;
+  font-size: 14px;
+  pointer-events: none;
+}
+#hinweis.warnung { background: #8f1d13ee; }
+#steigungswarnung { color: #ffb09a; font-weight: 700; }
 
 /* ---------- Führerpult ---------- */
 #pult {

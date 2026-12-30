@@ -48,10 +48,11 @@ export function createTrackStrip(root: HTMLElement) {
           const [kind, left, label, distance] = value.split("|");
           node.hidden = !kind;
           if (!kind) return;
-          node.className = `marke ${kind}`;
+          node.className = `marke ${kind} ${value.split("|")[4] ?? ""}`;
           node.style.left = `${left}%`;
           sign.textContent = kind === "limit" ? label! : "";
-          text.textContent = kind === "limit" ? distance! : `${label} · ${distance}`;
+          text.textContent =
+            kind === "limit" || kind === "signal" ? distance! : `${label} · ${distance}`;
         }),
       );
     }
@@ -64,7 +65,9 @@ export function createTrackStrip(root: HTMLElement) {
       setLimit(limitKmh === null ? "–" : String(limitKmh));
       items.forEach((item, i) => {
         const left = ((item.distanceM / rangeM) * 100).toFixed(1);
-        marker(i)(`${item.kind}|${left}|${item.label}|${formatDistance(item.distanceM)}`);
+        marker(i)(
+          `${item.kind}|${left}|${item.label}|${formatDistance(item.distanceM)}|${item.aspect ?? ""}`,
+        );
       });
       for (let i = items.length; i < setters.length; i++) setters[i]!("");
       setFar(farStation ? `${farStation.name} ${formatDistance(farStation.distanceM)} ▸` : "");

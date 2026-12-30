@@ -77,9 +77,16 @@ Danach: zehn Speicherplätze mit Export/Import, einfachere Entspannt-Modi.
     70 km/h in der Steige laut Wikipedia (en), 100 km/h davor und danach angenommen.
     Tempolimits werden nur angezeigt, nicht erzwungen
   - Die Schalter im Menü stehen nur in der Adresse (dauerhaft speichern: Meilenstein 6)
-- [ ] **5 Bahnhöfe und Signale (als Nächstes)**: Vor- und Hauptsignal, Zwangsbremsung,
-  Steigungswarnung; Signale auch in der Streckenleiste (`src/sim/ahead.ts`)
-- [ ] 6 Einstellungen in IndexedDB mit Version, Renderer-Umschalter, 60-FPS-Messung
+- [x] 5 Bahnhöfe und Signale (am Gerät noch nicht vom Nutzer bestätigt)
+  - Signale in der Streckendatei (`signals`, mit `trackNo` für spätere Gleise), Logik in
+    `src/sim/signals.ts`. H/V-System, Standorte und Verhalten sind Annahmen
+  - Rot überfahren löst eine Zwangsbremsung aus; Halt am Bahnsteig wird gemeldet;
+    Steigungswarnung im Menü und beim Start (`src/sim/climb.ts`)
+  - Zeichnungen als SVG in `content/graphics/` (16 Bildpunkte je Meter). Neue Grafiken so
+    anlegen; vorhandene Fahrzeuge (noch im Code) später umziehen
+- [ ] **6 Einstellungen in IndexedDB mit Version, Renderer-Umschalter, 60-FPS-Messung** (als Nächstes)
+- Nach der ersten Version besprechen: NPCs, Weichen, Kurven (als einfache Bögen), andere
+  Züge mit Vorrang, abgestellte Wagen
 
 ## Arbeitsweise mit diesem Nutzer
 - Vor jedem Commit auf Zugangsdaten und private Daten prüfen (Repository ist öffentlich).

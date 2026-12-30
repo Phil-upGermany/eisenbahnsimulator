@@ -32,3 +32,15 @@ const cabFiles = import.meta.glob("../../content/cabs/*.json", {
 
 export const loadCabs = () =>
   Object.entries(cabFiles).map(([file, data]) => parseCab(file, data));
+
+const graphicFiles = import.meta.glob<string>("../../content/graphics/*.svg", {
+  eager: true,
+  query: "?raw",
+  import: "default",
+});
+
+/** Zeichnungen nach Dateiname ohne Endung. */
+export const loadGraphics = (): Record<string, string> =>
+  Object.fromEntries(
+    Object.entries(graphicFiles).map(([file, svg]) => [file.split("/").pop()!.slice(0, -4), svg]),
+  );

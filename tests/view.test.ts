@@ -3,6 +3,7 @@ import { readChoice } from "../src/app/choice";
 import { createSimulation } from "../src/app/simulation";
 import { loadCabs, loadTracks, loadTrains, loadWagons } from "../src/data/load";
 import { buildCab, buildTrain, vehicleLooks } from "../src/data/toTrain";
+import { loadGraphics } from "../src/data/load";
 import { autoViewWidthM, createCamera, MAX_VIEW_M, MIN_VIEW_M } from "../src/render/camera";
 import { elevationAtM } from "../src/sim/track";
 
@@ -26,6 +27,15 @@ describe("Strecke", () => {
     for (let i = 0; i < 4000; i++) simulation.advance(0.25);
     expect(simulation.state.positionM).toBe(track.endM);
     expect(simulation.state.speedMps).toBe(0);
+  });
+});
+
+describe("Zeichnungen", () => {
+  it("gibt es zu jedem genannten Gebäude, mit Größenangabe", () => {
+    const graphics = loadGraphics();
+    for (const station of track.stations) {
+      if (station.building) expect(graphics[station.building]).toMatch(/<svg[^>]+width="\d+"[^>]+height="\d+"/);
+    }
   });
 });
 
