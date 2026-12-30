@@ -1,4 +1,5 @@
 import type { SpriteName } from "../../data/spriteNames";
+import { talentCar, talentHead } from "./talent2";
 
 export const VEHICLE_HEIGHT_M = 5;
 
@@ -57,39 +58,6 @@ function locomotive(ctx: Ctx, w: number, h: number) {
   bogie(ctx, w - 30, h);
 }
 
-/** Wagenkasten eines Triebzugs; `nose` = Ende mit Führerstand. */
-function emu(ctx: Ctx, w: number, h: number, nose: boolean, powered: boolean) {
-  const roof = 10;
-  const end = nose ? w - 22 : w - 1;
-  ctx.fillStyle = "#d8dade";
-  ctx.beginPath();
-  ctx.moveTo(1, roof);
-  ctx.lineTo(end, roof);
-  if (nose) {
-    ctx.lineTo(w - 6, roof + 12);
-    ctx.lineTo(w - 2, h - 8);
-  } else {
-    ctx.lineTo(w - 1, h - 8);
-  }
-  ctx.lineTo(1, h - 8);
-  ctx.fill();
-  box(ctx, "#1d2b3a", 4, roof + 5, end - 6, 9);
-  box(ctx, "#c8332b", 1, h - 13, w - 4, 4);
-  for (let x = Math.round(w * 0.25); x < end - 8; x += Math.round(w * 0.45)) {
-    box(ctx, "#a3252a", x, roof + 3, 11, h - roof - 11);
-    box(ctx, "#1d2b3a", x + 2, roof + 5, 3, 9);
-    box(ctx, "#1d2b3a", x + 6, roof + 5, 3, 9);
-  }
-  if (nose) {
-    box(ctx, "#1d2b3a", end - 1, roof + 3, 9, 9);
-    box(ctx, "#ffe9a0", w - 5, h - 16, 3, 2);
-  }
-  box(ctx, "#8e8e8e", 10, roof - 3, w * 0.5, 3);
-  if (powered) pantograph(ctx, Math.round(w * 0.3), roof - 3);
-  bogie(ctx, 18, h);
-  bogie(ctx, w - 24, h);
-}
-
 /** Offener Güterwagen; beladen mit sichtbarem Schüttgut. */
 function gondola(ctx: Ctx, w: number, h: number, loaded: boolean) {
   const top = h - 27;
@@ -114,17 +82,27 @@ function gondola(ctx: Ctx, w: number, h: number, loaded: boolean) {
   bogie(ctx, w - 20, h);
 }
 
-const DRAWERS: Record<SpriteName, (ctx: Ctx, w: number, h: number) => void> = {
-  locomotive,
-  emuHead: (ctx, w, h) => emu(ctx, w, h, true, true),
-  emuCar: (ctx, w, h) => emu(ctx, w, h, false, false),
+type Drawer = (ctx: Ctx, w: number, h: number) => void;
+
+/** Für einfachere Bilder, die noch mit 8 Bildpunkten je Meter gezeichnet sind. */
+const coarse =
+  (draw: Drawer): Drawer =>
+  (ctx, w, h) => {
+    ctx.scale(2, 2);
+    draw(ctx, w / 2, h / 2);
+  };
+
+const DRAWERS: Record<SpriteName, Drawer> = {
+  locomotive: coarse(locomotive),
+  emuHead: (ctx, w, h) => talentHead(ctx, w, h, true),
+  emuCar: talentCar,
   emuTail: (ctx, w, h) => {
     ctx.translate(w, 0);
     ctx.scale(-1, 1);
-    emu(ctx, w, h, true, false);
+    talentHead(ctx, w, h, false);
   },
-  gondolaEmpty: (ctx, w, h) => gondola(ctx, w, h, false),
-  gondolaLoaded: (ctx, w, h) => gondola(ctx, w, h, true),
+  gondolaEmpty: coarse((ctx, w, h) => gondola(ctx, w, h, false)),
+  gondolaLoaded: coarse((ctx, w, h) => gondola(ctx, w, h, true)),
 };
 
 export function drawVehicle(ctx: Ctx, sprite: SpriteName, w: number, h: number) {

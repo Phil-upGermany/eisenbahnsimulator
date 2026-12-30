@@ -3,6 +3,7 @@ import type { TrackFile } from "../data/schema";
 import type { VehicleLook } from "../data/toTrain";
 import { elevationAtM } from "../sim/track";
 import { createAtlas } from "./atlas";
+import { createBackground } from "./background";
 import { cameraCentreM } from "./camera";
 import { createStationSigns } from "./stationSigns";
 import { createTrainView } from "./trainView";
@@ -17,7 +18,8 @@ export function createScene(track: TrackFile, looks: VehicleLook[]) {
   const meters = new Container();
   meters.addChild(world.view, train.view);
   const view = new Container();
-  view.addChild(meters, signs.view);
+  const background = createBackground();
+  view.addChild(background.view, meters, signs.view);
   const trainLengthM = looks.reduce((sum, l) => sum + l.lengthM, 0);
 
   return {
@@ -27,7 +29,10 @@ export function createScene(track: TrackFile, looks: VehicleLook[]) {
       const centreM = cameraCentreM(frontM, trainLengthM, viewWidthM);
       const centreY = -elevationAtM(track.grades, centreM);
       const offsetX = screenW / 2 - centreM * scale;
-      const offsetY = Math.max(screenH * 0.75, screenH - 36) - centreY * scale;
+      const railY = Math.max(screenH * 0.75, screenH - 36);
+      const offsetY = railY - centreY * scale;
+      // Der Weg wird mit festem Maßstab gezählt, damit Zoomen den Hintergrund nicht verschiebt.
+      background.update(screenW, railY, centreM * 10);
       meters.scale.set(scale);
       meters.position.set(offsetX, offsetY);
 

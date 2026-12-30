@@ -4,7 +4,7 @@ import { drawVehicle, VEHICLE_HEIGHT_M } from "./pixelArt/vehicles";
 import type { VehicleLook } from "../data/toTrain";
 
 /** Bildpunkte je Meter in den Platzhaltergrafiken. */
-export const PIXELS_PER_M = 8;
+export const PIXELS_PER_M = 16;
 
 export const lookKey = (look: VehicleLook) => `${look.sprite}:${look.lengthM}`;
 
@@ -27,8 +27,11 @@ export function createAtlas(looks: VehicleLook[]) {
       key: name as string,
       w: SCENERY[name].widthM * PIXELS_PER_M,
       h: SCENERY[name].heightM * PIXELS_PER_M,
-      draw: (ctx: CanvasRenderingContext2D, w: number, h: number) =>
-        drawScenery(ctx, name, w, h),
+      draw: (ctx: CanvasRenderingContext2D, w: number, h: number) => {
+        // Die Landschaftsbilder sind mit 8 Bildpunkten je Meter gezeichnet.
+        ctx.scale(2, 2);
+        drawScenery(ctx, name, w / 2, h / 2);
+      },
     })),
   ];
 

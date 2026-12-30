@@ -59,7 +59,13 @@ Danach: zehn Speicherplätze mit Export/Import, einfachere Entspannt-Modi.
       (gemeldet 2026-12-29): PC 165 FPS (langsamstes Bild 6–12 ms), Handy stabil 60 FPS
       (17 ms), obwohl das Display 120 Hz kann. Ursache ungeklärt, Ziel 60 FPS ist erfüllt.
       Welcher Renderer am Handy lief und ob WebGL dort gleich läuft, wurde nicht gemeldet.
-- [x] 4 Führerstand und Eingabe (am Gerät noch nicht vom Nutzer bestätigt)
+- [x] 4 Führerstand und Eingabe. Nutzertest (2026-12-30): PC 165 FPS, Handy 60 FPS,
+      Gamepad funktioniert. Danach nach Rückmeldung überarbeitet (flaches Pult am Handy,
+      Tacho, Bremsuhr, Streckenleiste, Landschaftsebenen, Talent-2-Grafik, Gamepad im Menü);
+      diese Überarbeitung ist am Gerät noch nicht bestätigt. „2x F“ ließ sich nicht
+      nachstellen (Vivaldi)
+  - Mit 40 beladenen Wagen schafft der Vectron die Steigung nicht (rechnerisch richtig,
+    höchstens rund 15); die Warnung dazu kommt in Meilenstein 5
   - `src/input` übersetzt Tastatur, Maus/Touch und Gamepad in gemeinsame Befehle
     (Gamepad nie mit echtem Gerät geprüft)
   - Führerstände in `content/cabs/`, Logik in `src/sim/cab.ts`, AFB in `src/sim/afb.ts`.
