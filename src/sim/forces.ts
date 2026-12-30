@@ -12,10 +12,15 @@ export function adhesionCoefficient(speedMps: number): number {
 }
 
 /** Größte Zugkraft: begrenzt durch Antrieb, Leistung und Haftung. */
+/** So weit unter der Höchstgeschwindigkeit wird die Zugkraft sanft zurückgenommen. */
+const LIMITER_BAND_MPS = 0.5;
+
 export function availableTractionN(traction: Traction, speedMps: number): number {
   const speed = Math.abs(speedMps);
-  if (speedMps >= traction.maxSpeedMps) return 0;
-  return Math.min(
+  // Sanft statt an/aus, sonst flackern Kraft und Leistung an der Höchstgeschwindigkeit.
+  const headroom = (traction.maxSpeedMps - speedMps) / LIMITER_BAND_MPS;
+  if (headroom <= 0) return 0;
+  return Math.min(headroom, 1) * Math.min(
     traction.startingForceN,
     traction.maxPowerW / Math.max(speed, 0.1),
     adhesionCoefficient(speed) * traction.drivenMassKg * GRAVITY_MPS2,

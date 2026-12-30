@@ -43,7 +43,10 @@ export function setupKeyboard(send: Send, isBlocked: () => boolean) {
     const action = actionOf(event);
     if (!action) return;
     event.preventDefault();
-    if (!event.repeat) repeater.press(event.code, action);
+    if (event.repeat) return;
+    // Falls der Browser ein Loslassen verschluckt hat, zählt der neue Druck trotzdem.
+    repeater.release(event.code);
+    repeater.press(event.code, action);
   });
   addEventListener("keyup", (event) => {
     // Sonst „klickt“ die Leertaste den zuletzt benutzten Knopf.

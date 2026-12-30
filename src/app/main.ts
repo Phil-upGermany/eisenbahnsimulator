@@ -7,6 +7,7 @@ import { createCamera } from "../render/camera";
 import { activeRenderer, createRenderer } from "../render/createRenderer";
 import { createScene } from "../render/scene";
 import { itemsAhead, speedLimitAt } from "../sim/ahead";
+import { STANDSTILL_MPS } from "../sim/cab";
 import { createCabView } from "../ui/cabView";
 import { createDebugOverlay } from "../ui/debugOverlay";
 import { setupMenu, setupToggle } from "../ui/menu";
@@ -50,11 +51,28 @@ async function start() {
 
   const send = (command: Command) => {
     if (command.type === "menu") menu.toggle();
-    else if (menu.isOpen) return;
+    else if (menu.isOpen) menu.handle(command);
     else if (command.type === "zoomIn") camera.zoomBy(1 / ZOOM_STEP);
     else if (command.type === "zoomOut") camera.zoomBy(ZOOM_STEP);
     else if (command.type === "zoomAuto") camera.useAuto();
-    else simulation.command(command);
+    else {
+      const before = simulation.cab.direction;
+      simulation.command(command);
+      const wantsDirection = command.type === "direction" || command.type === "directionStep";
+      if (wantsDirection && simulation.cab.direction === before) explainDirection();
+    }
+  };
+  let hintTimer = 0;
+  const explainDirection = () => {
+    const moving = Math.abs(simulation.state.speedMps) > STANDSTILL_MPS;
+    if (!moving && simulation.cab.drive === 0) return;
+    const hint = element("hinweis");
+    hint.textContent = moving
+      ? "Richtung wechseln geht nur im Stand"
+      : "Erst den Fahrschalter auf 0 stellen";
+    hint.hidden = false;
+    clearTimeout(hintTimer);
+    hintTimer = window.setTimeout(() => (hint.hidden = true), 2500);
   };
   const keyboard = setupKeyboard(send, () => menu.isOpen);
   const gamepad = setupGamepad(send);

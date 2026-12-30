@@ -40,6 +40,17 @@ describe("Fahrphysik", () => {
     expect(drive(talent, flat, 600).speedMps * 3.6).toBeLessThan(160.5);
   });
 
+  it("regelt an der Höchstgeschwindigkeit ruhig, ohne zu flackern", () => {
+    let state = drive(talent, flat, 600);
+    const forces: number[] = [];
+    for (let i = 0; i < 100; i++) {
+      const next = stepTrain(talent, flat, state, power(1), STEP_S);
+      forces.push(next.tractiveForceN);
+      state = next;
+    }
+    expect(Math.max(...forces) - Math.min(...forces)).toBeLessThan(1000);
+  });
+
   it("hat mehr Fahrwiderstand, je schneller der Zug ist", () => {
     expect(runningResistanceN(talent, 40)).toBeGreaterThan(runningResistanceN(talent, 10));
   });
