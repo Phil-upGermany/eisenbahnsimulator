@@ -14,7 +14,6 @@ export const SETTING_NAMES = [
   "leiste",
   "fps",
   "strecke",
-  "kurven",
 ] as const;
 
 export type Values = Record<string, string>;

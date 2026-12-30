@@ -4,7 +4,6 @@ import { MAX_VIEW_M } from "../src/render/camera";
 import {
   createProjection,
   curveDepthM,
-  CURVE_STRENGTHS,
   passViewM,
   sideDepthM,
   type Curve,
@@ -22,7 +21,6 @@ const setup: ViewSetup = {
   scale: 10,
   viewWidthM: 100,
   centreM: 0,
-  curveStrength: CURVE_STRENGTHS[""]!,
   curves: [],
   grades: [{ startM: 0, gradePermille: 0 }],
 };
@@ -55,8 +53,8 @@ describe("Darstellung mit Tiefe", () => {
   it("zeigt die Bildränder in Linkskurven kleiner und in Rechtskurven größer", () => {
     const far = createProjection({ ...setup, curves: [left] }).project(40, 0, 0);
     const near = createProjection({ ...setup, curves: [right] }).project(40, 0, 0);
-    expect(far.size).toBeLessThan(9);
-    expect(near.size).toBeGreaterThan(11);
+    expect(far.size).toBeLessThan(9.5);
+    expect(near.size).toBeGreaterThan(10.5);
     // Längen schrumpfen mit, damit nichts gestaucht aussieht.
     expect(far.x).toBeLessThan(900);
     expect(near.x).toBeGreaterThan(900);
@@ -72,12 +70,17 @@ describe("Darstellung mit Tiefe", () => {
     }
   });
 
-  it("wirkt am Bildrand bei jedem Zoom gleich stark", () => {
+  it("wirkt am Bildrand ab 90 m Sicht gleich stark, näher heran flacher", () => {
     const edge = (viewWidthM: number) => {
       const view = { ...setup, curves: [left], viewWidthM, scale: setup.screenW / viewWidthM };
       return createProjection(view).project(viewWidthM / 2, 0, 0).size / view.scale;
     };
-    expect(edge(30)).toBeCloseTo(edge(240));
+    expect(edge(90)).toBeCloseTo(edge(240));
+    expect(edge(55)).toBeGreaterThan(edge(90));
+    // Derselbe Wagen 20 m neben der Bildmitte ist bei 55 m Sicht so flach wie bei 90 m.
+    const at20 = (viewWidthM: number) =>
+      createProjection({ ...setup, curves: [left], viewWidthM }).project(20, 0, 0).size;
+    expect(at20(55)).toBeCloseTo(at20(90), 1);
     expect(edge(700)).toBeCloseTo(edge(240));
   });
 
@@ -86,7 +89,7 @@ describe("Darstellung mit Tiefe", () => {
       for (const depthM of [-18, 0, 16]) {
         for (const viewWidthM of [30, 240, 700]) {
           const scale = setup.screenW / viewWidthM;
-          const view = createProjection({ ...setup, curves, viewWidthM, scale, curveStrength: 480 });
+          const view = createProjection({ ...setup, curves, viewWidthM, scale });
           const span = view.visibleSpan(depthM);
           expect(view.project(span.fromM, depthM, 0).x).toBeLessThanOrEqual(0.001);
           expect(view.project(span.toM, depthM, 0).x).toBeGreaterThanOrEqual(999.999);
@@ -156,7 +159,7 @@ describe("Teststrecke", () => {
     );
     const things = track.scenery.filter((t) => t.depthM < 0);
     const covered = new Set<string>();
-    for (const strength of ["aus", "", "stark"]) {
+    for (const curves of [[], track.curves]) {
       for (let view = 34; view <= MAX_VIEW_M; view = Math.ceil(view * 1.08)) {
         const standing = things.filter((t) => view >= passViewM(t.depthM));
         // Alle Kamerastellungen, in denen ein Signal im Bild ist.
@@ -166,8 +169,7 @@ describe("Teststrecke", () => {
             centreM,
             viewWidthM: view,
             scale: setup.screenW / view,
-            curveStrength: CURVE_STRENGTHS[strength]!,
-            curves: track.curves,
+            curves,
             grades: track.grades,
           });
           const span = visibleSpan(0);
@@ -178,7 +180,7 @@ describe("Teststrecke", () => {
               const p = project(thing.positionM, thing.depthM, 0);
               const gap = (SCENERY[thing.kind].widthM / 2) * p.size + 0.8 * signal.size;
               if (Math.abs(p.x - signal.x) < gap) {
-                covered.add(`${thing.kind} bei ${thing.positionM} m vor Signal ${signalM} (${strength})`);
+                covered.add(`${thing.kind} bei ${thing.positionM} m vor Signal ${signalM}`);
               }
             }
           }

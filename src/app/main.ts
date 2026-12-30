@@ -55,7 +55,6 @@ async function start() {
   element("spiel").appendChild(app.canvas);
   const looks = vehicleLooks(choice.unit, order);
   let scene: Scene;
-  let setCurveStrength = (_name: string) => {};
   if (hasDepth(track)) {
     const parked: ParkedTrain[] = track.sideTracks.flatMap((side) =>
       side.parked.map((p) => {
@@ -65,10 +64,7 @@ async function start() {
         return { side, frontM: p.frontM, looks: vehicleLooks(unit, wagons) };
       }),
     );
-    const depthScene = await createDepthScene(track, looks, parked, loadGraphics());
-    setCurveStrength = depthScene.setCurveStrength;
-    setCurveStrength(params.get("kurven") ?? "");
-    scene = depthScene;
+    scene = await createDepthScene(track, looks, parked, loadGraphics());
   } else {
     scene = await createScene(track, looks, loadGraphics());
   }
@@ -84,7 +80,6 @@ async function start() {
   const loadSelect = element<HTMLSelectElement>("ladung");
   const rendererSelect = element<HTMLSelectElement>("renderer");
   const trackSelect = element<HTMLSelectElement>("strecke");
-  const curveSelect = element<HTMLSelectElement>("kurven");
   fillSelect(trackSelect, tracks.map((t) => ({ value: t.id, label: t.name })));
   fillSelect(trainSelect, units.map((u) => ({ value: u.id, label: u.name })));
   fillSelect(wagonSelect, WAGON_COUNTS.map((n) => ({ value: String(n), label: `${n} Wagen` })));
@@ -100,7 +95,6 @@ async function start() {
   const updateMenu = () => {
     lockWagons();
     const selected = tracks.find((t) => t.id === trackSelect.value) ?? track;
-    curveSelect.disabled = selected.curves.length === 0;
     const text = climbWarning(
       trainSelect.value,
       Number(wagonSelect.value),
@@ -137,12 +131,6 @@ async function start() {
     },
     [
       { param: "strecke", control: trackSelect, value: track.id },
-      {
-        param: "kurven",
-        control: curveSelect,
-        value: params.get("kurven") ?? "",
-        onApply: (next) => setCurveStrength(next),
-      },
       { param: "zug", control: trainSelect, value: choice.unit.id },
       { param: "wagen", control: wagonSelect, value: String(choice.count) },
       { param: "ladung", control: loadSelect, value: choice.loaded ? "beladen" : "leer" },

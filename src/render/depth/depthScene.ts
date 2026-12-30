@@ -19,7 +19,6 @@ import { drawDistant, drawMain } from "../signalView";
 import { createStationSigns } from "../stationSigns";
 import {
   createProjection,
-  CURVE_STRENGTHS,
   passViewM,
   sideDepthM,
   type Project,
@@ -265,7 +264,6 @@ export async function createDepthScene(
   /** 1 = sichtbar, 0 = die Kamera ist daran vorbei. */
   const shown = items.map(() => 1);
   const trainLengthM = looks.reduce((sum, l) => sum + l.lengthM, 0);
-  let curveStrength = CURVE_STRENGTHS[""]!;
 
   function drawGround(project: Project, visible: Span, bottomY: number) {
     const points: number[] = [];
@@ -318,9 +316,6 @@ export async function createDepthScene(
 
   return {
     view,
-    setCurveStrength(name: string) {
-      curveStrength = CURVE_STRENGTHS[name] ?? CURVE_STRENGTHS[""]!;
-    },
     update(
       screenW: number,
       screenH: number,
@@ -342,7 +337,6 @@ export async function createDepthScene(
         scale: screenW / viewWidthM,
         viewWidthM,
         centreM,
-        curveStrength,
         curves: track.curves,
         grades: track.grades,
       });

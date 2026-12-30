@@ -95,8 +95,8 @@ Danach: zehn Speicherplätze mit Export/Import, einfachere Entspannt-Modi.
   - `src/render/depth/` zeichnet Strecken mit `curves`, `sideTracks` oder `scenery`;
     Geislingen nutzt weiter `scene.ts`. Bewährt sich der Prototyp, beides zusammenführen
   - Kurven (Wunsch des Nutzers): Gleise bleiben waagerecht, zum Bildrand hin wird in
-    Linkskurven alles kleiner, in Rechtskurven größer, bei jedem Zoom gleich stark.
-    Stärke „normal“ vom Nutzer bestätigt (2026-12-30)
+    Linkskurven alles kleiner, in Rechtskurven größer. Nur noch eine Stärke (früher
+    „schwach“); unter 90 m Sicht wird die Biegung nicht stärker (2026-12-31)
   - Weichen nur als Darstellung: `startSwitch`/`endSwitch` an `sideTracks` führen ein Gleis
     im Bogen in ein anderes. Befahrbar sind sie noch nicht; vom Nutzer noch nicht bewertet
   - Stilvorbild für Züge ist ein Bild des Nutzers (DB-Farben, viele Details): Vectron und

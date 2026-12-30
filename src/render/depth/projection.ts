@@ -12,7 +12,9 @@ export type SideTrack = TrackFile["sideTracks"][number];
 /** Gedachter Abstand der Kamera zum eigenen Gleis je Meter sichtbarer Breite. */
 const CAMERA_PER_VIEW = 1.1;
 /** Wie stark sich die Größe in Kurven ändert (frei gewählt, mit dem Krümmungsradius verrechnet). */
-export const CURVE_STRENGTHS: Record<string, number> = { "": 270, aus: 0, schwach: 130, stark: 480 };
+export const CURVE_STRENGTH = 130;
+/** Näher herangezoomt biegt sich nichts stärker als bei dieser sichtbaren Breite. */
+const FLATTEST_VIEW_M = 90;
 /** Stützstellen je sichtbarer Breite, zwischen denen die Größe gemittelt wird. */
 const SAMPLES_PER_VIEW = 64;
 
@@ -81,7 +83,6 @@ export interface ViewSetup {
   scale: number;
   viewWidthM: number;
   centreM: number;
-  curveStrength: number;
   curves: Curve[];
   grades: TrackFile["grades"];
 }
@@ -110,13 +111,14 @@ interface Sample {
 
 /**
  * Die Gleise bleiben auch in Kurven waagerechte Linien. In Linkskurven wird zum
- * Bildrand hin alles kleiner, in Rechtskurven größer, und zwar bei jedem Zoom gleich
- * stark. Längen schrumpfen genauso wie Höhen, damit nichts gestaucht aussieht.
+ * Bildrand hin alles kleiner, in Rechtskurven größer, ab 90 m Sicht bei jedem Zoom
+ * gleich stark. Näher heran bleibt der einzelne Wagen so flach wie bei 90 m. Längen schrumpfen genauso wie Höhen, damit nichts gestaucht aussieht.
  */
 export function createProjection(view: ViewSetup) {
   const { centreM, viewWidthM } = view;
   const halfViewM = viewWidthM / 2;
   const stepM = viewWidthM / SAMPLES_PER_VIEW;
+  const bendPerM = CURVE_STRENGTH / (Math.max(viewWidthM, FLATTEST_VIEW_M) / 2) ** 2;
   const centreElevationM = elevationAtM(view.grades, centreM);
 
   /** Größen und Abstände von der Bildmitte nach einer Seite (1 = vorwärts, -1 = rückwärts). */
@@ -126,7 +128,7 @@ export function createProjection(view: ViewSetup) {
     while (samples[samples.length - 1]!.alongM < halfViewM * 2) {
       const last = samples[samples.length - 1]!;
       const depthM = curveDepthM(view.curves, centreM, centreM + direction * samples.length * stepM);
-      const factor = bendFactor((depthM * view.curveStrength) / halfViewM ** 2);
+      const factor = bendFactor(depthM * bendPerM);
       samples.push({ factor, alongM: last.alongM + ((last.factor + factor) / 2) * stepM });
     }
     return samples;
