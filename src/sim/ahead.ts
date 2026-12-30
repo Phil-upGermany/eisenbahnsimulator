@@ -1,5 +1,6 @@
 /** Was vor dem Zug liegt – für die Streckenleiste. */
 import { gradePermilleAt } from "./forces";
+import type { Signal, SignalState } from "./signals";
 import type { GradeSection } from "./types";
 
 export interface LineData {
@@ -8,8 +9,12 @@ export interface LineData {
   stations: { name: string; positionM: number }[];
 }
 
+/** "unknown": Das Vorsignal ist noch nicht erreicht. */
+export type Aspect = "stop" | "go" | "unknown";
+
 export interface AheadItem {
-  kind: "station" | "limit" | "grade";
+  kind: "station" | "limit" | "grade" | "signal";
+  aspect?: Aspect;
   distanceM: number;
   label: string;
 }
@@ -22,6 +27,18 @@ export function speedLimitAt(limits: LineData["speedLimits"], positionM: number)
     limit = section.speedKmh;
   }
   return limit;
+}
+
+/** Signale in Fahrtrichtung vorwärts, das nächste zuerst. */
+export function signalsAhead(signals: Signal[], states: SignalState[], frontM: number): AheadItem[] {
+  return signals
+    .map((signal, i): AheadItem => {
+      const known = signal.distantPositionM === null || frontM >= signal.distantPositionM;
+      const aspect: Aspect = !known ? "unknown" : states[i]!.stop ? "stop" : "go";
+      return { kind: "signal", aspect, distanceM: signal.positionM - frontM, label: signal.name };
+    })
+    .filter((item) => item.distanceM > 0)
+    .sort((a, b) => a.distanceM - b.distanceM);
 }
 
 /** Alles innerhalb von `rangeM` in Blickrichtung, das nächste zuerst. */

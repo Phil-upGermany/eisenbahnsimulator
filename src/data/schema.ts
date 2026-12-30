@@ -124,6 +124,29 @@ export const cabSchema = z
 
 export type CabFile = z.infer<typeof cabSchema>;
 
+const signal = z
+  .strictObject({
+    id: z.string().regex(/^[a-z0-9-]+$/),
+    name: z.string().min(1),
+    trackNo: z.number().int().positive(),
+    positionM: z.number(),
+    distantPositionM: z.number().nullable(),
+    behaviour: z.discriminatedUnion("type", [
+      z.strictObject({ type: z.literal("departure"), redS: z.number().nonnegative() }),
+      z.strictObject({
+        type: z.literal("random"),
+        chance: z.number().min(0).max(1),
+        minWaitS: z.number().nonnegative(),
+        maxWaitS: z.number().nonnegative(),
+      }),
+    ]),
+    ...origin,
+  })
+  .refine((v) => hasOrigin(v as { source?: string; estimate?: string }), originMessage)
+  .refine((s) => s.distantPositionM === null || s.distantPositionM < s.positionM, {
+    message: "Das Vorsignal muss vor dem Hauptsignal stehen",
+  });
+
 /** Strecke. Dieselben Daten soll später auch die Karte verwenden. */
 export const trackSchema = z
   .strictObject({
@@ -142,12 +165,15 @@ export const trackSchema = z
       )
       .min(1),
     grades: z.array(z.strictObject({ startM: z.number(), gradePermille: z.number() })).min(1),
+    signals: z.array(signal),
     stations: z
       .array(
         z.strictObject({
           name: z.string().min(1),
           positionM: z.number(),
           platformLengthM: z.number().positive(),
+          /** Name einer Zeichnung in `content/graphics/` (ohne .svg). */
+          building: z.string().regex(/^[a-z0-9-]+$/).optional(),
         }),
       )
       .min(2),

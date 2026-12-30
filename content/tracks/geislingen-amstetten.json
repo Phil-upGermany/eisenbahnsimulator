@@ -22,7 +22,36 @@
     { "startM": 5400, "gradePermille": 0 }
   ],
   "stations": [
-    { "name": "Geislingen (Steige)", "positionM": 0, "platformLengthM": 210 },
-    { "name": "Amstetten (Württ)", "positionM": 6000, "platformLengthM": 210 }
+    { "name": "Geislingen (Steige)", "positionM": 0, "platformLengthM": 210, "building": "bahnhof-geislingen" },
+    { "name": "Amstetten (Württ)", "positionM": 6000, "platformLengthM": 210, "building": "bahnhof-amstetten" }
+  ],
+  "signals": [
+    {
+      "id": "ausfahrt-geislingen",
+      "name": "Ausfahrt Geislingen",
+      "trackNo": 1,
+      "positionM": 12,
+      "distantPositionM": null,
+      "behaviour": { "type": "departure", "redS": 8 },
+      "estimate": "Standort und Verhalten für das Spiel angenommen"
+    },
+    {
+      "id": "block-steige",
+      "name": "Blocksignal Steige",
+      "trackNo": 1,
+      "positionM": 3000,
+      "distantPositionM": 2000,
+      "behaviour": { "type": "random", "chance": 0.33, "minWaitS": 20, "maxWaitS": 40 },
+      "estimate": "Standort und Verhalten für das Spiel angenommen"
+    },
+    {
+      "id": "einfahrt-amstetten",
+      "name": "Einfahrt Amstetten",
+      "trackNo": 1,
+      "positionM": 5500,
+      "distantPositionM": 4500,
+      "behaviour": { "type": "random", "chance": 0.33, "minWaitS": 8, "maxWaitS": 15 },
+      "estimate": "Standort und Verhalten für das Spiel angenommen"
+    }
   ]
 }

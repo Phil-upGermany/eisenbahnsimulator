@@ -117,6 +117,11 @@ export function applyCommand(
   }
 }
 
+/** Zwangsbremsung durch die Strecke, z. B. nach einem Halt zeigenden Signal. */
+export function forceEmergency(state: CabState): CabState {
+  return { ...state, emergency: true, drive: 0 };
+}
+
 /** AFB wirkt nicht, solange von Hand gebremst wird (wie beim Vectron beschrieben). */
 export function afbIsActive(state: CabState): boolean {
   return state.afbOn && !state.emergency && state.drive >= 0 && state.trainBrake === 0;

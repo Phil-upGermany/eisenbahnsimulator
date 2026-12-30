@@ -21,7 +21,7 @@ describe("Strecke", () => {
   it("hält den Zug am Gleisende an", () => {
     const unit = choose("").unit;
     const cab = buildCab(loadCabs().find((c) => c.id === unit.cab)!);
-    const simulation = createSimulation(buildTrain(unit), track, cab);
+    const simulation = createSimulation(buildTrain(unit), { ...track, signals: [] }, cab);
     simulation.command({ type: "set", lever: "drive", value: 1 });
     for (let i = 0; i < 4000; i++) simulation.advance(0.25);
     expect(simulation.state.positionM).toBe(track.endM);
