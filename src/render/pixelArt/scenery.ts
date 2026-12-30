@@ -1,12 +1,36 @@
-export const SCENERY = {
+import type { SceneryName } from "../../data/spriteNames";
+import { BUILDINGS, type BuildingName } from "./buildings";
+
+export type { SceneryName };
+
+export const SCENERY: Record<SceneryName, { widthM: number; heightM: number }> = {
   tree: { widthM: 5, heightM: 8 },
   fir: { widthM: 4, heightM: 10 },
   house: { widthM: 10, heightM: 9 },
-} as const;
+  bush: { widthM: 3, heightM: 2 },
+  tower: { widthM: 16, heightM: 34 },
+  apartments: { widthM: 24, heightM: 17 },
+  townhouse: { widthM: 12, heightM: 17 },
+  timbered: { widthM: 11, heightM: 11 },
+  barn: { widthM: 16, heightM: 9 },
+  church: { widthM: 18, heightM: 28 },
+  factory: { widthM: 36, heightM: 15 },
+  silo: { widthM: 12, heightM: 18 },
+  windmill: { widthM: 26, heightM: 46 },
+};
 
-export type SceneryName = keyof typeof SCENERY;
+/** Zeichnet ein Ding in der Größe w × h (16 Bildpunkte je Meter). */
+export function drawScenery(ctx: CanvasRenderingContext2D, name: SceneryName, w: number, h: number) {
+  if (name in BUILDINGS) {
+    BUILDINGS[name as BuildingName](ctx, w, h);
+    return;
+  }
+  // Die ersten Bilder sind mit 8 Bildpunkten je Meter gezeichnet.
+  ctx.scale(2, 2);
+  drawCoarse(ctx, name, w / 2, h / 2);
+}
 
-export function drawScenery(
+function drawCoarse(
   ctx: CanvasRenderingContext2D,
   name: SceneryName,
   w: number,

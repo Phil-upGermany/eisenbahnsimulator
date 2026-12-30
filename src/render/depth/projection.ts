@@ -8,6 +8,12 @@ import { elevationAtM } from "../../sim/track";
 export type Curve = TrackFile["curves"][number];
 
 export type SideTrack = TrackFile["sideTracks"][number];
+export type DepthAt = (positionM: number) => number;
+
+export interface Span {
+  fromM: number;
+  toM: number;
+}
 
 /** Gedachter Abstand der Kamera zum eigenen Gleis je Meter sichtbarer Breite. */
 const CAMERA_PER_VIEW = 1.1;
@@ -42,19 +48,50 @@ function ease(t: number): number {
   return c * c * (3 - 2 * c);
 }
 
-/** Tiefe eines Nebengleises an einer Stelle; in den Weichen nähert es sich dem anderen Gleis. */
-export function sideDepthM(side: SideTrack, positionM: number): number {
-  const { startSwitch, endSwitch } = side;
-  let depthM = side.depthM;
-  if (startSwitch) {
-    const open = ease((positionM - side.startM) / startSwitch.lengthM);
-    depthM += (startSwitch.depthM - side.depthM) * (1 - open);
+/** Tiefe eines Gleises an einer Stelle; vor dem Anfang und hinter dem Ende geht es gerade weiter. */
+export function sideDepthM({ path }: Pick<SideTrack, "path">, positionM: number): number {
+  if (positionM <= path[0]!.positionM) return path[0]!.depthM;
+  for (let i = 1; i < path.length; i++) {
+    const a = path[i - 1]!;
+    const b = path[i]!;
+    if (positionM > b.positionM) continue;
+    const done = ease((positionM - a.positionM) / (b.positionM - a.positionM));
+    return a.depthM + (b.depthM - a.depthM) * done;
   }
-  if (endSwitch) {
-    const closed = ease((positionM - (side.endM - endSwitch.lengthM)) / endSwitch.lengthM);
-    depthM += (endSwitch.depthM - side.depthM) * closed;
-  }
-  return depthM;
+  return path[path.length - 1]!.depthM;
+}
+
+export const sideSpan = ({ path }: Pick<SideTrack, "path">): Span => ({
+  fromM: path[0]!.positionM,
+  toM: path[path.length - 1]!.positionM,
+});
+
+/** Kennung des befahrenen Gleises in einem Fahrweg. */
+export const MAIN_TRACK = "haupt";
+
+/**
+ * Tiefe entlang eines Fahrwegs über mehrere Gleise. Liegen an einer Stelle zwei davon,
+ * gilt das kürzere: Das ist der Abzweig, das längere das durchgehende Gleis.
+ */
+export function routeDepth(sides: SideTrack[], route: string[], direction: 1 | -1): DepthAt {
+  const used = (direction === 1 ? route : [...route].reverse()).map((id) => {
+    if (id === MAIN_TRACK) return null;
+    const side = sides.find((s) => s.id === id);
+    if (!side) throw new Error(`Fahrweg nennt unbekanntes Gleis "${id}"`);
+    return { side, ...sideSpan(side) };
+  });
+  const byLength = used
+    .filter((u) => u !== null)
+    .sort((a, b) => a.toM - a.fromM - (b.toM - b.fromM));
+  const first = used[0];
+  const last = used[used.length - 1];
+  return (positionM) => {
+    const here = byLength.find((u) => positionM >= u.fromM && positionM <= u.toM);
+    if (here) return sideDepthM(here.side, positionM);
+    if (first && positionM < first.fromM) return sideDepthM(first.side, positionM);
+    if (last && positionM > last.toM) return sideDepthM(last.side, positionM);
+    return 0;
+  };
 }
 
 /** Größe in der Kurve: hinten höchstens auf 45 % verkleinert, vorn höchstens um ein Drittel vergrößert. */

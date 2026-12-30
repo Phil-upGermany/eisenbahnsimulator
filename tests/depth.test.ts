@@ -1,14 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { loadTracks, loadTrains } from "../src/data/load";
+import { loadConsists, loadTracks, loadTrains, loadWagons } from "../src/data/load";
+import { looksOfConsist } from "../src/data/toTrain";
 import { MAX_VIEW_M } from "../src/render/camera";
 import {
   createProjection,
   curveDepthM,
   passViewM,
+  routeDepth,
   sideDepthM,
+  sideSpan,
   type Curve,
   type ViewSetup,
 } from "../src/render/depth/projection";
+import { npcDirection } from "../src/sim/npc";
 import { SCENERY } from "../src/render/pixelArt/scenery";
 
 const left: Curve = { startM: -1000, lengthM: 3000, radiusM: 300, turn: "left" };
@@ -99,27 +103,40 @@ describe("Darstellung mit Tiefe", () => {
   });
 });
 
-describe("Weichen", () => {
-  const side = {
-    startM: 0,
-    endM: 300,
-    depthM: 8,
-    startSwitch: { lengthM: 60, depthM: 0 },
-    endSwitch: { lengthM: 40, depthM: -5 },
+describe("Weitere Gleise", () => {
+  const at = (...points: [number, number][]) => ({
+    path: points.map(([positionM, depthM]) => ({ positionM, depthM })),
+  });
+  const side = (id: string, ...points: [number, number][]) => ({
+    id,
+    ...at(...points),
     parked: [],
-  };
-
-  it("führen ein Gleis am Anfang und Ende ohne Knick in ein anderes", () => {
-    expect(sideDepthM(side, 0)).toBe(0);
-    expect(sideDepthM(side, 30)).toBeCloseTo(4);
-    expect(sideDepthM(side, 1)).toBeLessThan(0.05);
-    for (const x of [60, 150, 260]) expect(sideDepthM(side, x)).toBe(8);
-    expect(sideDepthM(side, 300)).toBe(-5);
+    signals: [],
   });
 
-  it("lassen Gleise ohne Weiche gerade", () => {
-    const plain = { ...side, startSwitch: undefined, endSwitch: undefined };
-    for (const x of [0, 10, 300]) expect(sideDepthM(plain, x)).toBe(8);
+  it("gehen ohne Knick von einer Tiefe in die andere über", () => {
+    const loop = at([0, 0], [60, 8], [260, 8], [300, -5]);
+    expect(sideDepthM(loop, -50)).toBe(0);
+    expect(sideDepthM(loop, 30)).toBeCloseTo(4);
+    expect(sideDepthM(loop, 1)).toBeLessThan(0.05);
+    for (const x of [60, 150, 260]) expect(sideDepthM(loop, x)).toBe(8);
+    expect(sideDepthM(loop, 400)).toBe(-5);
+  });
+
+  it("bilden Fahrwege: von links kommen, auf dem eigenen Gleis fahren, nach rechts abzweigen", () => {
+    const sides = [side("von-links", [0, 50], [300, 0]), side("nach-rechts", [500, 0], [700, -60])];
+    const depth = routeDepth(sides, ["von-links", "haupt", "nach-rechts"], 1);
+    expect(depth(-100)).toBe(50);
+    expect(depth(400)).toBe(0);
+    expect(depth(900)).toBe(-60);
+    // Beginnt der Weg auf dem eigenen Gleis, bleibt er davor auch dort.
+    expect(routeDepth(sides, ["haupt", "nach-rechts"], 1)(-100)).toBe(0);
+  });
+
+  it("nehmen am Abzweig das kürzere Gleis", () => {
+    const sides = [side("durchgehend", [0, 5], [1000, 5]), side("abzweig", [600, 5], [700, 12])];
+    expect(routeDepth(sides, ["durchgehend", "abzweig"], 1)(690)).toBeGreaterThan(11);
+    expect(routeDepth(sides, ["durchgehend"], 1)(690)).toBe(5);
   });
 });
 
@@ -133,20 +150,45 @@ describe("Durchzoomen", () => {
   });
 });
 
-describe("Teststrecke", () => {
-  const track = loadTracks().find((t) => t.id === "teststrecke-kurven")!;
+const deepTracks = loadTracks().filter((t) => t.sideTracks.length > 0);
 
+describe.each(deepTracks.map((t) => [t.name, t] as const))("%s", (_name, track) => {
   it("nennt nur vorhandene Züge", () => {
-    const ids = loadTrains().map((u) => u.id);
-    for (const side of track.sideTracks) {
-      for (const parked of side.parked) expect(ids).toContain(parked.trainId);
+    const [units, wagons] = [loadTrains(), loadWagons()];
+    const consists = loadConsists();
+    const used = [
+      ...track.sideTracks.flatMap((s) => s.parked.map((p) => p.consist)),
+      ...track.npcTrains.map((n) => n.consist),
+    ];
+    for (const id of used) {
+      expect(looksOfConsist(id, consists, units, wagons).length, id).toBeGreaterThan(0);
+    }
+  });
+
+  it("lässt fahrende Züge nie von einem Gleis aufs andere springen", () => {
+    for (const npc of track.npcTrains) {
+      const depth = routeDepth(track.sideTracks, npc.route, npcDirection(npc));
+      const [lowM, highM] = [Math.min(npc.startM, npc.endM), Math.max(npc.startM, npc.endM)];
+      for (let x = lowM - 300; x < highM + 300; x++) {
+        expect(Math.abs(depth(x + 1) - depth(x)), `${npc.id} bei ${x} m`).toBeLessThan(0.6);
+      }
+    }
+  });
+
+  it("gibt jedes gesperrte Signal wieder frei", () => {
+    for (const { behaviour, name } of track.signals) {
+      if (behaviour.type !== "train") continue;
+      const npc = track.npcTrains.find((n) => n.id === behaviour.trainId);
+      expect(npc, name).toBeDefined();
+      expect((npc!.endM - behaviour.clearM) * npcDirection(npc!)).toBeGreaterThanOrEqual(0);
     }
   });
 
   it("hat keinen Baum und kein Haus auf einem Gleis", () => {
     for (const thing of track.scenery) {
       for (const side of track.sideTracks) {
-        if (thing.positionM < side.startM || thing.positionM > side.endM) continue;
+        const { fromM, toM } = sideSpan(side);
+        if (thing.positionM < fromM || thing.positionM > toM) continue;
         const gapM = Math.abs(sideDepthM(side, thing.positionM) + 0.7 - thing.depthM);
         expect(gapM, `${thing.kind} bei ${thing.positionM} m`).toBeGreaterThan(3);
       }

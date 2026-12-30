@@ -1,0 +1,18 @@
+{
+  "id": "regio-doppelstock",
+  "name": "Regionalexpress",
+  "sources": {},
+  "vehicles": [
+    {
+      "trainId": "vectron-193"
+    },
+    {
+      "sprite": "doubleDecker",
+      "lengthM": {
+        "value": 26.8,
+        "estimate": "Übliche Länge europäischer Doppelstockwagen; für die DB-Bauart nicht an einer Quelle geprüft"
+      },
+      "count": 5
+    }
+  ]
+}

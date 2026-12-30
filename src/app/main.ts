@@ -1,17 +1,19 @@
-import { loadCabs, loadGraphics, loadTracks, loadTrains, loadWagons } from "../data/load";
-import { buildCab, buildTrain, vehicleLooks } from "../data/toTrain";
+import { loadCabs, loadConsists, loadGraphics, loadTracks, loadTrains, loadWagons } from "../data/load";
+import { buildCab, buildNpcs, buildTrain, looksOfConsist, vehicleLooks } from "../data/toTrain";
 import type { Command } from "../input/commands";
 import { setupGamepad } from "../input/gamepad";
 import { setupKeyboard } from "../input/keyboard";
 import { createCamera } from "../render/camera";
 import { activeRenderer, createRenderer } from "../render/createRenderer";
-import { createDepthScene, type ParkedTrain } from "../render/depth/depthScene";
+import { createDepthScene, type MovingTrain, type ParkedTrain } from "../render/depth/depthScene";
+import { routeDepth } from "../render/depth/projection";
 import { createScene, type Scene } from "../render/scene";
 import { itemsAhead, signalsAhead, speedLimitAt } from "../sim/ahead";
 import { canClimb, maxWagons, steepestPermille } from "../sim/climb";
 import { describeHalt, haltAt } from "../sim/stations";
 import { maxBrakeForceN } from "../sim/brakes";
 import { STANDSTILL_MPS } from "../sim/cab";
+import { npcDirection } from "../sim/npc";
 import { createCabView } from "../ui/cabView";
 import { createDebugOverlay } from "../ui/debugOverlay";
 import { setupMenu, type Field } from "../ui/menu";
@@ -27,6 +29,8 @@ import { effectiveParams } from "../storage/settings";
 import "./style.css";
 
 const ZOOM_STEP = 1.2;
+/** So viel zeigt die Kamera, während man auf einen kreuzenden Zug wartet. */
+const WATCH_VIEW_M = 170;
 
 function element<T extends HTMLElement>(id: string): T {
   const found = document.getElementById(id);
@@ -54,23 +58,29 @@ async function start() {
   const app = await createRenderer(wantedRenderer);
   element("spiel").appendChild(app.canvas);
   const looks = vehicleLooks(choice.unit, order);
+  const consists = loadConsists();
+  const looksOf = (id: string) => looksOfConsist(id, consists, units, wagonFiles);
+  const npcs = buildNpcs(track, looksOf);
   let scene: Scene;
   if (hasDepth(track)) {
     const parked: ParkedTrain[] = track.sideTracks.flatMap((side) =>
-      side.parked.map((p) => {
-        const unit = units.find((u) => u.id === p.trainId);
-        if (!unit) throw new Error(`Abgestellter Zug "${p.trainId}" fehlt in content/trains/`);
-        const wagons = { wagon: choice.wagon, count: p.wagons, loaded: p.loaded };
-        return { side, frontM: p.frontM, looks: vehicleLooks(unit, wagons) };
-      }),
+      side.parked.map((p) => ({ side, frontM: p.frontM, looks: looksOf(p.consist) })),
     );
-    scene = await createDepthScene(track, looks, parked, loadGraphics());
+    const moving = track.npcTrains.map((t, i): MovingTrain => {
+      const direction = npcDirection(npcs[i]!);
+      const depthAt = routeDepth(track.sideTracks, t.route, direction);
+      const comesInFront = track.sideTracks.some(
+        (s) => t.route.includes(s.id) && s.path.some((p) => p.depthM < 0),
+      );
+      return { looks: looksOf(t.consist), direction, depthAt, comesInFront };
+    });
+    scene = await createDepthScene(track, looks, parked, moving, loadGraphics());
   } else {
     scene = await createScene(track, looks, loadGraphics());
   }
   app.stage.addChild(scene.view);
 
-  const simulation = createSimulation(train, track, buildCab(cabFile));
+  const simulation = createSimulation(train, track, buildCab(cabFile), Math.random, npcs);
   const camera = createCamera();
   const overlay = createDebugOverlay(element("debug"));
   const renderer = activeRenderer(app);
@@ -284,7 +294,9 @@ async function start() {
     const frontM = simulation.advance(menu.isOpen ? 0 : frameS);
     const state = simulation.state;
     const cab = simulation.cab;
-    const viewWidthM = camera.update(state.speedMps, frameS);
+    // Wartet man auf einen kreuzenden Zug, zeigt die Kamera die Stelle voraus.
+    const watching = simulation.waitingFor !== undefined;
+    const viewWidthM = camera.update(state.speedMps, frameS, watching ? WATCH_VIEW_M : 0);
     scene.update(
       app.screen.width,
       app.screen.height - panel.offsetHeight,
@@ -293,12 +305,16 @@ async function start() {
       simulation.signals,
       camera.lookTowards(cab.direction, frameS),
       frameS,
+      simulation.npcs,
+      camera.watchAhead(watching, frameS),
     );
 
     for (const event of simulation.takeEvents()) {
       const { name, behaviour } = event.signal;
       if (event.type === "passedAtStop") {
         showMessage(`Zwangsbremsung: „${name}“ zeigte Halt. Im Stand die Schnellbremsung lösen.`, true, 8);
+      } else if (event.type === "trainAhead") {
+        showMessage(`„${name}“ zeigt Halt: ${event.trainName} hat Vorrang`, false, 8);
       } else if (behaviour.type === "departure") {
         showMessage("Signal auf Fahrt – Abfahrt!");
       } else if (Math.abs(state.speedMps) <= STANDSTILL_MPS) {

@@ -6,6 +6,7 @@ import { createAtlas } from "./atlas";
 import { createBackground } from "./background";
 import { createBuildingView } from "./buildingView";
 import { createSignalView } from "./signalView";
+import type { NpcView } from "../sim/npc";
 import type { SignalState } from "../sim/signals";
 import { cameraCentreM } from "./camera";
 import { createStationSigns } from "./stationSigns";
@@ -22,6 +23,8 @@ export interface Scene {
     signalStates: SignalState[],
     heading: number,
     frameS: number,
+    npcs?: NpcView[],
+    lookAhead?: number,
   ): void;
 }
 

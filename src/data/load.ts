@@ -1,12 +1,18 @@
-import { parseCab, parseTrack, parseTraction, parseWagon } from "./parse";
+import { parseCab, parseConsist, parseTrack, parseTraction, parseWagon } from "./parse";
 
 const trackFiles = import.meta.glob("../../content/tracks/*.json", {
   eager: true,
   import: "default",
 });
 
+/** Diese Strecke gilt, solange nichts anderes gewählt ist. */
+const DEFAULT_TRACK = "geislingen-amstetten";
+
+/** Alle Strecken, die Standardstrecke zuerst. */
 export const loadTracks = () =>
-  Object.entries(trackFiles).map(([file, data]) => parseTrack(file, data));
+  Object.entries(trackFiles)
+    .map(([file, data]) => parseTrack(file, data))
+    .sort((a, b) => Number(b.id === DEFAULT_TRACK) - Number(a.id === DEFAULT_TRACK));
 
 // Alle Dateien in den Ordnern werden automatisch geladen:
 // Ein neues Fahrzeug ist nur eine neue JSON-Datei.
@@ -24,6 +30,15 @@ export const loadTrains = () =>
 
 export const loadWagons = () =>
   Object.entries(wagonFiles).map(([file, data]) => parseWagon(file, data));
+
+const consistFiles = import.meta.glob("../../content/consists/*.json", {
+  eager: true,
+  import: "default",
+});
+
+/** Zusammenstellungen der fremden Züge. */
+export const loadConsists = () =>
+  Object.entries(consistFiles).map(([file, data]) => parseConsist(file, data));
 
 const cabFiles = import.meta.glob("../../content/cabs/*.json", {
   eager: true,

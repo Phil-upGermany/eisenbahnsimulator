@@ -6,6 +6,31 @@ export const SPRITE_NAMES = [
   "emuTail",
   "gondolaEmpty",
   "gondolaLoaded",
+  "iceHead",
+  "iceCar",
+  "iceTail",
+  "doubleDecker",
+  "containerRed",
+  "containerBlue",
+  "containerMixed",
 ] as const;
 
+/** Bilder für Dinge neben dem Gleis. */
+export const SCENERY_NAMES = [
+  "tree",
+  "fir",
+  "house",
+  "bush",
+  "tower",
+  "apartments",
+  "townhouse",
+  "timbered",
+  "barn",
+  "church",
+  "factory",
+  "silo",
+  "windmill",
+] as const;
+
+export type SceneryName = (typeof SCENERY_NAMES)[number];
 export type SpriteName = (typeof SPRITE_NAMES)[number];

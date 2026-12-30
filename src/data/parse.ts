@@ -1,10 +1,12 @@
 import { z } from "zod";
 import {
   cabSchema,
+  consistSchema,
   trackSchema,
   tractionSchema,
   wagonSchema,
   type CabFile,
+  type ConsistFile,
   type TrackFile,
   type TractionFile,
   type WagonFile,
@@ -23,18 +25,22 @@ function parse<T>(schema: z.ZodType<T>, file: string, data: unknown): T {
 /** Jedes verwendete Quellenkürzel muss unter `sources` stehen. */
 function checkSources(file: string, data: Record<string, unknown>) {
   const known = (data["sources"] ?? {}) as Record<string, unknown>;
-  for (const [field, entry] of Object.entries(data)) {
-    for (const item of Array.isArray(entry) ? entry : [entry]) {
-      const id = (item as { source?: unknown } | null)?.source;
-      if (typeof id === "string" && !(id in known)) {
-        throw new Error(`Fehler in ${file}: ${field} nennt unbekannte Quelle "${id}"`);
-      }
+  const check = (field: string, entry: unknown) => {
+    if (typeof entry !== "object" || entry === null) return;
+    const id = (entry as { source?: unknown }).source;
+    if (typeof id === "string" && !(id in known)) {
+      throw new Error(`Fehler in ${file}: ${field} nennt unbekannte Quelle "${id}"`);
     }
-  }
+    for (const inner of Object.values(entry)) check(field, inner);
+  };
+  for (const [field, entry] of Object.entries(data)) if (field !== "sources") check(field, entry);
 }
 
 export const parseTraction = (file: string, data: unknown): TractionFile =>
   parse(tractionSchema, file, data);
+
+export const parseConsist = (file: string, data: unknown): ConsistFile =>
+  parse(consistSchema, file, data);
 
 export const parseCab = (file: string, data: unknown): CabFile => parse(cabSchema, file, data);
 

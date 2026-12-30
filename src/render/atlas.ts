@@ -9,18 +9,26 @@ export const PIXELS_PER_M = 16;
 export const lookKey = (look: VehicleLook) => `${look.sprite}:${look.lengthM}`;
 /** Dasselbe Bild mit durchsichtigen Fenstern. */
 export const glassKey = (look: VehicleLook) => `glass:${lookKey(look)}`;
+/** Breite der gemeinsamen Fläche; so groß darf eine Textur auf jedem Gerät sein. */
+const ATLAS_WIDTH = 2048;
 /** Deckkraft einer durchsichtigen Scheibe (0 bis 255). */
 const GLASS_ALPHA = 120;
 
-function clearWindows(ctx: CanvasRenderingContext2D, y: number, w: number, h: number) {
-  const image = ctx.getImageData(0, y, w, h);
+function clearWindows(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+) {
+  const image = ctx.getImageData(x, y, w, h);
   const colours = WINDOW_COLORS.map((c) => parseInt(c.slice(1), 16));
   const { data } = image;
   for (let i = 0; i < data.length; i += 4) {
     const colour = (data[i]! << 16) | (data[i + 1]! << 8) | data[i + 2]!;
     if (data[i + 3] === 255 && colours.includes(colour)) data[i + 3] = GLASS_ALPHA;
   }
-  ctx.putImageData(image, 0, y);
+  ctx.putImageData(image, x, y);
 }
 
 const distinct = (looks: VehicleLook[]) => [
@@ -31,7 +39,11 @@ const distinct = (looks: VehicleLook[]) => [
  * Malt alle benötigten Bilder auf eine gemeinsame Fläche (Texturatlas), damit
  * die Grafikkarte sie in einem Zug zeichnen kann. Später ersetzbar durch echte Bilder.
  */
-export function createAtlas(looks: VehicleLook[], seeThrough: VehicleLook[] = []) {
+export function createAtlas(
+  looks: VehicleLook[],
+  seeThrough: VehicleLook[] = [],
+  scenery: readonly SceneryName[] = ["tree", "fir", "house"],
+) {
   const gap = 2;
   const vehicleRow = (look: VehicleLook, glass: boolean) => ({
     key: glass ? glassKey(look) : lookKey(look),
@@ -44,36 +56,53 @@ export function createAtlas(looks: VehicleLook[], seeThrough: VehicleLook[] = []
   const rows = [
     ...distinct(looks).map((look) => vehicleRow(look, false)),
     ...distinct(seeThrough).map((look) => vehicleRow(look, true)),
-    ...(Object.keys(SCENERY) as SceneryName[]).map((name) => ({
+    ...[...new Set(scenery)].map((name) => ({
       key: name as string,
       glass: false,
       w: SCENERY[name].widthM * PIXELS_PER_M,
       h: SCENERY[name].heightM * PIXELS_PER_M,
-      draw: (ctx: CanvasRenderingContext2D, w: number, h: number) => {
-        // Die Landschaftsbilder sind mit 8 Bildpunkten je Meter gezeichnet.
-        ctx.scale(2, 2);
-        drawScenery(ctx, name, w / 2, h / 2);
-      },
+      draw: (ctx: CanvasRenderingContext2D, w: number, h: number) => drawScenery(ctx, name, w, h),
     })),
   ];
 
+  // Regalweise anordnen: Hohe Bilder zuerst, damit die Fläche klein bleibt.
+  rows.sort((a, b) => b.h - a.h);
+  const places: { x: number; y: number }[] = [];
+  let x = 0;
+  let y = 0;
+  let shelf = 0;
+  for (const row of rows) {
+    if (x > 0 && x + row.w > ATLAS_WIDTH) {
+      y += shelf + gap;
+      x = 0;
+      shelf = 0;
+    }
+    places.push({ x, y });
+    x += row.w + gap;
+    shelf = Math.max(shelf, row.h);
+  }
+
   const canvas = document.createElement("canvas");
-  canvas.width = Math.max(...rows.map((r) => r.w));
-  canvas.height = rows.reduce((sum, r) => sum + r.h + gap, 0);
+  canvas.width = ATLAS_WIDTH;
+  canvas.height = y + shelf;
   const ctx = canvas.getContext("2d")!;
 
   const source = new CanvasSource({ resource: canvas, scaleMode: "nearest" });
   const textures = new Map<string, Texture>();
-  let y = 0;
-  for (const row of rows) {
+  rows.forEach((row, i) => {
+    const place = places[i]!;
     ctx.save();
-    ctx.translate(0, y);
+    ctx.translate(place.x, place.y);
+    // Nichts darf in das Nachbarbild ragen.
+    ctx.beginPath();
+    ctx.rect(0, 0, row.w, row.h);
+    ctx.clip();
     row.draw(ctx, row.w, row.h);
     ctx.restore();
-    if (row.glass) clearWindows(ctx, y, row.w, row.h);
-    textures.set(row.key, new Texture({ source, frame: new Rectangle(0, y, row.w, row.h) }));
-    y += row.h + gap;
-  }
+    if (row.glass) clearWindows(ctx, place.x, place.y, row.w, row.h);
+    const frame = new Rectangle(place.x, place.y, row.w, row.h);
+    textures.set(row.key, new Texture({ source, frame }));
+  });
   source.update();
 
   return (key: string): Texture => {

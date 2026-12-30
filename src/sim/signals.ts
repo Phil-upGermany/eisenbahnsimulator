@@ -4,7 +4,9 @@ export type SignalBehaviour =
   /** Zeigt ab dem Start `redS` Sekunden Halt (Abfahrt abwarten). */
   | { type: "departure"; redS: number }
   /** Zeigt mit der Wahrscheinlichkeit `chance` Halt, bis der Zug davor gewartet hat. */
-  | { type: "random"; chance: number; minWaitS: number; maxWaitS: number };
+  | { type: "random"; chance: number; minWaitS: number; maxWaitS: number }
+  /** Zeigt Halt, bis der fremde Zug mit seiner ganzen Länge `clearM` passiert hat. */
+  | { type: "train"; trainId: string; clearM: number };
 
 export interface Signal {
   id: string;
@@ -27,6 +29,7 @@ export interface SignalState {
 export function createSignalStates(signals: Signal[], random: () => number): SignalState[] {
   return signals.map(({ behaviour }) => {
     if (behaviour.type === "departure") return { stop: true, remainingS: behaviour.redS };
+    if (behaviour.type === "train") return { stop: true, remainingS: 0 };
     const stop = random() < behaviour.chance;
     const span = behaviour.maxWaitS - behaviour.minWaitS;
     return { stop, remainingS: stop ? behaviour.minWaitS + random() * span : 0 };
@@ -42,13 +45,19 @@ export function stepSignals(
   frontM: number,
   standing: boolean,
   dtS: number,
+  /** Ist der fremde Zug an der Stelle vorbei? */
+  isClear: (trainId: string, clearM: number) => boolean = () => true,
 ): SignalState[] {
   return states.map((state, i) => {
     if (!state.stop) return state;
     const signal = signals[i]!;
+    const { behaviour } = signal;
+    if (behaviour.type === "train") {
+      return isClear(behaviour.trainId, behaviour.clearM) ? { stop: false, remainingS: 0 } : state;
+    }
     const from = signal.distantPositionM ?? signal.positionM - WAITING_RANGE_M;
     const waiting = standing && frontM > from && frontM <= signal.positionM;
-    if (signal.behaviour.type === "random" && !waiting) return state;
+    if (behaviour.type === "random" && !waiting) return state;
     const remainingS = state.remainingS - dtS;
     return remainingS <= 0 ? { stop: false, remainingS: 0 } : { stop: true, remainingS };
   });

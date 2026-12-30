@@ -38,49 +38,61 @@
   ],
   "sideTracks": [
     {
-      "startM": -600,
-      "endM": 150,
-      "depthM": 7,
-      "endSwitch": { "lengthM": 60 },
-      "parked": [{ "trainId": "vectron-193", "frontM": 84, "wagons": 3, "loaded": true }]
+      "id": "links-sued",
+      "path": [
+        { "positionM": -600, "depthM": 7 },
+        { "positionM": 90, "depthM": 7 },
+        { "positionM": 150, "depthM": 0 }
+      ],
+      "parked": [{ "consist": "leerzug", "frontM": 84 }]
     },
     {
-      "startM": -600,
-      "endM": 210,
-      "depthM": -8,
-      "endSwitch": { "lengthM": 60 },
-      "parked": [{ "trainId": "talent2-442-2", "frontM": 58 }]
+      "id": "rechts-sued",
+      "path": [
+        { "positionM": -600, "depthM": -8 },
+        { "positionM": 150, "depthM": -8 },
+        { "positionM": 210, "depthM": 0 }
+      ],
+      "parked": [{ "consist": "regio-talent", "frontM": 58 }]
     },
     {
-      "startM": 900,
-      "endM": 1270,
-      "depthM": -8,
-      "startSwitch": { "lengthM": 60 },
-      "endSwitch": { "lengthM": 60 },
-      "parked": [{ "trainId": "vectron-193", "frontM": 1150, "wagons": 5 }]
+      "id": "ueberholgleis",
+      "path": [
+        { "positionM": 900, "depthM": 0 },
+        { "positionM": 960, "depthM": -8 },
+        { "positionM": 1210, "depthM": -8 },
+        { "positionM": 1270, "depthM": 0 }
+      ],
+      "parked": [{ "consist": "leerzug", "frontM": 1150 }]
     },
     {
-      "startM": 1560,
-      "endM": 2360,
-      "depthM": -7,
-      "startSwitch": { "lengthM": 60 },
-      "endSwitch": { "lengthM": 60 }
+      "id": "rechts-nord",
+      "path": [
+        { "positionM": 1560, "depthM": 0 },
+        { "positionM": 1620, "depthM": -7 },
+        { "positionM": 2300, "depthM": -7 },
+        { "positionM": 2360, "depthM": 0 }
+      ]
     },
     {
-      "startM": 1640,
-      "endM": 2300,
-      "depthM": 7,
-      "startSwitch": { "lengthM": 60 },
-      "endSwitch": { "lengthM": 60 },
-      "parked": [{ "trainId": "vectron-193", "frontM": 2040, "wagons": 10, "loaded": true }]
+      "id": "links-nord",
+      "path": [
+        { "positionM": 1640, "depthM": 0 },
+        { "positionM": 1700, "depthM": 7 },
+        { "positionM": 2240, "depthM": 7 },
+        { "positionM": 2300, "depthM": 0 }
+      ],
+      "parked": [{ "consist": "kohlezug", "frontM": 2040 }]
     },
     {
-      "startM": 1700,
-      "endM": 2280,
-      "depthM": -13,
-      "startSwitch": { "lengthM": 50, "depthM": -7 },
-      "endSwitch": { "lengthM": 50, "depthM": -7 },
-      "parked": [{ "trainId": "talent2-442-2", "frontM": 1850 }]
+      "id": "rechts-nord-2",
+      "path": [
+        { "positionM": 1700, "depthM": -7 },
+        { "positionM": 1750, "depthM": -13 },
+        { "positionM": 2230, "depthM": -13 },
+        { "positionM": 2280, "depthM": -7 }
+      ],
+      "parked": [{ "consist": "regio-talent", "frontM": 1850 }]
     }
   ],
   "scenery": [

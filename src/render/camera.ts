@@ -39,6 +39,7 @@ export function createCamera() {
   let heading = 1;
   let wantedHeading = 1;
   let manualM: number | null = null;
+  let ahead = 0;
 
   return {
     get isAuto() {
@@ -57,8 +58,14 @@ export function createCamera() {
       heading += (wantedHeading - heading) * (1 - Math.exp(-dtS * SMOOTHING_PER_S));
       return heading;
     },
-    update(speedMps: number, dtS: number): number {
-      const target = manualM ?? autoViewWidthM(speedMps);
+    /** Schwenkt weich nach vorn, solange `active` gilt (nur im automatischen Zoom). */
+    watchAhead(active: boolean, dtS: number): number {
+      const wanted = active && manualM === null ? 1 : 0;
+      ahead += (wanted - ahead) * (1 - Math.exp(-dtS * SMOOTHING_PER_S));
+      return ahead;
+    },
+    update(speedMps: number, dtS: number, atLeastM = 0): number {
+      const target = manualM ?? Math.max(autoViewWidthM(speedMps), atLeastM);
       widthM += (target - widthM) * (1 - Math.exp(-dtS * SMOOTHING_PER_S));
       return widthM;
     },
@@ -67,14 +74,17 @@ export function createCamera() {
 
 /**
  * Kameramitte: Bei Blick nach vorn (`heading` 1) liegt die Zugspitze im rechten Bildteil,
- * rückwärts (-1) das Zugende im linken. Kurze Züge stehen ganz mittig.
+ * rückwärts (-1) das Zugende im linken. Kurze Züge stehen ganz mittig. `lookAhead`
+ * (0 bis 1) schwenkt weit nach vorn, um einen kreuzenden Zug zu zeigen.
  */
 export function cameraCentreM(
   frontM: number,
   trainLengthM: number,
   viewWidthM: number,
   heading = 1,
+  lookAhead = 0,
 ): number {
   const half = trainLengthM / 2;
-  return frontM - half + heading * (half - Math.min(half, viewWidthM * 0.25));
+  const usual = frontM - half + heading * (half - Math.min(half, viewWidthM * 0.25));
+  return usual + lookAhead * (frontM + viewWidthM * 0.25 - usual);
 }

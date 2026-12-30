@@ -97,8 +97,18 @@ Danach: zehn Speicherplätze mit Export/Import, einfachere Entspannt-Modi.
   - Kurven (Wunsch des Nutzers): Gleise bleiben waagerecht, zum Bildrand hin wird in
     Linkskurven alles kleiner, in Rechtskurven größer. Nur noch eine Stärke (früher
     „schwach“); unter 90 m Sicht wird die Biegung nicht stärker (2026-12-31)
-  - Weichen nur als Darstellung: `startSwitch`/`endSwitch` an `sideTracks` führen ein Gleis
-    im Bogen in ein anderes. Befahrbar sind sie noch nicht; vom Nutzer noch nicht bewertet
+  - Weitere Gleise (`sideTracks`) haben einen freien Verlauf (`path`: Stelle und Tiefe). Trifft
+    er ein anderes Gleis, ist dort eine Weiche. Für den eigenen Zug sind sie nicht befahrbar;
+    Darstellung vom Nutzer bestätigt (2026-12-31)
+- [ ] **Ausbau 2: Demo-Strecke** „Rheinfurt – Altenbrück“ (rund 8 km, erfunden), vom Nutzer
+      noch nicht bewertet. Danach möglich: befahrbare Weichen, Sound, Fahrgäste, Missionen
+  - Fremde Züge: `npcTrains` in der Streckendatei (Fahrweg über Gleiskennungen, Auslöser),
+    Logik in `src/sim/npc.ts`, Zusammenstellungen in `content/consists/`. Sie werden nur
+    gezeichnet und fahren nach festem Plan, ohne auf Signale oder andere Züge zu achten
+  - Signal mit `behaviour` `train` sperrt, bis der fremde Zug `clearM` passiert hat; die
+    Kamera schaut solange nach vorn. Überfährt man es trotzdem, fahren die Züge ineinander
+  - Landschaft je Zone in `src/render/depth/landscape.ts`, Gebäude in `pixelArt/buildings.ts`
+  - `tests/demoRide.test.ts` fährt die Strecke ab: kommt an, keine Züge auf demselben Fleck
   - Stilvorbild für Züge ist ein Bild des Nutzers (DB-Farben, viele Details): Vectron und
     Güterwagen danach neu gezeichnet (`pixelArt/freight.ts`), statt Logo steht „193“ an der Lok
   - Stärke der Kurven, Kameraabstand und Durchzoom-Schwellen sind frei gewählt

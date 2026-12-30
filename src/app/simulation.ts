@@ -9,15 +9,21 @@ import {
   type CabSpec,
 } from "../sim/cab";
 import { createSignalStates, passedAtStop, stepSignals, type Signal } from "../sim/signals";
+import { createNpcStates, hasPassed, stepNpcs, type NpcSpec, type NpcView } from "../sim/npc";
 import { createFixedStepper } from "../sim/fixedStep";
 import { createTrainState, stepTrain } from "../sim/step";
 import type { StepResult, Train } from "../sim/types";
 
 /** Meldung der Strecke an die Oberfläche. */
 export interface SimEvent {
-  type: "passedAtStop" | "signalCleared";
+  type: "passedAtStop" | "signalCleared" | "trainAhead";
   signal: Signal;
+  /** Bei "trainAhead": Name des Zuges, der Vorrang hat. */
+  trainName?: string;
 }
+
+/** Ab hier schaut die Kamera auf den Zug, auf den man wartet. */
+const WATCH_RANGE_M = 250;
 
 /** Führt die Physik im festen Takt aus und hält den Zug auf der Strecke. */
 export function createSimulation(
@@ -25,7 +31,10 @@ export function createSimulation(
   track: TrackFile,
   cab: CabSpec,
   random: () => number = Math.random,
+  npcs: NpcSpec[] = [],
 ) {
+  let npcStates = createNpcStates(npcs);
+  let previousNpcs = npcStates;
   let signalStates = createSignalStates(track.signals, random);
   let events: SimEvent[] = [];
   const lengthM = train.vehicles.reduce((sum, v) => sum + v.lengthM, 0);
@@ -40,6 +49,12 @@ export function createSimulation(
     currentA: 0,
   };
   let previousM = current.positionM;
+
+  const isVisible = (i: number) => {
+    const { phase } = npcStates[i]!;
+    return phase === "running" || (phase === "waiting" && npcs[i]!.waiting);
+  };
+  let npcView: NpcView[] = npcStates.map((s, i) => ({ visible: isVisible(i), frontM: s.frontM }));
 
   const stepper = createFixedStepper((dtS) => {
     previousM = current.positionM;
@@ -58,7 +73,21 @@ export function createSimulation(
       events.push({ type: "passedAtStop", signal: passed });
     }
     const standing = Math.abs(current.speedMps) <= STANDSTILL_MPS;
-    const next = stepSignals(track.signals, signalStates, current.positionM, standing, dtS);
+    previousNpcs = npcStates;
+    npcStates = stepNpcs(npcs, npcStates, current.positionM, dtS);
+    const isClear = (trainId: string, clearM: number) => {
+      const i = npcs.findIndex((n) => n.id === trainId);
+      return i < 0 || hasPassed(npcs[i]!, npcStates[i]!, clearM);
+    };
+    track.signals.forEach((signal, s) => {
+      const { behaviour } = signal;
+      if (behaviour.type !== "train" || !signalStates[s]!.stop) return;
+      const i = npcs.findIndex((n) => n.id === behaviour.trainId);
+      if (i >= 0 && npcStates[i]!.triggered && !previousNpcs[i]!.triggered) {
+        events.push({ type: "trainAhead", signal, trainName: npcs[i]!.name });
+      }
+    });
+    const next = stepSignals(track.signals, signalStates, current.positionM, standing, dtS, isClear);
     next.forEach((state, i) => {
       if (signalStates[i]!.stop && !state.stop) {
         events.push({ type: "signalCleared", signal: track.signals[i]! });
@@ -74,11 +103,24 @@ export function createSimulation(
     get signals() {
       return signalStates;
     },
+    /** Das rote Signal kurz voraus, vor dem ein fremder Zug gerade Vorrang hat. */
+    get waitingFor(): Signal | undefined {
+      return track.signals.find(({ behaviour, positionM }, s) => {
+        if (behaviour.type !== "train" || !signalStates[s]!.stop) return false;
+        const i = npcs.findIndex((n) => n.id === behaviour.trainId);
+        const distanceM = positionM - current.positionM;
+        return npcStates[i]?.triggered && distanceM > 0 && distanceM < WATCH_RANGE_M;
+      });
+    },
     /** Liefert die seit dem letzten Aufruf aufgelaufenen Meldungen. */
     takeEvents(): SimEvent[] {
       const taken = events;
       events = [];
       return taken;
+    },
+    /** Geglättete Lage der fremden Züge für das Bild. */
+    get npcs(): NpcView[] {
+      return npcView;
     },
     get cab() {
       return cabState;
@@ -89,6 +131,10 @@ export function createSimulation(
     /** Rechnet weiter und liefert die geglättete Lage der Zugspitze für das Bild. */
     advance(frameS: number): number {
       const alpha = stepper.advance(frameS);
+      npcView = npcStates.map((state, i) => {
+        const fromM = previousNpcs[i]!.frontM;
+        return { visible: isVisible(i), frontM: fromM + (state.frontM - fromM) * alpha };
+      });
       return previousM + (current.positionM - previousM) * alpha;
     },
   };

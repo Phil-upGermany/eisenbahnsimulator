@@ -1,0 +1,15 @@
+{
+  "id": "leerzug",
+  "name": "Güterzug",
+  "sources": {},
+  "vehicles": [
+    {
+      "trainId": "vectron-193"
+    },
+    {
+      "wagonId": "eaos-5334",
+      "count": 5,
+      "loaded": false
+    }
+  ]
+}

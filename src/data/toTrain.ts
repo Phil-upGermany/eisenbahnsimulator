@@ -1,6 +1,7 @@
 import type { CabSpec } from "../sim/cab";
+import type { NpcSpec } from "../sim/npc";
 import type { Train, Vehicle } from "../sim/types";
-import type { CabFile, TractionFile, WagonFile } from "./schema";
+import type { CabFile, ConsistFile, TrackFile, TractionFile, WagonFile } from "./schema";
 import type { SpriteName } from "./spriteNames";
 
 const KG_PER_T = 1000;
@@ -33,6 +34,46 @@ export function vehicleLooks(unit: TractionFile, order?: WagonOrder): VehicleLoo
     }
   }
   return looks;
+}
+
+/** Bilder und Längen eines fremden Zuges, von vorn nach hinten. */
+export function looksOfConsist(
+  id: string,
+  consists: ConsistFile[],
+  units: TractionFile[],
+  wagons: WagonFile[],
+): VehicleLook[] {
+  const consist = consists.find((c) => c.id === id);
+  if (!consist) throw new Error(`Zug "${id}" fehlt in content/consists/`);
+  return consist.vehicles.flatMap((vehicle): VehicleLook[] => {
+    if ("trainId" in vehicle) {
+      const unit = units.find((u) => u.id === vehicle.trainId);
+      if (!unit) throw new Error(`${consist.id}: Triebfahrzeug "${vehicle.trainId}" fehlt`);
+      return vehicleLooks(unit);
+    }
+    if ("wagonId" in vehicle) {
+      const wagon = wagons.find((w) => w.id === vehicle.wagonId);
+      if (!wagon) throw new Error(`${consist.id}: Wagen "${vehicle.wagonId}" fehlt`);
+      const sprite = vehicle.loaded ? wagon.loadedSprite : wagon.sprite;
+      return Array(vehicle.count).fill({ sprite, lengthM: wagon.lengthM.value });
+    }
+    return Array(vehicle.count).fill({ sprite: vehicle.sprite, lengthM: vehicle.lengthM.value });
+  });
+}
+
+/** Züge, die auf einer Strecke von selbst fahren. */
+export function buildNpcs(track: TrackFile, looksOf: (id: string) => VehicleLook[]): NpcSpec[] {
+  return track.npcTrains.map((t) => ({
+    id: t.id,
+    name: t.name,
+    lengthM: looksOf(t.consist).reduce((sum, look) => sum + look.lengthM, 0),
+    startM: t.startM,
+    endM: t.endM,
+    speedMps: t.speedKmh / KMH_PER_MPS,
+    triggerM: t.triggerM,
+    delayS: t.delayS,
+    waiting: t.waiting,
+  }));
 }
 
 /** Baut aus den Datendateien einen Zug für die Physik und rechnet in SI um. */

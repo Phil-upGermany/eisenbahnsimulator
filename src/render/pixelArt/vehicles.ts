@@ -1,5 +1,6 @@
 import type { SpriteName } from "../../data/spriteNames";
-import { electricLoco, gondola } from "./freight";
+import { containerBlue, containerMixed, containerRed, electricLoco, gondola } from "./freight";
+import { doubleDecker, iceCar, iceHead } from "./passenger";
 import { talentCar, talentHead } from "./talent2";
 
 export const VEHICLE_HEIGHT_M = 5;
@@ -21,6 +22,17 @@ const DRAWERS: Record<SpriteName, Drawer> = {
   },
   gondolaEmpty: (ctx, w, h) => gondola(ctx, w, h, false),
   gondolaLoaded: (ctx, w, h) => gondola(ctx, w, h, true),
+  iceHead: (ctx, w, h) => iceHead(ctx, w, h, true),
+  iceCar,
+  iceTail: (ctx, w, h) => {
+    ctx.translate(w, 0);
+    ctx.scale(-1, 1);
+    iceHead(ctx, w, h, false);
+  },
+  doubleDecker,
+  containerRed,
+  containerBlue,
+  containerMixed,
 };
 
 export function drawVehicle(ctx: Ctx, sprite: SpriteName, w: number, h: number) {

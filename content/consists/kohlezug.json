@@ -1,0 +1,15 @@
+{
+  "id": "kohlezug",
+  "name": "Kohlezug",
+  "sources": {},
+  "vehicles": [
+    {
+      "trainId": "vectron-193"
+    },
+    {
+      "wagonId": "eaos-5334",
+      "count": 10,
+      "loaded": true
+    }
+  ]
+}

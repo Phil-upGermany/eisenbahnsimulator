@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { SPRITE_NAMES } from "./spriteNames";
+import { SCENERY_NAMES, SPRITE_NAMES } from "./spriteNames";
 
 /**
  * Jede technische Zahl braucht eine Herkunft: entweder `source`
@@ -139,6 +139,7 @@ const signal = z
         minWaitS: z.number().nonnegative(),
         maxWaitS: z.number().nonnegative(),
       }),
+      z.strictObject({ type: z.literal("train"), trainId: z.string().min(1), clearM: z.number() }),
     ]),
     ...origin,
   })
@@ -155,46 +156,72 @@ const curve = z.strictObject({
   turn: z.enum(["left", "right"]),
 });
 
-/** Weiche: Auf `lengthM` Metern geht das Gleis in das Gleis mit der Tiefe `depthM` über. */
-const trackSwitch = z.strictObject({
-  lengthM: z.number().positive(),
-  /** 0 = das befahrene Gleis. */
-  depthM: z.number().min(-20).max(20).default(0),
-});
+const id = z.string().regex(/^[a-z0-9-]+$/);
+/** Abstand in die Tiefe: positiv = hinter dem befahrenen Gleis, negativ = davor. */
+const depthM = z.number().min(-80).max(80);
 
-/** Weiteres Gleis neben dem befahrenen, mit Weichen und abgestellten Zügen. */
+/** Weiteres Gleis mit abgestellten Zügen. */
 const sideTrack = z
   .strictObject({
+    id,
+    /**
+     * Verlauf: An den genannten Stellen hat das Gleis die genannte Tiefe, dazwischen liegt
+     * ein weicher Bogen. Trifft es dabei die Tiefe eines anderen Gleises (0 = das
+     * befahrene), ist dort eine Weiche.
+     */
+    path: z.array(z.strictObject({ positionM: z.number(), depthM })).min(2),
+    /** Züge aus `content/consists/`, die hier stehen. */
+    parked: z.array(z.strictObject({ consist: id, frontM: z.number() })).default([]),
+    /** Signale an diesem Gleis, nur als Bild. */
+    signals: z.array(z.strictObject({ positionM: z.number(), stop: z.boolean() })).default([]),
+  })
+  .refine((t) => t.path.every((p, i) => i === 0 || p.positionM > t.path[i - 1]!.positionM), {
+    message: "'path' muss nach positionM aufsteigend sortiert sein",
+  });
+
+/** Zug, der von selbst fährt. */
+const npcTrain = z
+  .strictObject({
+    id,
+    /** Name in Meldungen. */
+    name: z.string().min(1),
+    /** Zugzusammenstellung aus `content/consists/`. */
+    consist: id,
+    /** Gleise in Fahrreihenfolge; "haupt" ist das befahrene Gleis. */
+    route: z.array(id).min(1),
     startM: z.number(),
     endM: z.number(),
-    /** Abstand in die Tiefe: positiv = hinter dem eigenen Gleis, negativ = davor. */
-    depthM: z.number().min(-20).max(20),
-    /** Weiche am Anfang: Das Gleis zweigt in Fahrtrichtung ab. */
-    startSwitch: trackSwitch.optional(),
-    /** Weiche am Ende: Das Gleis mündet in Fahrtrichtung ein. */
-    endSwitch: trackSwitch.optional(),
-    parked: z
-      .array(
-        z.strictObject({
-          /** Kennung eines Triebfahrzeugs aus `content/trains/`. */
-          trainId: z.string().min(1),
-          frontM: z.number(),
-          wagons: z.number().int().nonnegative().default(0),
-          loaded: z.boolean().default(false),
-        }),
-      )
-      .default([]),
+    speedKmh: z.number().positive(),
+    triggerM: z.number(),
+    delayS: z.number().nonnegative().default(0),
+    waiting: z.boolean().default(false),
   })
-  .refine((t) => t.endM > t.startM, { message: "endM muss hinter startM liegen" })
-  .refine(
-    (t) => (t.startSwitch?.lengthM ?? 0) + (t.endSwitch?.lengthM ?? 0) <= t.endM - t.startM,
-    { message: "Die Weichen sind zusammen länger als das Gleis" },
-  );
+  .refine((t) => t.startM !== t.endM, { message: "startM und endM müssen verschieden sein" });
+
+/** Landschaft ab einer Stelle, bis die nächste beginnt. */
+export const ZONE_KINDS = [
+  "stadt",
+  "vorort",
+  "wald",
+  "feld",
+  "dorf",
+  "industrie",
+  "fluss",
+] as const;
+
+/** Bahnsteig zwischen den Gleisen, `depthM` ist die vordere Kante. */
+const platform = z.strictObject({
+  startM: z.number(),
+  endM: z.number(),
+  depthM,
+  widthM: z.number().positive(),
+  roof: z.boolean().default(false),
+});
 
 const scenery = z.strictObject({
-  kind: z.enum(["tree", "fir", "house"]),
+  kind: z.enum(SCENERY_NAMES),
   positionM: z.number(),
-  depthM: z.number().min(-20).max(16),
+  depthM,
 });
 
 /** Strecke. Dieselben Daten soll später auch die Karte verwenden. */
@@ -218,6 +245,15 @@ export const trackSchema = z
     signals: z.array(signal),
     curves: z.array(curve).default([]),
     sideTracks: z.array(sideTrack).default([]),
+    npcTrains: z.array(npcTrain).default([]),
+    zones: z.array(z.strictObject({ startM: z.number(), kind: z.enum(ZONE_KINDS) })).default([]),
+    platforms: z.array(platform).default([]),
+    /** Lärmschutzwände, nur hinter den Gleisen. */
+    walls: z
+      .array(z.strictObject({ startM: z.number(), endM: z.number(), depthM: depthM.positive() }))
+      .default([]),
+    /** So weit reicht der Boden hinter das Gleis; dahinter verschwindet alles. */
+    groundDepthM: z.number().positive().default(16),
     scenery: z.array(scenery).default([]),
     stations: z
       .array(
@@ -226,7 +262,12 @@ export const trackSchema = z
           positionM: z.number(),
           platformLengthM: z.number().positive(),
           /** Name einer Zeichnung in `content/graphics/` (ohne .svg). */
-          building: z.string().regex(/^[a-z0-9-]+$/).optional(),
+          building: id.optional(),
+          buildingDepthM: z.number().positive().default(12),
+          /** Platz, den das Gebäude braucht; dort steht sonst nichts. */
+          buildingWidthM: z.number().positive().default(30),
+          platformWidthM: z.number().positive().default(2.7),
+          platformRoof: z.boolean().default(false),
         }),
       )
       .min(2),
@@ -238,7 +279,33 @@ export const trackSchema = z
     message: "'speedLimits' muss nach startM aufsteigend sortiert sein",
   });
 
+export type ZoneKind = (typeof ZONE_KINDS)[number];
 export type TrackFile = z.infer<typeof trackSchema>;
 
 export type TractionFile = z.infer<typeof tractionSchema>;
 export type WagonFile = z.infer<typeof wagonSchema>;
+
+/**
+ * Zusammenstellung eines fremden Zuges, von vorn nach hinten. Er wird nur gezeichnet,
+ * deshalb genügen Bild und Länge.
+ */
+export const consistSchema = z.strictObject({
+  ...common,
+  vehicles: z
+    .array(
+      z.union([
+        /** Triebfahrzeug aus `content/trains/`. */
+        z.strictObject({ trainId: id }),
+        /** Wagen aus `content/wagons/`. */
+        z.strictObject({ wagonId: id, count: z.number().int().positive(), loaded: z.boolean() }),
+        z.strictObject({
+          sprite: z.enum(SPRITE_NAMES),
+          lengthM: value,
+          count: z.number().int().positive().default(1),
+        }),
+      ]),
+    )
+    .min(1),
+});
+
+export type ConsistFile = z.infer<typeof consistSchema>;

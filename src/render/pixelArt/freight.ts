@@ -2,80 +2,24 @@
  * Elektrolok und offener Güterwagen als eigene Pixelgrafik in DB-ähnlichen Farben,
  * ohne Logo. Gezeichnet mit 16 Bildpunkten je Meter, Schienenoberkante am unteren Rand.
  */
-type Ctx = CanvasRenderingContext2D;
-
-const RED = "#d3231f";
-const RED_LIGHT = "#ec5f52";
-const RED_DARK = "#9c1717";
-const GLASS = "#161f2b";
-const SHINE = "#5b7694";
-const DARK = "#26292e";
-const FRAME = "#4b515a";
-const ROOF = "#6a717b";
-const STEEL = "#8b929b";
-
-function box(ctx: Ctx, color: string, x: number, y: number, w: number, h: number) {
-  ctx.fillStyle = color;
-  ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
-}
-
-function shape(ctx: Ctx, color: string, points: [number, number][]) {
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  points.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
-  ctx.fill();
-}
-
-function disc(ctx: Ctx, color: string, x: number, y: number, radius: number) {
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.arc(x, y, radius, 0, Math.PI * 2);
-  ctx.fill();
-}
-
-/** Drehgestell mit Rahmen, Federn und zwei Radsätzen im Abstand von zwei `half`. */
-function bogie(ctx: Ctx, centre: number, h: number, half: number, radius: number) {
-  const axle = h - radius;
-  for (const x of [centre - half, centre + half]) {
-    disc(ctx, "#121316", x, axle, radius);
-    disc(ctx, "#3a3e45", x, axle, radius - 2);
-  }
-  box(ctx, DARK, centre - half - 7, axle - 5, half * 2 + 14, 5);
-  box(ctx, DARK, centre - 8, axle - 7, 16, 11);
-  for (let y = axle - 5; y < axle + 3; y += 2) box(ctx, STEEL, centre - 4, y, 8, 1);
-  for (const x of [centre - half, centre + half]) {
-    box(ctx, FRAME, x - 4, axle - 4, 8, 7);
-    box(ctx, STEEL, x - 1, axle - 2, 3, 3);
-  }
-}
-
-function buffer(ctx: Ctx, w: number, y: number) {
-  box(ctx, DARK, w - 7, y, 5, 4);
-  box(ctx, STEEL, w - 2, y - 3, 2, 10);
-}
-
-/** Zeichnet beide Fahrzeugenden: das rechte direkt, das linke gespiegelt. */
-function bothEnds(ctx: Ctx, w: number, draw: (front: boolean) => void) {
-  draw(true);
-  ctx.save();
-  ctx.translate(w, 0);
-  ctx.scale(-1, 1);
-  draw(false);
-  ctx.restore();
-}
-
-function pantograph(ctx: Ctx, x: number, raised: boolean) {
-  for (const foot of [-12, 8]) box(ctx, "#b8a38c", x + foot, 13, 3, 4);
-  box(ctx, DARK, x - 14, 12, 28, 2);
-  ctx.strokeStyle = "#7c2b26";
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(x - 10, 12);
-  ctx.lineTo(x + 12, raised ? 7 : 11);
-  ctx.lineTo(x - 4, raised ? 2 : 9);
-  ctx.stroke();
-  box(ctx, "#1b1b1b", x - 13, raised ? 0 : 8, 18, 2);
-}
+import {
+  bogie,
+  bothEnds,
+  box,
+  buffer,
+  DARK,
+  FRAME,
+  GLASS,
+  pantograph,
+  RED,
+  RED_DARK,
+  RED_LIGHT,
+  ROOF,
+  shape,
+  SHINE,
+  STEEL,
+  type Ctx,
+} from "./parts";
 
 export function electricLoco(ctx: Ctx, w: number, h: number) {
   const middle = w / 2;
@@ -188,3 +132,50 @@ export function gondola(ctx: Ctx, w: number, h: number, loaded: boolean) {
     bogie(ctx, w - 40, h, 14, 7.5);
   });
 }
+
+type Paint = [base: string, light: string, dark: string];
+const CONTAINER_RED: Paint = ["#a8352b", "#c65345", "#7c241d"];
+const CONTAINER_BLUE: Paint = ["#2f5f8f", "#4c80b3", "#214567"];
+const CONTAINER_GREY: Paint = ["#b9bbb4", "#d6d8d1", "#8d8f89"];
+const CONTAINER_GREEN: Paint = ["#3f7a5a", "#5b9a77", "#2c5740"];
+
+function container(ctx: Ctx, x: number, bottom: number, w: number, [base, light, dark]: Paint) {
+  const h = 42;
+  const top = bottom - h;
+  box(ctx, base, x, top, w, h);
+  for (let i = x + 4; i < x + w - 4; i += 5) {
+    box(ctx, dark, i, top + 4, 2, h - 8);
+    box(ctx, light, i + 2, top + 4, 1, h - 8);
+  }
+  box(ctx, light, x, top, w, 2);
+  box(ctx, dark, x, bottom - 3, w, 3);
+  for (const edge of [x, x + w - 3]) box(ctx, dark, edge, top, 3, h);
+  box(ctx, "#eceae4", x + w - 24, top + 8, 14, 3);
+  box(ctx, "#eceae4", x + w - 24, top + 13, 9, 2);
+}
+
+/** Tragwagen für 60 Fuß Container: ein langer und ein kurzer oder drei kurze. */
+function containerWagon(ctx: Ctx, w: number, h: number, load: [feet: number, paint: Paint][]) {
+  const deck = h - 20;
+  const perFoot = (w - 26) / 60;
+  let x = 13;
+  for (const [feet, paint] of load) {
+    container(ctx, Math.round(x), deck, Math.round(feet * perFoot) - 2, paint);
+    x += feet * perFoot;
+  }
+  box(ctx, "#6d3a2a", 5, deck, w - 10, 5);
+  box(ctx, "#8d5140", 5, deck, w - 10, 1);
+  shape(ctx, "#4f2a1f", [[70, deck + 5], [w - 70, deck + 5], [w - 90, deck + 11], [90, deck + 11]]);
+  box(ctx, "#e6e1da", 30, deck + 2, 12, 1);
+  bothEnds(ctx, w, () => {
+    buffer(ctx, w, deck + 1);
+    bogie(ctx, w - 42, h, 14, 7.5);
+  });
+}
+
+export const containerRed = (ctx: Ctx, w: number, h: number) =>
+  containerWagon(ctx, w, h, [[40, CONTAINER_RED], [20, CONTAINER_GREY]]);
+export const containerBlue = (ctx: Ctx, w: number, h: number) =>
+  containerWagon(ctx, w, h, [[20, CONTAINER_GREEN], [40, CONTAINER_BLUE]]);
+export const containerMixed = (ctx: Ctx, w: number, h: number) =>
+  containerWagon(ctx, w, h, [[20, CONTAINER_BLUE], [20, CONTAINER_RED], [20, CONTAINER_GREY]]);

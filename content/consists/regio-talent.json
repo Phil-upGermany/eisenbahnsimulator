@@ -1,0 +1,10 @@
+{
+  "id": "regio-talent",
+  "name": "Regionalbahn",
+  "sources": {},
+  "vehicles": [
+    {
+      "trainId": "talent2-442-2"
+    }
+  ]
+}

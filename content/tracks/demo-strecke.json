@@ -1,0 +1,274 @@
+{
+  "id": "demo-strecke",
+  "name": "Demo: Rheinfurt – Altenbrück",
+  "note": "Frei erfunden, um alles auf einmal zu zeigen: große Bahnhöfe, viele Weichen, wechselnde Landschaft und fremde Züge. Tiefe (depthM): positiv = hinter dem befahrenen Gleis, negativ = davor.",
+  "startM": -900,
+  "endM": 9100,
+  "sources": {},
+  "groundDepthM": 34,
+  "speedLimits": [
+    { "startM": -900, "speedKmh": 60, "estimate": "Für die Demo-Strecke festgelegt" },
+    { "startM": 700, "speedKmh": 120, "estimate": "Für die Demo-Strecke festgelegt" },
+    { "startM": 4250, "speedKmh": 100, "estimate": "Für die Demo-Strecke festgelegt" },
+    { "startM": 4900, "speedKmh": 120, "estimate": "Für die Demo-Strecke festgelegt" },
+    { "startM": 7150, "speedKmh": 80, "estimate": "Für die Demo-Strecke festgelegt" },
+    { "startM": 7550, "speedKmh": 60, "estimate": "Für die Demo-Strecke festgelegt" }
+  ],
+  "grades": [
+    { "startM": -900, "gradePermille": 0 },
+    { "startM": 1500, "gradePermille": 6 },
+    { "startM": 2300, "gradePermille": 0 },
+    { "startM": 4950, "gradePermille": -5 },
+    { "startM": 5600, "gradePermille": 0 },
+    { "startM": 6700, "gradePermille": 4 },
+    { "startM": 7100, "gradePermille": 0 }
+  ],
+  "stations": [
+    { "name": "Rheinfurt Hbf", "positionM": 0, "platformLengthM": 330, "building": "rheinfurt-hbf", "buildingDepthM": 31, "buildingWidthM": 100, "platformWidthM": 4.8, "platformRoof": true },
+    { "name": "Waldtal", "positionM": 4500, "platformLengthM": 160, "building": "bahnhof-amstetten", "buildingDepthM": 13, "buildingWidthM": 40, "platformWidthM": 4.8 },
+    { "name": "Altenbrück Hbf", "positionM": 8200, "platformLengthM": 330, "building": "altenbrueck-hbf", "buildingDepthM": 31, "buildingWidthM": 84, "platformWidthM": 4.8, "platformRoof": true }
+  ],
+  "signals": [
+    { "id": "ausfahrt-rheinfurt", "name": "Ausfahrt Rheinfurt", "trackNo": 1, "positionM": 12, "distantPositionM": null, "behaviour": { "type": "departure", "redS": 6 }, "estimate": "Für die Demo-Strecke festgelegt" },
+    { "id": "abzweig-feldmark", "name": "Abzweig Feldmark", "trackNo": 1, "positionM": 3340, "distantPositionM": 2340, "behaviour": { "type": "train", "trainId": "ice-quer", "clearM": 3490 }, "estimate": "Für die Demo-Strecke festgelegt" },
+    { "id": "ausfahrt-waldtal", "name": "Ausfahrt Waldtal", "trackNo": 1, "positionM": 4512, "distantPositionM": 3900, "behaviour": { "type": "random", "chance": 1, "minWaitS": 10, "maxWaitS": 14 }, "estimate": "Für die Demo-Strecke festgelegt" },
+    { "id": "abzweig-hafen", "name": "Abzweig Hafen", "trackNo": 1, "positionM": 5930, "distantPositionM": 5000, "behaviour": { "type": "train", "trainId": "container-hafen", "clearM": 6500 }, "estimate": "Für die Demo-Strecke festgelegt" },
+    { "id": "einfahrt-altenbrueck", "name": "Einfahrt Altenbrück", "trackNo": 1, "positionM": 7230, "distantPositionM": 6630, "behaviour": { "type": "random", "chance": 0.5, "minWaitS": 6, "maxWaitS": 12 }, "estimate": "Für die Demo-Strecke festgelegt" }
+  ],
+  "curves": [
+    { "startM": 1550, "lengthM": 500, "radiusM": 400, "turn": "left" },
+    { "startM": 2650, "lengthM": 350, "radiusM": 450, "turn": "right" },
+    { "startM": 5100, "lengthM": 400, "radiusM": 450, "turn": "left" },
+    { "startM": 6750, "lengthM": 350, "radiusM": 400, "turn": "right" }
+  ],
+  "zones": [
+    { "startM": -900, "kind": "stadt" },
+    { "startM": 900, "kind": "vorort" },
+    { "startM": 1450, "kind": "wald" },
+    { "startM": 2350, "kind": "feld" },
+    { "startM": 4000, "kind": "dorf" },
+    { "startM": 4900, "kind": "industrie" },
+    { "startM": 5640, "kind": "fluss" },
+    { "startM": 5730, "kind": "feld" },
+    { "startM": 6330, "kind": "wald" },
+    { "startM": 6900, "kind": "vorort" },
+    { "startM": 7250, "kind": "stadt" }
+  ],
+  "platforms": [
+    { "startM": -340, "endM": 10, "depthM": 14.4, "widthM": 5, "roof": true },
+    { "startM": 7870, "endM": 8210, "depthM": 14.4, "widthM": 5, "roof": true }
+  ],
+  "walls": [
+    { "startM": 960, "endM": 1420, "depthM": 8.4 },
+    { "startM": 6920, "endM": 7200, "depthM": 8.4 }
+  ],
+  "sideTracks": [
+    {
+      "id": "gegengleis",
+      "path": [ { "positionM": -900, "depthM": 8 }, { "positionM": 860, "depthM": 8 }, { "positionM": 960, "depthM": 5 }, { "positionM": 4180, "depthM": 5 }, { "positionM": 4280, "depthM": 8 }, { "positionM": 4640, "depthM": 8 }, { "positionM": 4740, "depthM": 5 }, { "positionM": 7480, "depthM": 5 }, { "positionM": 7580, "depthM": 8 }, { "positionM": 9100, "depthM": 8 } ],
+      "signals": [ { "positionM": 60, "stop": true }, { "positionM": 3400, "stop": false }, { "positionM": 4520, "stop": true }, { "positionM": 7250, "stop": false }, { "positionM": 8230, "stop": true } ]
+    },
+    {
+      "id": "rheinfurt-3",
+      "path": [ { "positionM": -900, "depthM": 12.5 }, { "positionM": 240, "depthM": 12.5 }, { "positionM": 320, "depthM": 8 } ],
+      "parked": [ { "consist": "ice-3", "frontM": -20 } ],
+      "signals": [ { "positionM": 30, "stop": true } ]
+    },
+    {
+      "id": "rheinfurt-4",
+      "path": [ { "positionM": -900, "depthM": 20.8 }, { "positionM": 90, "depthM": 20.8 }, { "positionM": 200, "depthM": 12.5 } ],
+      "parked": [ { "consist": "regio-doppelstock", "frontM": -60 } ],
+      "signals": [ { "positionM": 30, "stop": true } ]
+    },
+    {
+      "id": "westbahn",
+      "path": [ { "positionM": -900, "depthM": 25.3 }, { "positionM": 240, "depthM": 25.3 }, { "positionM": 760, "depthM": 60 } ],
+      "signals": [ { "positionM": 30, "stop": false } ]
+    },
+    {
+      "id": "rheinfurt-11",
+      "path": [ { "positionM": -900, "depthM": -5 }, { "positionM": 400, "depthM": -5 }, { "positionM": 470, "depthM": 0 } ],
+      "parked": [ { "consist": "regio-talent", "frontM": -120 } ],
+      "signals": [ { "positionM": 330, "stop": true } ]
+    },
+    {
+      "id": "rheinfurt-12",
+      "path": [ { "positionM": -900, "depthM": -9.5 }, { "positionM": 280, "depthM": -9.5 }, { "positionM": 350, "depthM": -5 } ],
+      "parked": [ { "consist": "containerzug", "frontM": -230 } ],
+      "signals": [ { "positionM": 250, "stop": true } ]
+    },
+    {
+      "id": "hafenbahn-sued",
+      "path": [ { "positionM": -900, "depthM": -14 }, { "positionM": 230, "depthM": -14 }, { "positionM": 560, "depthM": -60 } ]
+    },
+    {
+      "id": "wechsel-rheinfurt-1",
+      "path": [ { "positionM": 500, "depthM": 8 }, { "positionM": 570, "depthM": 0 } ]
+    },
+    {
+      "id": "wechsel-rheinfurt-2",
+      "path": [ { "positionM": 600, "depthM": 0 }, { "positionM": 670, "depthM": 8 } ]
+    },
+    {
+      "id": "nordbahn",
+      "path": [ { "positionM": 3110, "depthM": 60 }, { "positionM": 3430, "depthM": 0 } ]
+    },
+    {
+      "id": "suedbahn",
+      "path": [ { "positionM": 3430, "depthM": 0 }, { "positionM": 3640, "depthM": -60 } ]
+    },
+    {
+      "id": "waldtal-3",
+      "path": [ { "positionM": 4130, "depthM": 0 }, { "positionM": 4200, "depthM": -5.5 }, { "positionM": 4830, "depthM": -5.5 }, { "positionM": 4900, "depthM": 0 } ],
+      "parked": [ { "consist": "leerzug", "frontM": 4660 } ],
+      "signals": [ { "positionM": 4780, "stop": true } ]
+    },
+    {
+      "id": "werk-1",
+      "path": [ { "positionM": 4960, "depthM": 5 }, { "positionM": 5030, "depthM": 9.5 }, { "positionM": 5600, "depthM": 9.5 } ],
+      "parked": [ { "consist": "containerzug", "frontM": 5330 } ]
+    },
+    {
+      "id": "werk-2",
+      "path": [ { "positionM": 5040, "depthM": 9.5 }, { "positionM": 5110, "depthM": 14 }, { "positionM": 5600, "depthM": 14 } ],
+      "parked": [ { "consist": "kohlezug", "frontM": 5420 } ]
+    },
+    {
+      "id": "werk-3",
+      "path": [ { "positionM": 5120, "depthM": 14 }, { "positionM": 5190, "depthM": 18.5 }, { "positionM": 5600, "depthM": 18.5 } ],
+      "parked": [ { "consist": "leerzug", "frontM": 5300 } ]
+    },
+    {
+      "id": "hafenbahn",
+      "path": [ { "positionM": 5700, "depthM": -60 }, { "positionM": 6030, "depthM": 0 } ]
+    },
+    {
+      "id": "bergbahn",
+      "path": [ { "positionM": 6430, "depthM": 0 }, { "positionM": 6800, "depthM": 60 } ]
+    },
+    {
+      "id": "wechsel-altenbrueck-1",
+      "path": [ { "positionM": 7290, "depthM": 5 }, { "positionM": 7360, "depthM": 0 } ]
+    },
+    {
+      "id": "wechsel-altenbrueck-2",
+      "path": [ { "positionM": 7390, "depthM": 0 }, { "positionM": 7460, "depthM": 5 } ]
+    },
+    {
+      "id": "altenbrueck-3",
+      "path": [ { "positionM": 7620, "depthM": 8 }, { "positionM": 7700, "depthM": 12.5 }, { "positionM": 9100, "depthM": 12.5 } ],
+      "signals": [ { "positionM": 8230, "stop": true } ]
+    },
+    {
+      "id": "altenbrueck-4",
+      "path": [ { "positionM": 7710, "depthM": 12.5 }, { "positionM": 7820, "depthM": 20.8 }, { "positionM": 9100, "depthM": 20.8 } ],
+      "parked": [ { "consist": "regio-doppelstock", "frontM": 8150 } ],
+      "signals": [ { "positionM": 8230, "stop": true } ]
+    },
+    {
+      "id": "ostbahn",
+      "path": [ { "positionM": 7180, "depthM": 60 }, { "positionM": 7680, "depthM": 25.3 }, { "positionM": 9100, "depthM": 25.3 } ],
+      "signals": [ { "positionM": 8230, "stop": false } ]
+    },
+    {
+      "id": "altenbrueck-11",
+      "path": [ { "positionM": 7560, "depthM": 0 }, { "positionM": 7630, "depthM": -5 }, { "positionM": 9100, "depthM": -5 } ],
+      "parked": [ { "consist": "ice-3", "frontM": 8480 } ],
+      "signals": [ { "positionM": 8240, "stop": true } ]
+    },
+    {
+      "id": "altenbrueck-12",
+      "path": [ { "positionM": 7640, "depthM": -5 }, { "positionM": 7710, "depthM": -9.5 }, { "positionM": 9100, "depthM": -9.5 } ],
+      "parked": [ { "consist": "kohlezug", "frontM": 8000 } ],
+      "signals": [ { "positionM": 8240, "stop": true } ]
+    },
+    {
+      "id": "gueterring",
+      "path": [ { "positionM": 7380, "depthM": -60 }, { "positionM": 7720, "depthM": -14 }, { "positionM": 9100, "depthM": -14 } ],
+      "parked": [ { "consist": "containerzug", "frontM": 8420 } ]
+    }
+  ],
+  "npcTrains": [
+    { "id": "s-bahn-west", "name": "Regionalbahn", "consist": "regio-talent", "route": [ "westbahn" ], "startM": 40, "endM": 800, "speedKmh": 80, "triggerM": -100, "delayS": 5, "waiting": true },
+    { "id": "gueter-hafen", "name": "Kohlezug", "consist": "kohlezug", "route": [ "hafenbahn-sued" ], "startM": 215, "endM": 700, "speedKmh": 50, "triggerM": 20, "delayS": 0, "waiting": true },
+    { "id": "re-gegen", "name": "Regionalexpress", "consist": "regio-doppelstock", "route": [ "gegengleis" ], "startM": 2500, "endM": -900, "speedKmh": 120, "triggerM": 750 },
+    { "id": "container-gegen", "name": "Containerzug", "consist": "containerzug", "route": [ "gegengleis" ], "startM": 5300, "endM": 2200, "speedKmh": 90, "triggerM": 4380 },
+    { "id": "ice-gegen", "name": "ICE", "consist": "ice-3", "route": [ "gegengleis" ], "startM": 8900, "endM": 4000, "speedKmh": 120, "triggerM": 6300 },
+    { "id": "ice-quer", "name": "ein ICE", "consist": "ice-3", "route": [ "nordbahn", "haupt", "suedbahn" ], "startM": 2760, "endM": 3700, "speedKmh": 90, "triggerM": 3130 },
+    { "id": "container-hafen", "name": "ein Containerzug", "consist": "containerzug", "route": [ "hafenbahn", "haupt", "bergbahn" ], "startM": 5660, "endM": 6900, "speedKmh": 100, "triggerM": 5730 },
+    { "id": "re-ost", "name": "Regionalexpress", "consist": "regio-doppelstock", "route": [ "ostbahn" ], "startM": 7150, "endM": 9100, "speedKmh": 70, "triggerM": 7300 },
+    { "id": "ice-altenbrueck", "name": "ICE", "consist": "ice-3", "route": [ "altenbrueck-3", "gegengleis" ], "startM": 7960, "endM": 6400, "speedKmh": 80, "triggerM": 7560, "waiting": true }
+  ],
+  "scenery": [
+    { "kind": "tree", "positionM": -596, "depthM": -18 },
+    { "kind": "townhouse", "positionM": -345, "depthM": -21 },
+    { "kind": "townhouse", "positionM": 431, "depthM": -18 },
+    { "kind": "tree", "positionM": 705, "depthM": -13 },
+    { "kind": "bush", "positionM": 936, "depthM": -9 },
+    { "kind": "tree", "positionM": 1040, "depthM": -18 },
+    { "kind": "house", "positionM": 1121, "depthM": -21 },
+    { "kind": "bush", "positionM": 1202, "depthM": -13 },
+    { "kind": "tree", "positionM": 1306, "depthM": -15 },
+    { "kind": "house", "positionM": 1387, "depthM": -18 },
+    { "kind": "tree", "positionM": 1501, "depthM": -13 },
+    { "kind": "fir", "positionM": 1537, "depthM": -12 },
+    { "kind": "fir", "positionM": 1573, "depthM": -18 },
+    { "kind": "tree", "positionM": 1632, "depthM": -17 },
+    { "kind": "fir", "positionM": 1668, "depthM": -16 },
+    { "kind": "fir", "positionM": 1727, "depthM": -15 },
+    { "kind": "tree", "positionM": 1763, "depthM": -14 },
+    { "kind": "fir", "positionM": 1799, "depthM": -13 },
+    { "kind": "fir", "positionM": 1858, "depthM": -12 },
+    { "kind": "tree", "positionM": 1894, "depthM": -18 },
+    { "kind": "fir", "positionM": 1930, "depthM": -17 },
+    { "kind": "fir", "positionM": 1989, "depthM": -16 },
+    { "kind": "tree", "positionM": 2025, "depthM": -15 },
+    { "kind": "fir", "positionM": 2084, "depthM": -14 },
+    { "kind": "fir", "positionM": 2120, "depthM": -13 },
+    { "kind": "tree", "positionM": 2156, "depthM": -12 },
+    { "kind": "fir", "positionM": 2215, "depthM": -18 },
+    { "kind": "fir", "positionM": 2251, "depthM": -17 },
+    { "kind": "bush", "positionM": 2391, "depthM": -12 },
+    { "kind": "tree", "positionM": 2532, "depthM": -14 },
+    { "kind": "bush", "positionM": 2696, "depthM": -10 },
+    { "kind": "tree", "positionM": 2837, "depthM": -12 },
+    { "kind": "bush", "positionM": 3001, "depthM": -15 },
+    { "kind": "tree", "positionM": 3142, "depthM": -17 },
+    { "kind": "bush", "positionM": 3283, "depthM": -13 },
+    { "kind": "tree", "positionM": 3447, "depthM": -15 },
+    { "kind": "bush", "positionM": 3588, "depthM": -11 },
+    { "kind": "tree", "positionM": 3752, "depthM": -13 },
+    { "kind": "tree", "positionM": 4034, "depthM": -18 },
+    { "kind": "timbered", "positionM": 4178, "depthM": -21 },
+    { "kind": "tree", "positionM": 4299, "depthM": -16 },
+    { "kind": "timbered", "positionM": 4420, "depthM": -19 },
+    { "kind": "tree", "positionM": 4564, "depthM": -14 },
+    { "kind": "timbered", "positionM": 4685, "depthM": -17 },
+    { "kind": "tree", "positionM": 4829, "depthM": -12 },
+    { "kind": "bush", "positionM": 4940, "depthM": -15 },
+    { "kind": "tree", "positionM": 5091, "depthM": -17 },
+    { "kind": "bush", "positionM": 5265, "depthM": -13 },
+    { "kind": "tree", "positionM": 5416, "depthM": -15 },
+    { "kind": "bush", "positionM": 5590, "depthM": -11 },
+    { "kind": "tree", "positionM": 5771, "depthM": -13 },
+    { "kind": "tree", "positionM": 6076, "depthM": -18 },
+    { "kind": "bush", "positionM": 6217, "depthM": -14 },
+    { "kind": "fir", "positionM": 6381, "depthM": -16 },
+    { "kind": "fir", "positionM": 6417, "depthM": -15 },
+    { "kind": "tree", "positionM": 6453, "depthM": -14 },
+    { "kind": "fir", "positionM": 6512, "depthM": -13 },
+    { "kind": "fir", "positionM": 6548, "depthM": -12 },
+    { "kind": "fir", "positionM": 6679, "depthM": -16 },
+    { "kind": "tree", "positionM": 6738, "depthM": -15 },
+    { "kind": "fir", "positionM": 6774, "depthM": -14 },
+    { "kind": "fir", "positionM": 6810, "depthM": -13 },
+    { "kind": "tree", "positionM": 6869, "depthM": -12 },
+    { "kind": "tree", "positionM": 6935, "depthM": -18 },
+    { "kind": "house", "positionM": 7039, "depthM": -21 },
+    { "kind": "bush", "positionM": 7120, "depthM": -13 },
+    { "kind": "tree", "positionM": 7295, "depthM": -14 },
+    { "kind": "tree", "positionM": 7546, "depthM": -13 },
+    { "kind": "tree", "positionM": 8071, "depthM": -18 },
+    { "kind": "townhouse", "positionM": 8596, "depthM": -20 }
+  ]
+}
