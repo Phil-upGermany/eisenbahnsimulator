@@ -23,18 +23,22 @@
   <dialog id="menue">
     <h2>Menü</h2>
     <div class="unten">
-      <button id="renderer" type="button">Renderer</button>
-      <button id="menue-zu" type="button">Weiterfahren</button>
+      <button id="menue-abbrechen" type="button">Abbrechen</button>
+      <button id="menue-ok" type="button">Übernehmen</button>
     </div>
     <div class="auswahl">
       <select id="zug" aria-label="Zug"></select>
       <select id="wagen" aria-label="Anzahl Wagen"></select>
       <select id="ladung" aria-label="Ladung"></select>
+      <select id="renderer" aria-label="Grafik (nur zum Testen)">
+        <option value="webgpu">WebGPU</option>
+        <option value="webgl">WebGL</option>
+      </select>
     </div>
-    <p>Ein anderer Zug startet die Fahrt neu.</p>
+    <p>Ein anderer Zug oder eine andere Grafik startet die Fahrt neu.</p>
     <label><input id="zeige-leiste" type="checkbox"> Streckenleiste anzeigen</label>
     <label><input id="zeige-debug" type="checkbox"> Messwerte (FPS) anzeigen</label>
-    <p>Gamepad im Menü: Kreuz hoch/runter wählt, links/rechts ändert, A bestätigt, B schließt.</p>
+    <p>Gamepad im Menü: Steuerkreuz wählt, rechter Stick rollt, A (✕) bestätigt, B (○) geht zurück.</p>
     <table>
       <tr><th>Fahrschalter</th><td>W/S, Pfeil hoch/runter</td><td>rechter Stick</td></tr>
       <tr><th>Fahrschalter auf 0</th><td>Leertaste</td><td>A</td></tr>
@@ -47,6 +51,13 @@
       <tr><th>Zoom</th><td>+ / − / 0, Mausrad</td><td>RT/LT, rechter Stick drücken</td></tr>
       <tr><th>Menü</th><td>Esc</td><td>Start</td></tr>
     </table>
+  </dialog>
+  <dialog id="rueckfrage">
+    <p>Änderungen verwerfen?</p>
+    <div class="unten">
+      <button id="weiter-bearbeiten" type="button">Zurück</button>
+      <button id="verwerfen" type="button">Verwerfen</button>
+    </div>
   </dialog>
   <div id="querformat">Bitte dreh dein Gerät ins Querformat.</div>
   <script type="module" src="/src/app/main.ts"></script>

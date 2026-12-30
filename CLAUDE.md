@@ -62,8 +62,10 @@ Danach: zehn Speicherplätze mit Export/Import, einfachere Entspannt-Modi.
 - [x] 4 Führerstand und Eingabe. Nutzertest (2026-12-30): PC 165 FPS, Handy 60 FPS,
       Gamepad funktioniert. Danach nach Rückmeldung überarbeitet (flaches Pult am Handy,
       Tacho, Bremsuhr, Streckenleiste, Landschaftsebenen, Talent-2-Grafik, Gamepad im Menü);
-      diese Überarbeitung ist am Gerät noch nicht bestätigt. „2x F“ ließ sich nicht
-      nachstellen (Vivaldi)
+      vom Nutzer für gut befunden. R/F funktionieren bei beiden Zügen. Handy: 60 FPS im
+      normalen Modus, 120 FPS im Vollbild (darf so bleiben).
+  - Menü übernimmt Änderungen erst bei „Übernehmen“; ein Zugwechsel lädt neu und beendet
+    dabei das Vollbild. Die neue Gamepad-Menüsteuerung ist am Gerät noch nicht bestätigt
   - Mit 40 beladenen Wagen schafft der Vectron die Steigung nicht (rechnerisch richtig,
     höchstens rund 15); die Warnung dazu kommt in Meilenstein 5
   - `src/input` übersetzt Tastatur, Maus/Touch und Gamepad in gemeinsame Befehle

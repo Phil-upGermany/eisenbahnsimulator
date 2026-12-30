@@ -11,10 +11,10 @@ import { maxBrakeForceN } from "../sim/brakes";
 import { STANDSTILL_MPS } from "../sim/cab";
 import { createCabView } from "../ui/cabView";
 import { createDebugOverlay } from "../ui/debugOverlay";
-import { setupMenu, setupToggle } from "../ui/menu";
-import { setupFullscreenButton, setupRendererButton } from "../ui/screenButtons";
+import { setupMenu, type Field } from "../ui/menu";
+import { setupFullscreenButton } from "../ui/screenButtons";
 import { createTrackStrip, stripRangeM } from "../ui/trackStrip";
-import { setupSelect } from "../ui/trainSelect";
+import { fillSelect } from "../ui/trainSelect";
 import { setupZoom } from "../ui/zoomButtons";
 import { readChoice, WAGON_COUNTS } from "./choice";
 import { createSimulation } from "./simulation";
@@ -48,7 +48,54 @@ async function start() {
   const camera = createCamera();
   const overlay = createDebugOverlay(element("debug"));
   const renderer = activeRenderer(app);
-  const menu = setupMenu(element("menue"), element("menue-auf"), element("menue-zu"));
+
+  const trainSelect = element<HTMLSelectElement>("zug");
+  const wagonSelect = element<HTMLSelectElement>("wagen");
+  const loadSelect = element<HTMLSelectElement>("ladung");
+  const rendererSelect = element<HTMLSelectElement>("renderer");
+  fillSelect(trainSelect, units.map((u) => ({ value: u.id, label: u.name })));
+  fillSelect(wagonSelect, WAGON_COUNTS.map((n) => ({ value: String(n), label: `${n} Wagen` })));
+  fillSelect(loadSelect, [
+    { value: "leer", label: "leer" },
+    { value: "beladen", label: "beladen" },
+  ]);
+  // Wagen hängen nur an einer Lok.
+  const lockWagons = () => {
+    const unit = units.find((u) => u.id === trainSelect.value);
+    wagonSelect.disabled = loadSelect.disabled = unit?.kind !== "locomotive";
+  };
+  trainSelect.addEventListener("change", lockWagons);
+
+  const toggleField = (id: string, param: string, target: HTMLElement): Field => {
+    const value = params.get(param) === "aus" ? "aus" : "";
+    target.hidden = value === "aus";
+    return {
+      param,
+      control: element<HTMLInputElement>(id),
+      value,
+      onApply: (next) => (target.hidden = next === "aus"),
+    };
+  };
+  const menu = setupMenu(
+    {
+      dialog: element("menue"),
+      question: element("rueckfrage"),
+      open: element("menue-auf"),
+      apply: element("menue-ok"),
+      cancel: element("menue-abbrechen"),
+      discard: element("verwerfen"),
+      keep: element("weiter-bearbeiten"),
+    },
+    [
+      { param: "zug", control: trainSelect, value: choice.unit.id },
+      { param: "wagen", control: wagonSelect, value: String(choice.count) },
+      { param: "ladung", control: loadSelect, value: choice.loaded ? "beladen" : "leer" },
+      { param: "renderer", control: rendererSelect, value: renderer },
+      toggleField("zeige-leiste", "leiste", element("leiste")),
+      toggleField("zeige-debug", "fps", element("debug")),
+    ],
+    lockWagons,
+  );
 
   const send = (command: Command) => {
     if (command.type === "menu") menu.toggle();
@@ -103,33 +150,6 @@ async function start() {
 
   setupZoom(element("zoom"), element("spiel"), send);
   setupFullscreenButton(element<HTMLButtonElement>("vollbild"));
-  setupRendererButton(element<HTMLButtonElement>("renderer"), renderer);
-  setupToggle(element<HTMLInputElement>("zeige-leiste"), "leiste", stripRoot);
-  setupToggle(element<HTMLInputElement>("zeige-debug"), "fps", element("debug"));
-  setupSelect(
-    element<HTMLSelectElement>("zug"),
-    "zug",
-    units.map((u) => ({ value: u.id, label: u.name })),
-    choice.unit.id,
-  );
-  const wagonSelect = element<HTMLSelectElement>("wagen");
-  setupSelect(
-    wagonSelect,
-    "wagen",
-    WAGON_COUNTS.map((n) => ({ value: String(n), label: `${n} Wagen` })),
-    String(choice.count),
-  );
-  const loadSelect = element<HTMLSelectElement>("ladung");
-  setupSelect(
-    loadSelect,
-    "ladung",
-    [
-      { value: "leer", label: "leer" },
-      { value: "beladen", label: "beladen" },
-    ],
-    choice.loaded ? "beladen" : "leer",
-  );
-  wagonSelect.disabled = loadSelect.disabled = choice.unit.kind !== "locomotive";
 
   let rangeM = stripRangeM(0);
   app.ticker.add((ticker) => {
