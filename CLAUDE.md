@@ -94,7 +94,9 @@ Danach: zehn Speicherplätze mit Export/Import, einfachere Entspannt-Modi.
       vom Nutzer bewertet). Danach: erfundener Demo-Bahnhof, Weichen, Sound, andere Züge, NPCs
   - `src/render/depth/` zeichnet Strecken mit `curves`, `sideTracks` oder `scenery`;
     Geislingen nutzt weiter `scene.ts`. Bewährt sich der Prototyp, beides zusammenführen
-  - Übertreibung der Kurven, Kameraabstand und Durchzoom-Schwellen sind frei gewählt
+  - Kurven (Wunsch des Nutzers): Gleise bleiben waagerecht, zum Bildrand hin wird in
+    Linkskurven alles kleiner, in Rechtskurven größer, bei jedem Zoom gleich stark
+  - Stärke der Kurven, Kameraabstand und Durchzoom-Schwellen sind frei gewählt
 
 ### Regeln für den Vordergrund (vom Nutzer, bei Richtung V die rechte Zugseite)
 - Nichts dauerhaft halb durchsichtig. Ein Zug davor darf den eigenen kurz verdecken; den

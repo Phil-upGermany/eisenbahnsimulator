@@ -9,8 +9,10 @@ export type Curve = TrackFile["curves"][number];
 
 /** Gedachter Abstand der Kamera zum eigenen Gleis je Meter sichtbarer Breite. */
 const CAMERA_PER_VIEW = 1.1;
-/** Wie stark Kurven gegenüber der Wirklichkeit übertrieben werden. */
-export const CURVE_STRENGTHS: Record<string, number> = { "": 8, aus: 0, schwach: 4, stark: 14 };
+/** Wie stark sich die Größe in Kurven ändert (frei gewählt, mit dem Krümmungsradius verrechnet). */
+export const CURVE_STRENGTHS: Record<string, number> = { "": 270, aus: 0, schwach: 130, stark: 480 };
+/** Stützstellen je sichtbarer Breite, zwischen denen die Größe gemittelt wird. */
+const SAMPLES_PER_VIEW = 64;
 
 /**
  * Wie weit die Strecke an der Stelle `toM` in die Tiefe ausschert, gemessen an der
@@ -30,9 +32,9 @@ export function curveDepthM(curves: Curve[], fromM: number, toM: number): number
   return depthM;
 }
 
-/** Begrenzt die Biegung weich, damit sich die Strecke weit draußen nicht überschlägt. */
-function softBend(bend: number): number {
-  return bend >= 0 ? 0.7 * Math.tanh(bend / 0.7) : -0.35 * Math.tanh(-bend / 0.35);
+/** Größe in der Kurve: hinten höchstens auf 45 % verkleinert, vorn höchstens um ein Drittel vergrößert. */
+function bendFactor(bend: number): number {
+  return 1 / (1 + (bend >= 0 ? 1.2 * Math.tanh(bend / 1.2) : -0.25 * Math.tanh(-bend / 0.25)));
 }
 
 /** Vergrößerung für Dinge in einer festen Tiefe: davor größer, dahinter kleiner. */
@@ -76,20 +78,73 @@ export type Project = (
   boost?: number,
 ) => Point;
 
-export function createProjection(view: ViewSetup): Project {
-  const cameraM = CAMERA_PER_VIEW * view.viewWidthM;
-  const centreElevationM = elevationAtM(view.grades, view.centreM);
-  return (positionM, depthM, heightM, boost = 1) => {
-    const layer = layerFactor(view.viewWidthM, depthM) * boost;
-    const bendM = curveDepthM(view.curves, view.centreM, positionM) * view.curveStrength;
-    const factor = layer / (1 + softBend(bendM / cameraM));
-    const size = view.scale * factor;
-    const riseM = elevationAtM(view.grades, positionM) - centreElevationM + heightM;
+interface Sample {
+  /** Größe gegenüber der Bildmitte. */
+  factor: number;
+  /** Abstand zur Bildmitte in Metern, mit den verkleinerten Stücken zusammengezählt. */
+  alongM: number;
+}
+
+/**
+ * Die Gleise bleiben auch in Kurven waagerechte Linien. In Linkskurven wird zum
+ * Bildrand hin alles kleiner, in Rechtskurven größer, und zwar bei jedem Zoom gleich
+ * stark. Längen schrumpfen genauso wie Höhen, damit nichts gestaucht aussieht.
+ */
+export function createProjection(view: ViewSetup) {
+  const { centreM, viewWidthM } = view;
+  const halfViewM = viewWidthM / 2;
+  const stepM = viewWidthM / SAMPLES_PER_VIEW;
+  const centreElevationM = elevationAtM(view.grades, centreM);
+
+  /** Größen und Abstände von der Bildmitte nach einer Seite (1 = vorwärts, -1 = rückwärts). */
+  const side = (direction: number): Sample[] => {
+    const samples: Sample[] = [{ factor: 1, alongM: 0 }];
+    // Das Doppelte der halben Breite reicht auch für Dinge weit hinter dem Gleis.
+    while (samples[samples.length - 1]!.alongM < halfViewM * 2) {
+      const last = samples[samples.length - 1]!;
+      const depthM = curveDepthM(view.curves, centreM, centreM + direction * samples.length * stepM);
+      const factor = bendFactor((depthM * view.curveStrength) / halfViewM ** 2);
+      samples.push({ factor, alongM: last.alongM + ((last.factor + factor) / 2) * stepM });
+    }
+    return samples;
+  };
+  const ahead = side(1);
+  const back = side(-1);
+
+  const at = (positionM: number): Sample => {
+    const samples = positionM >= centreM ? ahead : back;
+    const place = Math.abs(positionM - centreM) / stepM;
+    // Außerhalb der Stützstellen geht es mit der letzten Größe weiter.
+    const i = Math.min(Math.floor(place), samples.length - 2);
+    const a = samples[i]!;
+    const b = samples[i + 1]!;
+    const rest = place - i;
+    const factor = a.factor + (b.factor - a.factor) * Math.min(rest, 1);
+    const alongM = a.alongM + (b.alongM - a.alongM) * rest;
+    return { factor, alongM: positionM >= centreM ? alongM : -alongM };
+  };
+
+  const project: Project = (positionM, depthM, heightM, boost = 1) => {
+    const layer = layerFactor(viewWidthM, depthM) * boost;
+    const { factor, alongM } = at(positionM);
+    const size = view.scale * layer * factor;
+    const riseM = elevationAtM(view.grades, positionM) - centreElevationM;
     return {
-      // Waagerecht zählt nur die Ebene: So kann sich die Strecke nie selbst überholen.
-      x: view.screenW / 2 + (positionM - view.centreM) * view.scale * layer,
-      y: view.railY + view.dropPx * (factor - 1) - riseM * size,
+      x: view.screenW / 2 + alongM * view.scale * layer,
+      y: view.railY + view.dropPx * (layer - 1) - riseM * view.scale * layer - heightM * size,
       size,
     };
   };
+
+  /** Wie weit man in einer Tiefe nach hinten und vorn sieht. */
+  const visibleSpan = (depthM: number, boost = 1) => {
+    const neededM = halfViewM / (layerFactor(viewWidthM, depthM) * boost);
+    const reachM = (samples: Sample[]) => {
+      const i = samples.findIndex((s) => s.alongM >= neededM);
+      return (i < 0 ? samples.length - 1 : i) * stepM;
+    };
+    return { fromM: centreM - reachM(back), toM: centreM + reachM(ahead) };
+  };
+
+  return { project, visibleSpan };
 }

@@ -10,7 +10,7 @@ export const lookKey = (look: VehicleLook) => `${look.sprite}:${look.lengthM}`;
 /** Dasselbe Bild mit durchsichtigen Fenstern. */
 export const glassKey = (look: VehicleLook) => `glass:${lookKey(look)}`;
 /** Deckkraft einer durchsichtigen Scheibe (0 bis 255). */
-const GLASS_ALPHA = 40;
+const GLASS_ALPHA = 120;
 
 function clearWindows(ctx: CanvasRenderingContext2D, y: number, w: number, h: number) {
   const image = ctx.getImageData(0, y, w, h);

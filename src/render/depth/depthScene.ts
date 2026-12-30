@@ -17,7 +17,7 @@ import { SCENERY, type SceneryName } from "../pixelArt/scenery";
 import { VEHICLE_HEIGHT_M } from "../pixelArt/vehicles";
 import { drawDistant, drawMain } from "../signalView";
 import { createStationSigns } from "../stationSigns";
-import { createProjection, CURVE_STRENGTHS, layerFactor, passViewM, type Project } from "./projection";
+import { createProjection, CURVE_STRENGTHS, passViewM, type Project } from "./projection";
 import { createStripMesh } from "./stripMesh";
 
 export interface ParkedTrain {
@@ -65,7 +65,8 @@ function drawRails(g: Graphics, project: Project, depthM: number, span: Span, bo
     const p = project(Math.min(x, span.toM), depthM, 0, boost);
     g.lineTo(p.x, p.y);
   }
-  g.stroke({ width: Math.max(0.18 * start.size, 1), color: 0x8b8680 });
+  const middle = project((span.fromM + span.toM) / 2, depthM, 0, boost);
+  g.stroke({ width: Math.max(0.18 * middle.size, 1), color: 0x8b8680 });
 }
 
 function spritesOfTrain(
@@ -266,7 +267,8 @@ export async function createDepthScene(
       const p = project(x, 0, WIRE_M);
       g.lineTo(p.x, p.y);
     }
-    g.stroke({ width: Math.max(0.06 * start.size, 1), color: 0x333333 });
+    const middle = project((span.fromM + span.toM) / 2, 0, WIRE_M);
+    g.stroke({ width: Math.max(0.06 * middle.size, 1), color: 0x333333 });
   }
 
   return {
@@ -287,7 +289,7 @@ export async function createDepthScene(
       // Unter dem Gleis bleibt etwas Platz für das, was davor steht.
       const railY = screenH - Math.max(36, screenH * 0.16);
       const dropPx = railY * 0.42;
-      const project = createProjection({
+      const { project, visibleSpan } = createProjection({
         screenW,
         railY,
         dropPx,
@@ -303,11 +305,11 @@ export async function createDepthScene(
 
       /** Sichtbarer Abschnitt in einer Tiefe, mit etwas Rand. */
       const visibleAt = (depthM: number, boost: number): Span => {
-        const halfM = viewWidthM / 2 / (layerFactor(viewWidthM, depthM) * boost) + 2 * STEP_M;
+        const { fromM, toM } = visibleSpan(depthM, boost);
         // Auf ein festes Raster gerundet, damit Linienpunkte nicht wandern.
         return {
-          fromM: Math.floor((centreM - halfM) / STEP_M) * STEP_M,
-          toM: Math.ceil((centreM + halfM) / STEP_M) * STEP_M,
+          fromM: (Math.floor(fromM / STEP_M) - 2) * STEP_M,
+          toM: (Math.ceil(toM / STEP_M) + 2) * STEP_M,
         };
       };
 
