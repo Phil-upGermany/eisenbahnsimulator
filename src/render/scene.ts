@@ -39,16 +39,17 @@ export async function createScene(
       frontM: number,
       viewWidthM: number,
       signalStates: SignalState[],
+      heading: number,
     ) {
       signals.update(signalStates);
       const scale = screenW / viewWidthM;
-      const centreM = cameraCentreM(frontM, trainLengthM, viewWidthM);
+      const centreM = cameraCentreM(frontM, trainLengthM, viewWidthM, heading);
       const centreY = -elevationAtM(track.grades, centreM);
       const offsetX = screenW / 2 - centreM * scale;
       const railY = Math.max(screenH * 0.75, screenH - 36);
       const offsetY = railY - centreY * scale;
       // Der Weg wird mit festem Maßstab gezählt, damit Zoomen den Hintergrund nicht verschiebt.
-      background.update(screenW, railY, centreM * 10);
+      background.update(screenW, railY, centreM * 10, viewWidthM);
       meters.scale.set(scale);
       meters.position.set(offsetX, offsetY);
 

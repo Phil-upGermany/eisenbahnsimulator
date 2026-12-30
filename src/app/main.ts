@@ -206,6 +206,7 @@ async function start() {
       frontM,
       viewWidthM,
       simulation.signals,
+      camera.lookTowards(cab.direction, frameS),
     );
 
     for (const event of simulation.takeEvents()) {

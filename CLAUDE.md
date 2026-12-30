@@ -77,7 +77,8 @@ Danach: zehn Speicherplätze mit Export/Import, einfachere Entspannt-Modi.
     70 km/h in der Steige laut Wikipedia (en), 100 km/h davor und danach angenommen.
     Tempolimits werden nur angezeigt, nicht erzwungen
   - Die Schalter im Menü stehen nur in der Adresse (dauerhaft speichern: Meilenstein 6)
-- [x] 5 Bahnhöfe und Signale (am Gerät noch nicht vom Nutzer bestätigt)
+- [x] 5 Bahnhöfe und Signale. Nutzertest (2026-12-30) bestanden; danach Perspektive beim
+      Zoomen, Seeufer und Kameraschwenk bei Richtung „rückwärts“ nachgebessert
   - Signale in der Streckendatei (`signals`, mit `trackNo` für spätere Gleise), Logik in
     `src/sim/signals.ts`. H/V-System, Standorte und Verhalten sind Annahmen
   - Rot überfahren löst eine Zwangsbremsung aus; Halt am Bahnsteig wird gemeldet;

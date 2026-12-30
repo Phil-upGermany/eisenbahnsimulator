@@ -4,7 +4,15 @@ import { createSimulation } from "../src/app/simulation";
 import { loadCabs, loadTracks, loadTrains, loadWagons } from "../src/data/load";
 import { buildCab, buildTrain, vehicleLooks } from "../src/data/toTrain";
 import { loadGraphics } from "../src/data/load";
-import { autoViewWidthM, createCamera, MAX_VIEW_M, MIN_VIEW_M } from "../src/render/camera";
+import {
+  autoViewWidthM,
+  backdropScale,
+  backdropX,
+  cameraCentreM,
+  createCamera,
+  MAX_VIEW_M,
+  MIN_VIEW_M,
+} from "../src/render/camera";
 import { elevationAtM } from "../src/sim/track";
 
 const track = loadTracks()[0]!;
@@ -58,6 +66,39 @@ describe("Kamera", () => {
   it("zoomt mit dem Tempo hinaus, aber begrenzt", () => {
     expect(autoViewWidthM(20)).toBeGreaterThan(autoViewWidthM(0));
     expect(autoViewWidthM(500)).toBe(240);
+  });
+
+  it("zeigt rückwärts das andere Zugende", () => {
+    // Langer Zug, 100 m Sicht: vorn liegt die Spitze 25 m rechts der Mitte, hinten das Ende links.
+    expect(cameraCentreM(1000, 400, 100, 1)).toBe(975);
+    expect(cameraCentreM(1000, 400, 100, -1)).toBe(625);
+    expect(cameraCentreM(1000, 40, 100, -1)).toBe(cameraCentreM(1000, 40, 100, 1));
+  });
+
+  it("schwenkt weich und behält den Blick in Neutralstellung", () => {
+    const camera = createCamera();
+    const first = camera.lookTowards(-1, 1 / 60);
+    expect(first).toBeLessThan(1);
+    expect(first).toBeGreaterThan(0.8);
+    expect(camera.lookTowards(0, 100)).toBeCloseTo(-1);
+  });
+
+  it("verkleinert ferne Ebenen beim Herauszoomen weniger als nahe", () => {
+    const far = backdropScale(400, 0.1) / backdropScale(80, 0.1);
+    const near = backdropScale(400, 0.35) / backdropScale(80, 0.35);
+    expect(near).toBeLessThan(far);
+    expect(far).toBeLessThan(1);
+  });
+
+  it("deckt mit dem Hintergrund bei jedem Zoom die ganze Bildbreite ab", () => {
+    for (const scale of [0.4, 1, 1.4]) {
+      for (const scroll of [-5000, 0, 777, 123456]) {
+        const x = backdropX(1400, scroll, scale, 1600);
+        const width = (Math.ceil(1400 / scale / 1600) + 1) * 1600;
+        expect(x).toBeLessThanOrEqual(1e-9);
+        expect(x + width * scale).toBeGreaterThanOrEqual(1400);
+      }
+    }
   });
 
   it("folgt weich und hält die Grenzen beim manuellen Zoom ein", () => {

@@ -13,8 +13,31 @@ export function autoViewWidthM(speedMps: number): number {
   return clamp(55 + Math.abs(speedMps) * 4, 55, AUTO_MAX_M);
 }
 
+/** Bei dieser sichtbaren Breite ist der Hintergrund in Originalgröße gezeichnet. */
+const BACKDROP_VIEW_M = 80;
+
+/**
+ * Größe einer Hintergrundebene beim Zoomen. `nearness` zwischen 0 (unendlich weit weg,
+ * bleibt gleich) und 1 (so nah wie das Gleis, zoomt voll mit).
+ */
+export function backdropScale(viewWidthM: number, nearness: number): number {
+  return (BACKDROP_VIEW_M / viewWidthM) ** nearness;
+}
+
+/**
+ * Waagerechte Lage einer sich alle `tile` wiederholenden Ebene, die um die Bildmitte
+ * skaliert wird. Sie muss mindestens `screenW / scale + tile` breit gezeichnet sein.
+ */
+export function backdropX(screenW: number, scrollPx: number, scale: number, tile: number): number {
+  const half = screenW / 2 / scale;
+  const wrapped = (((scrollPx + screenW / 2 - half) % tile) + tile) % tile;
+  return screenW / 2 - (half + wrapped) * scale;
+}
+
 export function createCamera() {
   let widthM = autoViewWidthM(0);
+  let heading = 1;
+  let wantedHeading = 1;
   let manualM: number | null = null;
 
   return {
@@ -28,6 +51,12 @@ export function createCamera() {
     useAuto() {
       manualM = null;
     },
+    /** Blick in Fahrtrichtung: -1 bis 1, schwenkt weich. Richtung 0 behält den Blick bei. */
+    lookTowards(direction: -1 | 0 | 1, dtS: number): number {
+      if (direction !== 0) wantedHeading = direction;
+      heading += (wantedHeading - heading) * (1 - Math.exp(-dtS * SMOOTHING_PER_S));
+      return heading;
+    },
     update(speedMps: number, dtS: number): number {
       const target = manualM ?? autoViewWidthM(speedMps);
       widthM += (target - widthM) * (1 - Math.exp(-dtS * SMOOTHING_PER_S));
@@ -36,7 +65,16 @@ export function createCamera() {
   };
 }
 
-/** Kameramitte: Zugspitze im rechten Bildteil, kurze Züge ganz mittig. */
-export function cameraCentreM(frontM: number, trainLengthM: number, viewWidthM: number): number {
-  return frontM - Math.min(trainLengthM / 2, viewWidthM * 0.25);
+/**
+ * Kameramitte: Bei Blick nach vorn (`heading` 1) liegt die Zugspitze im rechten Bildteil,
+ * rückwärts (-1) das Zugende im linken. Kurze Züge stehen ganz mittig.
+ */
+export function cameraCentreM(
+  frontM: number,
+  trainLengthM: number,
+  viewWidthM: number,
+  heading = 1,
+): number {
+  const half = trainLengthM / 2;
+  return frontM - half + heading * (half - Math.min(half, viewWidthM * 0.25));
 }
