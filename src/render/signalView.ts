@@ -11,7 +11,7 @@ const GREEN = 0x39e07a;
 const YELLOW = 0xffc21a;
 
 /** Hauptsignal: oben Grün, unten Rot, mit weiß-rot-weißem Mastschild. */
-function drawMain(g: Graphics, stop: boolean) {
+export function drawMain(g: Graphics, stop: boolean) {
   g.rect(-0.12, -5.4, 0.24, 5.4).fill(0x8d939b);
   g.rect(-0.3, -2.6, 0.6, 1.2).fill(0xffffff);
   g.rect(-0.3, -2.2, 0.6, 0.4).fill(0xc41e24);
@@ -21,7 +21,7 @@ function drawMain(g: Graphics, stop: boolean) {
 }
 
 /** Vorsignal: Tafel mit zwei schrägen Lichtern, darunter die Kreuztafel. */
-function drawDistant(g: Graphics, stop: boolean) {
+export function drawDistant(g: Graphics, stop: boolean) {
   g.rect(-0.1, -3.6, 0.2, 3.6).fill(0x8d939b);
   g.roundRect(-0.8, -5.1, 1.6, 1.6, 0.25).fill(DARK);
   const colour = stop ? YELLOW : GREEN;

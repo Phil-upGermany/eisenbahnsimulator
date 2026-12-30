@@ -12,6 +12,19 @@ import { createStationSigns } from "./stationSigns";
 import { createTrainView } from "./trainView";
 import { createWorld } from "./world";
 
+export interface Scene {
+  view: Container;
+  update(
+    screenW: number,
+    screenH: number,
+    frontM: number,
+    viewWidthM: number,
+    signalStates: SignalState[],
+    heading: number,
+    frameS: number,
+  ): void;
+}
+
 /** `screenH` ist die Höhe über dem Führerpult. Setzt Welt, Zug und Schilder zusammen und richtet sie nach der Kamera aus. */
 export async function createScene(
   track: TrackFile,

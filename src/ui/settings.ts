@@ -1,5 +1,5 @@
 /** Was nach „Übernehmen“ mit der Adresse passiert und ob neu geladen werden muss. */
-const NEEDS_RELOAD = ["zug", "wagen", "ladung", "renderer"];
+const NEEDS_RELOAD = ["zug", "wagen", "ladung", "renderer", "strecke"];
 
 /**
  * Sind die Werte gespeichert, verschwinden sie aus der Adresse, sonst würde diese

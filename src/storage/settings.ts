@@ -6,7 +6,16 @@ import { z } from "zod";
 
 /** Bei einer Änderung des Formats erhöhen und in `parseSettings` die alte Fassung umwandeln. */
 export const SETTINGS_VERSION = 1;
-export const SETTING_NAMES = ["zug", "wagen", "ladung", "renderer", "leiste", "fps"] as const;
+export const SETTING_NAMES = [
+  "zug",
+  "wagen",
+  "ladung",
+  "renderer",
+  "leiste",
+  "fps",
+  "strecke",
+  "kurven",
+] as const;
 
 export type Values = Record<string, string>;
 

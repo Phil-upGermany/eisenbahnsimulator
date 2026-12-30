@@ -1,0 +1,73 @@
+{
+  "id": "teststrecke-kurven",
+  "name": "Teststrecke Kurven (Prototyp)",
+  "note": "Frei erfunden, um Kurven, Nebengleise und Dinge vor dem Gleis auszuprobieren. Tiefe (depthM): positiv = hinter dem eigenen Gleis, negativ = davor.",
+  "startM": -700,
+  "endM": 2400,
+  "sources": {},
+  "speedLimits": [{ "startM": -700, "speedKmh": 80, "estimate": "Für die Teststrecke festgelegt" }],
+  "grades": [{ "startM": -700, "gradePermille": 0 }],
+  "stations": [
+    { "name": "Teststadt Süd", "positionM": 0, "platformLengthM": 200, "building": "bahnhof-geislingen" },
+    { "name": "Teststadt Nord", "positionM": 2000, "platformLengthM": 200, "building": "bahnhof-amstetten" }
+  ],
+  "signals": [
+    {
+      "id": "ausfahrt-sued",
+      "name": "Ausfahrt Teststadt Süd",
+      "trackNo": 1,
+      "positionM": 12,
+      "distantPositionM": null,
+      "behaviour": { "type": "departure", "redS": 6 },
+      "estimate": "Für die Teststrecke festgelegt"
+    },
+    {
+      "id": "block-mitte",
+      "name": "Blocksignal Mitte",
+      "trackNo": 1,
+      "positionM": 1300,
+      "distantPositionM": 800,
+      "behaviour": { "type": "random", "chance": 0.33, "minWaitS": 8, "maxWaitS": 15 },
+      "estimate": "Für die Teststrecke festgelegt"
+    }
+  ],
+  "curves": [
+    { "startM": 200, "lengthM": 350, "radiusM": 300, "turn": "left" },
+    { "startM": 700, "lengthM": 350, "radiusM": 300, "turn": "right" },
+    { "startM": 1400, "lengthM": 250, "radiusM": 180, "turn": "left" }
+  ],
+  "sideTracks": [
+    {
+      "startM": -600,
+      "endM": 500,
+      "depthM": -8,
+      "parked": [{ "trainId": "talent2-442-2", "frontM": 58 }]
+    },
+    {
+      "startM": 900,
+      "endM": 1270,
+      "depthM": -8,
+      "parked": [{ "trainId": "vectron-193", "frontM": 1150, "wagons": 5 }]
+    },
+    {
+      "startM": 1650,
+      "endM": 2300,
+      "depthM": 6,
+      "parked": [{ "trainId": "vectron-193", "frontM": 2040, "wagons": 10, "loaded": true }]
+    }
+  ],
+  "scenery": [
+    { "kind": "tree", "positionM": -60, "depthM": -13 },
+    { "kind": "fir", "positionM": 95, "depthM": -12 },
+    { "kind": "tree", "positionM": 130, "depthM": -15 },
+    { "kind": "tree", "positionM": 320, "depthM": -12 },
+    { "kind": "fir", "positionM": 340, "depthM": -16 },
+    { "kind": "house", "positionM": 590, "depthM": -18 },
+    { "kind": "fir", "positionM": 680, "depthM": -12 },
+    { "kind": "tree", "positionM": 870, "depthM": -14 },
+    { "kind": "tree", "positionM": 1190, "depthM": -13 },
+    { "kind": "fir", "positionM": 1420, "depthM": -12 },
+    { "kind": "fir", "positionM": 1500, "depthM": -15 },
+    { "kind": "tree", "positionM": 1760, "depthM": -13 }
+  ]
+}

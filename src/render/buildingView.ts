@@ -4,7 +4,7 @@ import type { TrackFile } from "../data/schema";
 import { elevationAtM } from "../sim/track";
 import { PIXELS_PER_M } from "./atlas";
 
-async function textureFromSvg(svg: string): Promise<Texture> {
+export async function textureFromSvg(svg: string): Promise<Texture> {
   const image = new Image();
   image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
   await image.decode();

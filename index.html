@@ -27,6 +27,13 @@
       <button id="menue-ok" type="button">Übernehmen</button>
     </div>
     <div class="auswahl">
+      <select id="strecke" aria-label="Strecke"></select>
+      <select id="kurven" aria-label="Stärke der Kurvenwirkung">
+        <option value="">Kurven: normal</option>
+        <option value="aus">Kurven: aus</option>
+        <option value="schwach">Kurven: schwach</option>
+        <option value="stark">Kurven: stark</option>
+      </select>
       <select id="zug" aria-label="Zug"></select>
       <select id="wagen" aria-label="Anzahl Wagen"></select>
       <select id="ladung" aria-label="Ladung"></select>
@@ -36,7 +43,7 @@
       </select>
     </div>
     <p id="steigungswarnung" hidden></p>
-    <p>Ein anderer Zug oder eine andere Grafik startet die Fahrt neu.
+    <p>Eine andere Strecke, ein anderer Zug oder eine andere Grafik startet die Fahrt neu.
       <span id="grafik-aktiv"></span></p>
     <label><input id="zeige-leiste" type="checkbox"> Streckenleiste anzeigen</label>
     <label><input id="zeige-debug" type="checkbox"> Messwerte (FPS) anzeigen</label>

@@ -147,6 +147,41 @@ const signal = z
     message: "Das Vorsignal muss vor dem Hauptsignal stehen",
   });
 
+/** Kurve in Fahrtrichtung steigender Lage; `left` biegt vom Betrachter weg. */
+const curve = z.strictObject({
+  startM: z.number(),
+  lengthM: z.number().positive(),
+  radiusM: z.number().positive(),
+  turn: z.enum(["left", "right"]),
+});
+
+/** Weiteres Gleis neben dem befahrenen, mit abgestellten Zügen. */
+const sideTrack = z
+  .strictObject({
+    startM: z.number(),
+    endM: z.number(),
+    /** Abstand in die Tiefe: positiv = hinter dem eigenen Gleis, negativ = davor. */
+    depthM: z.number().min(-20).max(20),
+    parked: z
+      .array(
+        z.strictObject({
+          /** Kennung eines Triebfahrzeugs aus `content/trains/`. */
+          trainId: z.string().min(1),
+          frontM: z.number(),
+          wagons: z.number().int().nonnegative().default(0),
+          loaded: z.boolean().default(false),
+        }),
+      )
+      .default([]),
+  })
+  .refine((t) => t.endM > t.startM, { message: "endM muss hinter startM liegen" });
+
+const scenery = z.strictObject({
+  kind: z.enum(["tree", "fir", "house"]),
+  positionM: z.number(),
+  depthM: z.number().min(-20).max(16),
+});
+
 /** Strecke. Dieselben Daten soll später auch die Karte verwenden. */
 export const trackSchema = z
   .strictObject({
@@ -166,6 +201,9 @@ export const trackSchema = z
       .min(1),
     grades: z.array(z.strictObject({ startM: z.number(), gradePermille: z.number() })).min(1),
     signals: z.array(signal),
+    curves: z.array(curve).default([]),
+    sideTracks: z.array(sideTrack).default([]),
+    scenery: z.array(scenery).default([]),
     stations: z
       .array(
         z.strictObject({

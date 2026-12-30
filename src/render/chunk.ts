@@ -10,7 +10,7 @@ const SCENERY_SLOTS = 9;
 const NAMES = Object.keys(SCENERY) as SceneryName[];
 
 /** Feste „Zufallszahl“ zwischen 0 und 1: derselbe Ort sieht immer gleich aus. */
-function noise(seed: number): number {
+export function noise(seed: number): number {
   const x = Math.sin(seed * 12.9898) * 43758.5453;
   return x - Math.floor(x);
 }

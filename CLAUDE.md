@@ -29,7 +29,7 @@ interpoliert. Karte und Strecke nutzen dieselben Daten. Welt in Chunks.
 
 ## Ordner
 `src/sim` Physik, `src/data` Schemas und Laden, `src/render` PixiJS (Platzhaltergrafik in
-`pixelArt/`), `src/ui` HTML-Bedienoberfläche, `src/input` Eingabegeräte, `src/app` Verbindung,
+`pixelArt/`, Darstellung mit Tiefe in `depth/`), `src/ui` HTML-Bedienoberfläche, `src/input` Eingabegeräte, `src/app` Verbindung,
 `src/storage` gespeicherte Einstellungen, `content/` Datendateien; später `assets/`.
 `public/test.html` ist die Geräte-Testseite.
 
@@ -89,7 +89,19 @@ Danach: zehn Speicherplätze mit Export/Import, einfachere Entspannt-Modi.
     Gespeichert wird erst bei „Übernehmen“; Angaben in der Adresse gehen vor
   - Messung im Menü (20 s, `src/app/fpsTest.ts`). Die Schwellen (mindestens 58 FPS,
     höchstens 1 % der Bilder über 20 ms) sind selbst festgelegt
-- [ ] Erste Version ist damit vollständig. Als Nächstes den Ausbau besprechen (siehe unten)
+- [x] Erste Version vollständig und am PC und Handy getestet (2026-12-30: PC 165 FPS, Handy 121 FPS)
+- [ ] **Ausbau 1: Prototyp Kurven und Vordergrund** (Teststrecke im Menü wählbar, noch nicht
+      vom Nutzer bewertet). Danach: erfundener Demo-Bahnhof, Weichen, Sound, andere Züge, NPCs
+  - `src/render/depth/` zeichnet Strecken mit `curves`, `sideTracks` oder `scenery`;
+    Geislingen nutzt weiter `scene.ts`. Bewährt sich der Prototyp, beides zusammenführen
+  - Übertreibung der Kurven, Kameraabstand und Durchzoom-Schwellen sind frei gewählt
+
+### Regeln für den Vordergrund (vom Nutzer, bei Richtung V die rechte Zugseite)
+- Nichts dauerhaft halb durchsichtig. Ein Zug davor darf den eigenen kurz verdecken; den
+  eigenen sieht man durch dessen Fenster
+- Lärmschutzwände nie vorn
+- Bäume und hohe Häuser vereinzelt auch vorn, nie vor einem Signal (Test in `tests/depth.test.ts`)
+- Durch Heranzoomen kommt die Kamera an allem vorbei, was davor steht
 - Nach der ersten Version besprechen: NPCs, Weichen, Kurven (als einfache Bögen), andere
   Züge mit Vorrang, abgestellte Wagen
 

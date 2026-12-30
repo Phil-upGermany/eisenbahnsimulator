@@ -5,7 +5,8 @@ import { setupGamepad } from "../input/gamepad";
 import { setupKeyboard } from "../input/keyboard";
 import { createCamera } from "../render/camera";
 import { activeRenderer, createRenderer } from "../render/createRenderer";
-import { createScene } from "../render/scene";
+import { createDepthScene, type ParkedTrain } from "../render/depth/depthScene";
+import { createScene, type Scene } from "../render/scene";
 import { itemsAhead, signalsAhead, speedLimitAt } from "../sim/ahead";
 import { canClimb, maxWagons, steepestPermille } from "../sim/climb";
 import { describeHalt, haltAt } from "../sim/stations";
@@ -36,8 +37,13 @@ function element<T extends HTMLElement>(id: string): T {
 async function start() {
   const params = effectiveParams(await loadSettings(), new URLSearchParams(location.search));
   const units = loadTrains();
-  const choice = readChoice(params, units, loadWagons());
-  const track = loadTracks()[0]!;
+  const wagonFiles = loadWagons();
+  const choice = readChoice(params, units, wagonFiles);
+  const tracks = loadTracks();
+  const track = tracks.find((t) => t.id === params.get("strecke")) ?? tracks[0]!;
+  /** Kurven, Nebengleise oder Dinge vor dem Gleis brauchen die Darstellung mit Tiefe. */
+  const hasDepth = (t: typeof track) =>
+    t.curves.length > 0 || t.sideTracks.length > 0 || t.scenery.length > 0;
   const order = { wagon: choice.wagon, count: choice.count, loaded: choice.loaded };
   const train = buildTrain(choice.unit, order);
   const massT = train.vehicles.reduce((sum, v) => sum + v.massKg, 0) / 1000;
@@ -47,7 +53,25 @@ async function start() {
   const wantedRenderer = params.get("renderer") === "webgl" ? "webgl" : "webgpu";
   const app = await createRenderer(wantedRenderer);
   element("spiel").appendChild(app.canvas);
-  const scene = await createScene(track, vehicleLooks(choice.unit, order), loadGraphics());
+  const looks = vehicleLooks(choice.unit, order);
+  let scene: Scene;
+  let setCurveStrength = (_name: string) => {};
+  if (hasDepth(track)) {
+    const parked: ParkedTrain[] = track.sideTracks.flatMap((side) =>
+      side.parked.map((p) => {
+        const unit = units.find((u) => u.id === p.trainId);
+        if (!unit) throw new Error(`Abgestellter Zug "${p.trainId}" fehlt in content/trains/`);
+        const wagons = { wagon: choice.wagon, count: p.wagons, loaded: p.loaded };
+        return { depthM: side.depthM, frontM: p.frontM, looks: vehicleLooks(unit, wagons) };
+      }),
+    );
+    const depthScene = await createDepthScene(track, looks, parked, loadGraphics());
+    setCurveStrength = depthScene.setCurveStrength;
+    setCurveStrength(params.get("kurven") ?? "");
+    scene = depthScene;
+  } else {
+    scene = await createScene(track, looks, loadGraphics());
+  }
   app.stage.addChild(scene.view);
 
   const simulation = createSimulation(train, track, buildCab(cabFile));
@@ -59,6 +83,9 @@ async function start() {
   const wagonSelect = element<HTMLSelectElement>("wagen");
   const loadSelect = element<HTMLSelectElement>("ladung");
   const rendererSelect = element<HTMLSelectElement>("renderer");
+  const trackSelect = element<HTMLSelectElement>("strecke");
+  const curveSelect = element<HTMLSelectElement>("kurven");
+  fillSelect(trackSelect, tracks.map((t) => ({ value: t.id, label: t.name })));
   fillSelect(trainSelect, units.map((u) => ({ value: u.id, label: u.name })));
   fillSelect(wagonSelect, WAGON_COUNTS.map((n) => ({ value: String(n), label: `${n} Wagen` })));
   fillSelect(loadSelect, [
@@ -72,16 +99,19 @@ async function start() {
   };
   const updateMenu = () => {
     lockWagons();
+    const selected = tracks.find((t) => t.id === trackSelect.value) ?? track;
+    curveSelect.disabled = selected.curves.length === 0;
     const text = climbWarning(
       trainSelect.value,
       Number(wagonSelect.value),
       loadSelect.value === "beladen",
+      selected,
     );
     const box = element("steigungswarnung");
     box.textContent = text;
     box.hidden = !text;
   };
-  for (const select of [trainSelect, wagonSelect, loadSelect]) {
+  for (const select of [trackSelect, trainSelect, wagonSelect, loadSelect]) {
     select.addEventListener("change", updateMenu);
   }
 
@@ -106,6 +136,13 @@ async function start() {
       keep: element("weiter-bearbeiten"),
     },
     [
+      { param: "strecke", control: trackSelect, value: track.id },
+      {
+        param: "kurven",
+        control: curveSelect,
+        value: params.get("kurven") ?? "",
+        onApply: (next) => setCurveStrength(next),
+      },
       { param: "zug", control: trainSelect, value: choice.unit.id },
       { param: "wagen", control: wagonSelect, value: String(choice.count) },
       { param: "ladung", control: loadSelect, value: choice.loaded ? "beladen" : "leer" },
@@ -199,8 +236,13 @@ async function start() {
   };
 
   // Steigungswarnung: im Menü zur gewählten Zusammenstellung, beim Start zum Zug.
-  const steepest = steepestPermille(track.grades);
-  const climbWarning = (unitId: string, count: number, loaded: boolean): string => {
+  const climbWarning = (
+    unitId: string,
+    count: number,
+    loaded: boolean,
+    on: typeof track = track,
+  ): string => {
+    const steepest = steepestPermille(on.grades);
     const unit = units.find((u) => u.id === unitId)!;
     const build = (n: number) => buildTrain(unit, { wagon: choice.wagon, count: n, loaded });
     const wagons = unit.kind === "locomotive" ? count : 0;
@@ -262,6 +304,7 @@ async function start() {
       viewWidthM,
       simulation.signals,
       camera.lookTowards(cab.direction, frameS),
+      frameS,
     );
 
     for (const event of simulation.takeEvents()) {

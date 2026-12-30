@@ -2,6 +2,8 @@ import type { SpriteName } from "../../data/spriteNames";
 import { talentCar, talentHead } from "./talent2";
 
 export const VEHICLE_HEIGHT_M = 5;
+/** Farben der Fensterscheiben; bei einem Zug vor dem eigenen werden sie durchsichtig. */
+export const WINDOW_COLORS = ["#161f2b", "#1d2b3a"];
 
 type Ctx = CanvasRenderingContext2D;
 
