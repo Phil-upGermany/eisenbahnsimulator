@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { readChoice } from "../src/app/choice";
 import { createSimulation } from "../src/app/simulation";
-import { loadTracks, loadTrains, loadWagons } from "../src/data/load";
-import { buildTrain, vehicleLooks } from "../src/data/toTrain";
+import { loadCabs, loadTracks, loadTrains, loadWagons } from "../src/data/load";
+import { buildCab, buildTrain, vehicleLooks } from "../src/data/toTrain";
 import { autoViewWidthM, createCamera, MAX_VIEW_M, MIN_VIEW_M } from "../src/render/camera";
 import { elevationAtM } from "../src/sim/track";
 
@@ -19,8 +19,10 @@ describe("Strecke", () => {
   });
 
   it("hält den Zug am Gleisende an", () => {
-    const simulation = createSimulation(buildTrain(choose("").unit), track);
-    simulation.controls.throttle = 1;
+    const unit = choose("").unit;
+    const cab = buildCab(loadCabs().find((c) => c.id === unit.cab)!);
+    const simulation = createSimulation(buildTrain(unit), track, cab);
+    simulation.command({ type: "set", lever: "drive", value: 1 });
     for (let i = 0; i < 4000; i++) simulation.advance(0.25);
     expect(simulation.state.positionM).toBe(track.endM);
     expect(simulation.state.speedMps).toBe(0);

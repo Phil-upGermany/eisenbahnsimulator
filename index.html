@@ -9,24 +9,43 @@
   <div id="spiel"></div>
   <pre id="debug">Lädt …</pre>
   <div id="knoepfe">
-    <button id="renderer" type="button">Renderer</button>
+    <div id="zoom">
+      <button type="button" data-zoom="zoomIn" aria-label="Hineinzoomen">+</button>
+      <button type="button" data-zoom="zoomOut" aria-label="Herauszoomen">−</button>
+      <button type="button" data-zoom="zoomAuto">Auto</button>
+    </div>
+    <button id="menue-auf" type="button" aria-label="Menü">☰</button>
     <button id="vollbild" type="button">Vollbild</button>
   </div>
-  <div id="auswahl">
-    <select id="zug" aria-label="Zug"></select>
-    <select id="wagen" aria-label="Anzahl Wagen"></select>
-    <select id="ladung" aria-label="Ladung"></select>
-  </div>
-  <div id="fahren">
-    <button type="button" data-mode="bremse" aria-pressed="false">Bremse</button>
-    <button type="button" data-mode="rollen" aria-pressed="true">Rollen</button>
-    <button type="button" data-mode="gas" aria-pressed="false">Gas</button>
-  </div>
-  <div id="zoom">
-    <button type="button" data-zoom="in" aria-label="Hineinzoomen">+</button>
-    <button type="button" data-zoom="out" aria-label="Herauszoomen">−</button>
-    <button type="button" data-zoom="auto">Auto</button>
-  </div>
+  <div id="leiste"></div>
+  <div id="pult"></div>
+  <dialog id="menue">
+    <h2>Menü</h2>
+    <div class="auswahl">
+      <select id="zug" aria-label="Zug"></select>
+      <select id="wagen" aria-label="Anzahl Wagen"></select>
+      <select id="ladung" aria-label="Ladung"></select>
+    </div>
+    <p>Ein anderer Zug startet die Fahrt neu.</p>
+    <label><input id="zeige-leiste" type="checkbox"> Streckenleiste anzeigen</label>
+    <label><input id="zeige-debug" type="checkbox"> Messwerte (FPS) anzeigen</label>
+    <table>
+      <tr><th>Fahrschalter</th><td>W/S, Pfeil hoch/runter</td><td>rechter Stick</td></tr>
+      <tr><th>Fahrschalter auf 0</th><td>Leertaste</td><td>A</td></tr>
+      <tr><th>Zugbremse</th><td>D/A, Pfeil rechts/links</td><td>linker Stick</td></tr>
+      <tr><th>Direkte Bremse</th><td>E/Q</td><td>RB/LB</td></tr>
+      <tr><th>Richtung (im Stand)</th><td>R/F</td><td>Kreuz rechts/links</td></tr>
+      <tr><th>AFB an/aus</th><td>T</td><td>Y</td></tr>
+      <tr><th>AFB-Tempo</th><td>V/C</td><td>Kreuz hoch/runter</td></tr>
+      <tr><th>Schnellbremsung</th><td>Rücktaste</td><td>B</td></tr>
+      <tr><th>Zoom</th><td>+ / − / 0, Mausrad</td><td>RT/LT, rechter Stick drücken</td></tr>
+      <tr><th>Menü</th><td>Esc</td><td>Start</td></tr>
+    </table>
+    <div class="unten">
+      <button id="renderer" type="button">Renderer</button>
+      <button id="menue-zu" type="button">Weiterfahren</button>
+    </div>
+  </dialog>
   <div id="querformat">Bitte dreh dein Gerät ins Querformat.</div>
   <script type="module" src="/src/app/main.ts"></script>
 </body>

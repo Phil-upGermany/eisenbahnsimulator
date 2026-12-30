@@ -11,64 +11,239 @@ html, body {
 }
 
 #spiel canvas { display: block; }
+[hidden] { display: none !important; }
+
+button, select {
+  min-height: 44px; /* groß genug für Finger */
+  min-width: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  background: #000a;
+  color: #fff;
+  font: inherit;
+}
+button[aria-pressed="true"] { background: #1c6dd0; }
 
 #debug {
   position: fixed;
   top: max(8px, env(safe-area-inset-top));
   left: max(8px, env(safe-area-inset-left));
   margin: 0;
-  padding: 6px 10px;
-  background: #000a;
+  padding: 4px 8px;
+  background: #0008;
   border-radius: 6px;
-  font: 13px/1.4 ui-monospace, monospace;
+  font: 11px/1.4 ui-monospace, monospace;
+  pointer-events: none;
 }
 
+#knoepfe, #zoom {
+  display: flex;
+  gap: 6px;
+}
 #knoepfe {
   position: fixed;
-  top: 8px;
+  top: max(8px, env(safe-area-inset-top));
   right: max(8px, env(safe-area-inset-right));
-  display: flex;
-  gap: 8px;
 }
 
-#auswahl, #fahren, #zoom {
+/* ---------- Streckenleiste: ohne Hintergrund ---------- */
+#leiste {
   position: fixed;
+  top: 60px;
+  left: max(12px, env(safe-area-inset-left));
+  right: max(12px, env(safe-area-inset-right));
+  height: 46px;
   display: flex;
-  gap: 8px;
-  bottom: max(8px, env(safe-area-inset-bottom));
+  align-items: center;
+  gap: 14px;
+  font-size: 11px;
+  text-shadow: 0 0 3px #000, 0 0 3px #000;
+  pointer-events: none;
 }
+.schild, .marke.limit b {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 3px solid #d52b1e;
+  border-radius: 50%;
+  background: #fff;
+  color: #000;
+  font: 700 11px system-ui, sans-serif;
+  text-shadow: none;
+}
+.linie {
+  position: relative;
+  flex: 1;
+  height: 2px;
+  background: #fffc;
+  box-shadow: 0 0 3px #000;
+}
+.marke { position: absolute; top: 1px; }
+.marke b { position: absolute; transform: translate(-50%, -50%); }
+.marke span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.marke.limit span { top: 14px; }
+.marke.station b {
+  width: 4px;
+  height: 14px;
+  background: #5cc8ff;
+}
+.marke.station span { bottom: 9px; color: #9fdcff; }
+.marke.grade b { width: 2px; height: 8px; background: #fff; }
+.marke.grade span { top: 6px; transform: none; }
+.fern { min-width: 0; color: #9fdcff; white-space: nowrap; }
 
-#auswahl { left: max(8px, env(safe-area-inset-left)); }
-#fahren { right: max(8px, env(safe-area-inset-right)); }
-
-#zoom {
-  bottom: 72px;
-  right: max(8px, env(safe-area-inset-right));
+/* ---------- Führerpult ---------- */
+#pult {
+  --hoehe: clamp(170px, 44vh, 240px);
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--hoehe);
+  display: flex;
+  gap: 10px;
+  padding: 6px max(10px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom))
+    max(10px, env(safe-area-inset-left));
+  box-sizing: border-box;
+  background: #1b1f26ee;
+  border-top: 2px solid #4a515e;
+}
+.hebelgruppe { display: flex; gap: 8px; }
+.hebel {
+  display: flex;
   flex-direction: column;
+  align-items: center;
+  width: 68px;
+  font-size: 11px;
 }
-
-#auswahl select {
-  min-height: 44px;
-  max-width: 11rem;
-  border: 0;
-  border-radius: 6px;
-  background: #000c;
-  color: #fff;
-  font: inherit;
+.hebel strong { white-space: nowrap; }
+.schlitz {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  margin: 16px 0;
+  cursor: ns-resize;
+  touch-action: none;
 }
-
-#fahren button { min-width: 72px; min-height: 52px; }
-#fahren button[aria-pressed="true"] { background: #1c6dd0; }
-
-#knoepfe button, #fahren button, #zoom button {
-  min-height: 44px; /* groß genug für Finger */
-  min-width: 44px;
-  padding: 0 14px;
-  border: 0;
+.schlitz::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(50% - 4px);
+  width: 8px;
+  border-radius: 4px;
+  background: #000;
+}
+.hebel.drive .schlitz::after {
+  /* Raste in Nullstellung */
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 10%;
+  right: 10%;
+  border-top: 2px solid #888;
+}
+.griff {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  height: 26px;
+  z-index: 1;
+  transform: translateY(-50%);
   border-radius: 6px;
-  background: #000a;
+  background: linear-gradient(#e8e8e8, #8d949e);
+  box-shadow: 0 2px 4px #000;
+  pointer-events: none;
+}
+.trainBrake .griff { background: linear-gradient(#ff8a7a, #a82a1d); }
+.directBrake .griff { background: linear-gradient(#ffd27a, #b06f0c); }
+
+.mitte {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.anzeigen {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+}
+.tacho { height: 100%; max-height: 170px; aspect-ratio: 1; }
+.tacho .blatt { fill: #0c0e11; stroke: #5a6270; stroke-width: 2; }
+.tacho .strich { stroke: #cfd4dc; stroke-width: 1.2; }
+.tacho text { fill: #cfd4dc; font-size: 9px; text-anchor: middle; }
+.tacho .ziffern { fill: #fff; font-size: 17px; font-weight: 700; }
+.tacho .zeiger { stroke: #ff5a3c; stroke-width: 2.5; stroke-linecap: round; }
+.tacho .soll { fill: #3aa0ff; }
+.tacho.zu-schnell .ziffern { fill: #ff5a3c; }
+.tacho.zu-schnell .blatt { stroke: #ff5a3c; }
+
+.balkenfeld { flex: 1; max-width: 340px; display: grid; gap: 8px; }
+.balken {
+  display: grid;
+  grid-template-columns: 6.5em 1fr 5.5em;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.balken strong { text-align: right; }
+.bahn { height: 10px; border-radius: 5px; background: #000; overflow: hidden; }
+.fuellung {
+  height: 100%;
+  background: #47c26a;
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.balken.bremst .fuellung { background: #f0a030; }
+
+.tasten {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px 14px;
+}
+.afb, .richtung { display: flex; align-items: center; gap: 4px; }
+.afb strong { min-width: 2.2em; text-align: center; }
+.richtung input { width: 90px; height: 44px; }
+.tasten button { background: #39404c; }
+.tasten button[aria-pressed="true"] { background: #1c6dd0; }
+.tasten .schnellbremse { background: #8f1d13; font-size: 12px; }
+.tasten .schnellbremse[aria-pressed="true"] { background: #ff3b2a; }
+
+/* ---------- Menü ---------- */
+#menue {
+  max-width: min(560px, 92vw);
+  max-height: 90vh;
+  overflow: auto;
+  border: 1px solid #4a515e;
+  border-radius: 10px;
+  background: #1b1f26;
   color: #fff;
-  font: inherit;
+  touch-action: pan-y;
+}
+#menue::backdrop { background: #0008; }
+#menue h2 { margin: 0 0 10px; }
+#menue label { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+#menue table { border-collapse: collapse; font-size: 12px; margin: 10px 0; }
+#menue th, #menue td { text-align: left; padding: 2px 10px 2px 0; }
+.auswahl, .unten { display: flex; flex-wrap: wrap; gap: 8px; }
+.unten { justify-content: space-between; }
+.auswahl select, .unten button { background: #39404c; }
+
+/* Niedrige Bildschirme (Handy quer): alles etwas enger. */
+@media (max-height: 460px) {
+  #pult button { min-height: 40px; min-width: 40px; padding: 0 8px; }
+  .tasten { gap: 4px 8px; }
+  .balkenfeld { gap: 4px; }
 }
 
 #querformat { display: none; }
@@ -79,6 +254,7 @@ html, body {
     place-items: center;
     position: fixed;
     inset: 0;
+    z-index: 10;
     padding: 2rem;
     background: #111;
     text-align: center;

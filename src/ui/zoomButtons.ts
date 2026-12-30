@@ -1,24 +1,16 @@
-interface Zoomable {
-  zoomBy(factor: number): void;
-  useAuto(): void;
-}
+import type { Send } from "../input/commands";
+import { bindButton } from "../input/pointer";
 
-const STEP = 1.3;
-
-export function setupZoom(panel: HTMLElement, wheelTarget: HTMLElement, camera: Zoomable) {
-  const actions: Record<string, () => void> = {
-    in: () => camera.zoomBy(1 / STEP),
-    out: () => camera.zoomBy(STEP),
-    auto: () => camera.useAuto(),
-  };
+export function setupZoom(panel: HTMLElement, wheelTarget: HTMLElement, send: Send) {
   for (const button of panel.querySelectorAll("button")) {
-    button.addEventListener("click", actions[button.dataset["zoom"]!]!);
+    const type = button.dataset["zoom"] as "zoomIn" | "zoomOut" | "zoomAuto";
+    bindButton(button, { type }, send);
   }
   wheelTarget.addEventListener(
     "wheel",
     (event) => {
       event.preventDefault();
-      camera.zoomBy(event.deltaY > 0 ? 1.12 : 1 / 1.12);
+      send({ type: event.deltaY > 0 ? "zoomOut" : "zoomIn" });
     },
     { passive: false },
   );

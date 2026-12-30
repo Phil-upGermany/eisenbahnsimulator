@@ -1,16 +1,24 @@
-import { loadTracks, loadTrains, loadWagons } from "../data/load";
-import { buildTrain, vehicleLooks } from "../data/toTrain";
+import { loadCabs, loadTracks, loadTrains, loadWagons } from "../data/load";
+import { buildCab, buildTrain, vehicleLooks } from "../data/toTrain";
+import type { Command } from "../input/commands";
+import { setupGamepad } from "../input/gamepad";
+import { setupKeyboard } from "../input/keyboard";
 import { createCamera } from "../render/camera";
 import { activeRenderer, createRenderer } from "../render/createRenderer";
 import { createScene } from "../render/scene";
+import { itemsAhead, speedLimitAt } from "../sim/ahead";
+import { createCabView } from "../ui/cabView";
 import { createDebugOverlay } from "../ui/debugOverlay";
-import { setupDrivePanel } from "../ui/drivePanel";
+import { setupMenu, setupToggle } from "../ui/menu";
 import { setupFullscreenButton, setupRendererButton } from "../ui/screenButtons";
+import { createTrackStrip, STRIP_RANGE_M } from "../ui/trackStrip";
 import { setupSelect } from "../ui/trainSelect";
 import { setupZoom } from "../ui/zoomButtons";
 import { readChoice, WAGON_COUNTS } from "./choice";
 import { createSimulation } from "./simulation";
 import "./style.css";
+
+const ZOOM_STEP = 1.2;
 
 function element<T extends HTMLElement>(id: string): T {
   const found = document.getElementById(id);
@@ -26,21 +34,53 @@ async function start() {
   const order = { wagon: choice.wagon, count: choice.count, loaded: choice.loaded };
   const train = buildTrain(choice.unit, order);
   const massT = train.vehicles.reduce((sum, v) => sum + v.massKg, 0) / 1000;
+  const cabFile = loadCabs().find((c) => c.id === choice.unit.cab);
+  if (!cabFile) throw new Error(`Führerstand "${choice.unit.cab}" fehlt in content/cabs/`);
 
   const app = await createRenderer(params.get("renderer") === "webgl" ? "webgl" : "webgpu");
   element("spiel").appendChild(app.canvas);
   const scene = createScene(track, vehicleLooks(choice.unit, order));
   app.stage.addChild(scene.view);
 
-  const simulation = createSimulation(train, track);
+  const simulation = createSimulation(train, track, buildCab(cabFile));
   const camera = createCamera();
   const overlay = createDebugOverlay(element("debug"));
   const renderer = activeRenderer(app);
+  const menu = setupMenu(element("menue"), element("menue-auf"), element("menue-zu"));
 
-  setupDrivePanel(element("fahren"), simulation.controls);
-  setupZoom(element("zoom"), element("spiel"), camera);
+  const send = (command: Command) => {
+    if (command.type === "menu") menu.toggle();
+    else if (menu.isOpen) return;
+    else if (command.type === "zoomIn") camera.zoomBy(1 / ZOOM_STEP);
+    else if (command.type === "zoomOut") camera.zoomBy(ZOOM_STEP);
+    else if (command.type === "zoomAuto") camera.useAuto();
+    else simulation.command(command);
+  };
+  const keyboard = setupKeyboard(send, () => menu.isOpen);
+  const gamepad = setupGamepad(send);
+
+  const { traction, supply } = train;
+  const panel = element("pult");
+  const cabView = createCabView(
+    panel,
+    cabFile,
+    {
+      maxSpeedKmh: traction.maxSpeedMps * 3.6,
+      maxForceN: Math.max(traction.startingForceN, traction.electricBrakeForceN),
+      maxPowerW: traction.maxPowerW / supply.efficiency + supply.auxiliaryPowerW,
+      maxCurrentA:
+        (traction.maxPowerW / supply.efficiency + supply.auxiliaryPowerW) / supply.voltageV,
+    },
+    send,
+  );
+  const stripRoot = element("leiste");
+  const strip = createTrackStrip(stripRoot);
+
+  setupZoom(element("zoom"), element("spiel"), send);
   setupFullscreenButton(element<HTMLButtonElement>("vollbild"));
   setupRendererButton(element<HTMLButtonElement>("renderer"), renderer);
+  setupToggle(element<HTMLInputElement>("zeige-leiste"), "leiste", stripRoot);
+  setupToggle(element<HTMLInputElement>("zeige-debug"), "fps", element("debug"));
   setupSelect(
     element<HTMLSelectElement>("zug"),
     "zug",
@@ -68,21 +108,41 @@ async function start() {
 
   app.ticker.add((ticker) => {
     const frameS = ticker.elapsedMS / 1000;
-    const frontM = simulation.advance(frameS);
-    const { speedMps, brakeLevels } = simulation.state;
-    const viewWidthM = camera.update(speedMps, frameS);
-    scene.update(app.screen.width, app.screen.height, frontM, viewWidthM);
-    overlay.update(frameS, () => {
-      const brake = brakeLevels.reduce((sum, level) => sum + level, 0) / brakeLevels.length;
-      return [
-        `Renderer: ${renderer === "webgpu" ? "WebGPU" : "WebGL"}`,
-        `Tempo: ${Math.round(speedMps * 3.6)} km/h`,
-        `Ort: ${(frontM / 1000).toFixed(2)} km`,
-        `Druckluftbremse: ${Math.round(brake * 100)} %`,
-        `Zugmasse: ${Math.round(massT)} t`,
-        `Sicht: ${Math.round(viewWidthM)} m ${camera.isAuto ? "(auto)" : "(manuell)"}`,
-      ];
+    keyboard.update(frameS);
+    gamepad.update(frameS);
+    // Im Menü steht die Fahrt still.
+    const frontM = simulation.advance(menu.isOpen ? 0 : frameS);
+    const state = simulation.state;
+    const cab = simulation.cab;
+    const viewWidthM = camera.update(state.speedMps, frameS);
+    scene.update(app.screen.width, app.screen.height - panel.offsetHeight, frontM, viewWidthM);
+
+    const limitKmh = speedLimitAt(track.speedLimits, frontM);
+    cabView.update(cab, {
+      speedKmh: Math.abs(state.speedMps) * 3.6,
+      limitKmh,
+      afbTargetKmh: cab.afbOn ? cab.afbTargetKmh : null,
+      tractiveForceN: state.tractiveForceN,
+      // Im Stand hält die Bremse, ohne dass eine Kraft fließt; angezeigt wird die angelegte.
+      brakeForceN: state.brakeForceN,
+      electricPowerW: state.electricPowerW,
+      currentA: state.currentA,
     });
+
+    if (!stripRoot.hidden) {
+      const direction = cab.direction === -1 ? -1 : 1;
+      const items = itemsAhead(track, frontM, direction, STRIP_RANGE_M);
+      let farStation = null;
+      if (!items.some((i) => i.kind === "station")) {
+        const next = itemsAhead(track, frontM, direction, Infinity).find((i) => i.kind === "station");
+        if (next) farStation = { name: next.label, distanceM: next.distanceM };
+      }
+      strip.update({ items, limitKmh, farStation });
+    }
+
+    overlay.update(frameS, () => [
+      `${renderer === "webgpu" ? "WebGPU" : "WebGL"} · ${Math.round(massT)} t · Sicht ${Math.round(viewWidthM)} m ${camera.isAuto ? "(auto)" : "(manuell)"}`,
+    ]);
   });
 }
 
