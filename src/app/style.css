@@ -301,7 +301,7 @@ dialog select.waehlt { background: #1c6dd0; }
 #menue th, #menue td { text-align: left; padding: 2px 10px 2px 0; }
 .auswahl, .unten { display: flex; flex-wrap: wrap; gap: 8px; }
 .unten { justify-content: space-between; margin-bottom: 10px; }
-.auswahl select, .unten button { background: #39404c; }
+.auswahl select, .unten button, #messen { background: #39404c; }
 .auswahl select:disabled { opacity: 0.4; }
 
 /* Niedrige Bildschirme (Handy quer): flaches Pult, Tasten neben den Anzeigen. */

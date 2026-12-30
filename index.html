@@ -30,15 +30,18 @@
       <select id="zug" aria-label="Zug"></select>
       <select id="wagen" aria-label="Anzahl Wagen"></select>
       <select id="ladung" aria-label="Ladung"></select>
-      <select id="renderer" aria-label="Grafik (nur zum Testen)">
-        <option value="webgpu">WebGPU</option>
-        <option value="webgl">WebGL</option>
+      <select id="renderer" aria-label="Grafik">
+        <option value="webgpu">Grafik: WebGPU</option>
+        <option value="webgl">Grafik: WebGL</option>
       </select>
     </div>
     <p id="steigungswarnung" hidden></p>
-    <p>Ein anderer Zug oder eine andere Grafik startet die Fahrt neu.</p>
+    <p>Ein anderer Zug oder eine andere Grafik startet die Fahrt neu.
+      <span id="grafik-aktiv"></span></p>
     <label><input id="zeige-leiste" type="checkbox"> Streckenleiste anzeigen</label>
     <label><input id="zeige-debug" type="checkbox"> Messwerte (FPS) anzeigen</label>
+    <button id="messen" type="button">60-FPS-Messung starten (20 s)</button>
+    <p id="messergebnis" role="status" hidden></p>
     <p>Gamepad im Menü: Steuerkreuz wählt, rechter Stick rollt, A (✕) bestätigt, B (○) geht zurück.</p>
     <table>
       <tr><th>Fahrschalter</th><td>W/S, Pfeil hoch/runter</td><td>rechter Stick</td></tr>

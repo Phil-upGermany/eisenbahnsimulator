@@ -1,6 +1,6 @@
 /**
- * Menü: Änderungen gelten erst bei „Übernehmen“. Wer ohne Übernehmen
- * schließt, wird vorher gefragt.
+ * Menü: Änderungen gelten und werden gespeichert erst bei „Übernehmen“. Wer
+ * ohne Übernehmen schließt, wird vorher gefragt.
  */
 import type { Command } from "../input/commands";
 import { applySettings } from "./settings";
@@ -35,7 +35,13 @@ function write({ control }: Field, value: string) {
   else control.value = value;
 }
 
-export function setupMenu(parts: Parts, fields: Field[], onReset: () => void) {
+export function setupMenu(
+  parts: Parts,
+  fields: Field[],
+  onReset: () => void,
+  /** Speichert alle Werte dauerhaft; `false`, wenn das nicht geht. */
+  save: (values: Record<string, string>) => Promise<boolean>,
+) {
   const { dialog, question } = parts;
   /** Auswahlfeld, das gerade mit dem Gamepad verstellt wird. */
   let editing: { select: HTMLSelectElement; before: number } | null = null;
@@ -67,16 +73,19 @@ export function setupMenu(parts: Parts, fields: Field[], onReset: () => void) {
     else question.showModal();
   }
 
-  function apply() {
-    const changes: Record<string, string> = {};
+  async function apply() {
+    const changes: string[] = [];
     for (const field of changed()) {
       field.value = read(field);
-      changes[field.param] = field.value;
+      changes.push(field.param);
       field.onApply?.(field.value);
     }
     close();
-    const next = applySettings(location.href, changes);
-    if (next.reload) location.href = next.href;
+    if (changes.length === 0) return;
+    const values = Object.fromEntries(fields.map((f) => [f.param, f.value]));
+    const stored = await save(values);
+    const next = applySettings(location.href, values, changes, stored);
+    if (next.reload) location.assign(next.href);
     else history.replaceState(null, "", next.href);
   }
 
@@ -135,6 +144,12 @@ export function setupMenu(parts: Parts, fields: Field[], onReset: () => void) {
   return {
     toggle,
     handle,
+    /** Schließt das Menü, falls nichts Unübernommenes darin steht. */
+    closeIfUnchanged(): boolean {
+      if (changed().length > 0) return false;
+      close();
+      return true;
+    },
     get isOpen() {
       return dialog.open;
     },

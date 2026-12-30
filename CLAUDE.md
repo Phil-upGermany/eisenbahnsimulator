@@ -30,7 +30,7 @@ interpoliert. Karte und Strecke nutzen dieselben Daten. Welt in Chunks.
 ## Ordner
 `src/sim` Physik, `src/data` Schemas und Laden, `src/render` PixiJS (Platzhaltergrafik in
 `pixelArt/`), `src/ui` HTML-Bedienoberfläche, `src/input` Eingabegeräte, `src/app` Verbindung,
-`content/` Datendateien; später `src/storage`, `assets/`.
+`src/storage` gespeicherte Einstellungen, `content/` Datendateien; später `assets/`.
 `public/test.html` ist die Geräte-Testseite.
 
 ## Erste Version
@@ -76,7 +76,6 @@ Danach: zehn Speicherplätze mit Export/Import, einfachere Entspannt-Modi.
   - Zusätzlich gewünscht: Streckenleiste (Haltepunkte, Tempolimits, Neigung, abschaltbar).
     70 km/h in der Steige laut Wikipedia (en), 100 km/h davor und danach angenommen.
     Tempolimits werden nur angezeigt, nicht erzwungen
-  - Die Schalter im Menü stehen nur in der Adresse (dauerhaft speichern: Meilenstein 6)
 - [x] 5 Bahnhöfe und Signale. Nutzertest (2026-12-30) bestanden; danach Perspektive beim
       Zoomen, Seeufer und Kameraschwenk bei Richtung „rückwärts“ nachgebessert
   - Signale in der Streckendatei (`signals`, mit `trackNo` für spätere Gleise), Logik in
@@ -85,7 +84,12 @@ Danach: zehn Speicherplätze mit Export/Import, einfachere Entspannt-Modi.
     Steigungswarnung im Menü und beim Start (`src/sim/climb.ts`)
   - Zeichnungen als SVG in `content/graphics/` (16 Bildpunkte je Meter). Neue Grafiken so
     anlegen; vorhandene Fahrzeuge (noch im Code) später umziehen
-- [ ] **6 Einstellungen in IndexedDB mit Version, Renderer-Umschalter, 60-FPS-Messung** (als Nächstes)
+- [x] 6 Einstellungen, Renderer-Umschalter, 60-FPS-Messung (am Gerät noch nicht bestätigt)
+  - Format mit Version in `src/storage/settings.ts`, IndexedDB in `src/storage/db.ts`.
+    Gespeichert wird erst bei „Übernehmen“; Angaben in der Adresse gehen vor
+  - Messung im Menü (20 s, `src/app/fpsTest.ts`). Die Schwellen (mindestens 58 FPS,
+    höchstens 1 % der Bilder über 20 ms) sind selbst festgelegt
+- [ ] Erste Version ist damit vollständig. Als Nächstes den Ausbau besprechen (siehe unten)
 - Nach der ersten Version besprechen: NPCs, Weichen, Kurven (als einfache Bögen), andere
   Züge mit Vorrang, abgestellte Wagen
 

@@ -19,7 +19,10 @@ import { createTrackStrip, stripRangeM } from "../ui/trackStrip";
 import { fillSelect } from "../ui/trainSelect";
 import { setupZoom } from "../ui/zoomButtons";
 import { readChoice, WAGON_COUNTS } from "./choice";
+import { createFpsTest, describeResult } from "./fpsTest";
 import { createSimulation } from "./simulation";
+import { loadSettings, saveSettings } from "../storage/db";
+import { effectiveParams } from "../storage/settings";
 import "./style.css";
 
 const ZOOM_STEP = 1.2;
@@ -31,7 +34,7 @@ function element<T extends HTMLElement>(id: string): T {
 }
 
 async function start() {
-  const params = new URLSearchParams(location.search);
+  const params = effectiveParams(await loadSettings(), new URLSearchParams(location.search));
   const units = loadTrains();
   const choice = readChoice(params, units, loadWagons());
   const track = loadTracks()[0]!;
@@ -41,7 +44,8 @@ async function start() {
   const cabFile = loadCabs().find((c) => c.id === choice.unit.cab);
   if (!cabFile) throw new Error(`Führerstand "${choice.unit.cab}" fehlt in content/cabs/`);
 
-  const app = await createRenderer(params.get("renderer") === "webgl" ? "webgl" : "webgpu");
+  const wantedRenderer = params.get("renderer") === "webgl" ? "webgl" : "webgpu";
+  const app = await createRenderer(wantedRenderer);
   element("spiel").appendChild(app.canvas);
   const scene = await createScene(track, vehicleLooks(choice.unit, order), loadGraphics());
   app.stage.addChild(scene.view);
@@ -105,12 +109,62 @@ async function start() {
       { param: "zug", control: trainSelect, value: choice.unit.id },
       { param: "wagen", control: wagonSelect, value: String(choice.count) },
       { param: "ladung", control: loadSelect, value: choice.loaded ? "beladen" : "leer" },
-      { param: "renderer", control: rendererSelect, value: renderer },
+      // Gespeichert wird der Wunsch, nicht der Rückfall auf WebGL.
+      { param: "renderer", control: rendererSelect, value: wantedRenderer },
       toggleField("zeige-leiste", "leiste", element("leiste")),
       toggleField("zeige-debug", "fps", element("debug")),
     ],
     updateMenu,
+    saveSettings,
   );
+  element("grafik-aktiv").textContent =
+    renderer === "webgpu"
+      ? "Aktiv ist WebGPU."
+      : wantedRenderer === "webgpu"
+        ? "Aktiv ist WebGL, weil WebGPU hier nicht verfügbar ist."
+        : "Aktiv ist WebGL.";
+
+  // Die 60-FPS-Messung läuft im normalen Fahrbetrieb; das Ergebnis steht danach im Menü.
+  let fpsTest: ReturnType<typeof createFpsTest> | null = null;
+  let shownRemaining = 0;
+  const resultBox = element("messergebnis");
+  const showResult = (text: string) => {
+    resultBox.textContent = text;
+    resultBox.hidden = false;
+  };
+  element("messen").addEventListener("click", () => {
+    if (!menu.closeIfUnchanged()) {
+      showResult("Erst die Änderungen übernehmen oder verwerfen.");
+      return;
+    }
+    resultBox.hidden = true;
+    fpsTest = createFpsTest();
+    shownRemaining = 0;
+  });
+  const measure = (frameS: number) => {
+    if (!fpsTest) return;
+    if (menu.isOpen || document.hidden) {
+      fpsTest = null;
+      showResult("Messung abgebrochen.");
+      return;
+    }
+    const result = fpsTest.add(frameS);
+    if (!result) {
+      const remaining = Math.ceil(fpsTest.remainingS);
+      if (remaining !== shownRemaining) {
+        shownRemaining = remaining;
+        showMessage(`60-FPS-Messung: noch ${remaining} s`, false, 2);
+      }
+      return;
+    }
+    fpsTest = null;
+    element("hinweis").hidden = true;
+    menu.toggle();
+    showResult(
+      `${describeResult(result)} (${renderer === "webgpu" ? "WebGPU" : "WebGL"}, ${choice.count} Wagen)`,
+    );
+    resultBox.scrollIntoView({ block: "nearest" });
+  };
 
   const send = (command: Command) => {
     if (command.type === "menu") menu.toggle();
@@ -193,6 +247,7 @@ async function start() {
   let rangeM = stripRangeM(0);
   app.ticker.add((ticker) => {
     const frameS = ticker.elapsedMS / 1000;
+    measure(frameS);
     keyboard.update(frameS);
     gamepad.update(frameS);
     // Im Menü steht die Fahrt still.
