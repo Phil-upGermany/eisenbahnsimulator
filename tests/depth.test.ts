@@ -6,6 +6,7 @@ import {
   curveDepthM,
   CURVE_STRENGTHS,
   passViewM,
+  sideDepthM,
   type Curve,
   type ViewSetup,
 } from "../src/render/depth/projection";
@@ -95,6 +96,30 @@ describe("Darstellung mit Tiefe", () => {
   });
 });
 
+describe("Weichen", () => {
+  const side = {
+    startM: 0,
+    endM: 300,
+    depthM: 8,
+    startSwitch: { lengthM: 60, depthM: 0 },
+    endSwitch: { lengthM: 40, depthM: -5 },
+    parked: [],
+  };
+
+  it("führen ein Gleis am Anfang und Ende ohne Knick in ein anderes", () => {
+    expect(sideDepthM(side, 0)).toBe(0);
+    expect(sideDepthM(side, 30)).toBeCloseTo(4);
+    expect(sideDepthM(side, 1)).toBeLessThan(0.05);
+    for (const x of [60, 150, 260]) expect(sideDepthM(side, x)).toBe(8);
+    expect(sideDepthM(side, 300)).toBe(-5);
+  });
+
+  it("lassen Gleise ohne Weiche gerade", () => {
+    const plain = { ...side, startSwitch: undefined, endSwitch: undefined };
+    for (const x of [0, 10, 300]) expect(sideDepthM(plain, x)).toBe(8);
+  });
+});
+
 describe("Durchzoomen", () => {
   it("lässt die Kamera zuerst an den vorderen Dingen vorbei, dann am Nebengleis", () => {
     expect(passViewM(-14)).toBeGreaterThan(passViewM(-6));
@@ -112,6 +137,16 @@ describe("Teststrecke", () => {
     const ids = loadTrains().map((u) => u.id);
     for (const side of track.sideTracks) {
       for (const parked of side.parked) expect(ids).toContain(parked.trainId);
+    }
+  });
+
+  it("hat keinen Baum und kein Haus auf einem Gleis", () => {
+    for (const thing of track.scenery) {
+      for (const side of track.sideTracks) {
+        if (thing.positionM < side.startM || thing.positionM > side.endM) continue;
+        const gapM = Math.abs(sideDepthM(side, thing.positionM) + 0.7 - thing.depthM);
+        expect(gapM, `${thing.kind} bei ${thing.positionM} m`).toBeGreaterThan(3);
+      }
     }
   });
 

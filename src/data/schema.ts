@@ -155,13 +155,24 @@ const curve = z.strictObject({
   turn: z.enum(["left", "right"]),
 });
 
-/** Weiteres Gleis neben dem befahrenen, mit abgestellten Zügen. */
+/** Weiche: Auf `lengthM` Metern geht das Gleis in das Gleis mit der Tiefe `depthM` über. */
+const trackSwitch = z.strictObject({
+  lengthM: z.number().positive(),
+  /** 0 = das befahrene Gleis. */
+  depthM: z.number().min(-20).max(20).default(0),
+});
+
+/** Weiteres Gleis neben dem befahrenen, mit Weichen und abgestellten Zügen. */
 const sideTrack = z
   .strictObject({
     startM: z.number(),
     endM: z.number(),
     /** Abstand in die Tiefe: positiv = hinter dem eigenen Gleis, negativ = davor. */
     depthM: z.number().min(-20).max(20),
+    /** Weiche am Anfang: Das Gleis zweigt in Fahrtrichtung ab. */
+    startSwitch: trackSwitch.optional(),
+    /** Weiche am Ende: Das Gleis mündet in Fahrtrichtung ein. */
+    endSwitch: trackSwitch.optional(),
     parked: z
       .array(
         z.strictObject({
@@ -174,7 +185,11 @@ const sideTrack = z
       )
       .default([]),
   })
-  .refine((t) => t.endM > t.startM, { message: "endM muss hinter startM liegen" });
+  .refine((t) => t.endM > t.startM, { message: "endM muss hinter startM liegen" })
+  .refine(
+    (t) => (t.startSwitch?.lengthM ?? 0) + (t.endSwitch?.lengthM ?? 0) <= t.endM - t.startM,
+    { message: "Die Weichen sind zusammen länger als das Gleis" },
+  );
 
 const scenery = z.strictObject({
   kind: z.enum(["tree", "fir", "house"]),

@@ -62,7 +62,7 @@ async function start() {
         const unit = units.find((u) => u.id === p.trainId);
         if (!unit) throw new Error(`Abgestellter Zug "${p.trainId}" fehlt in content/trains/`);
         const wagons = { wagon: choice.wagon, count: p.wagons, loaded: p.loaded };
-        return { depthM: side.depthM, frontM: p.frontM, looks: vehicleLooks(unit, wagons) };
+        return { side, frontM: p.frontM, looks: vehicleLooks(unit, wagons) };
       }),
     );
     const depthScene = await createDepthScene(track, looks, parked, loadGraphics());

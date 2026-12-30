@@ -7,6 +7,8 @@ import { elevationAtM } from "../../sim/track";
 
 export type Curve = TrackFile["curves"][number];
 
+export type SideTrack = TrackFile["sideTracks"][number];
+
 /** Gedachter Abstand der Kamera zum eigenen Gleis je Meter sichtbarer Breite. */
 const CAMERA_PER_VIEW = 1.1;
 /** Wie stark sich die Größe in Kurven ändert (frei gewählt, mit dem Krümmungsradius verrechnet). */
@@ -28,6 +30,27 @@ export function curveDepthM(curves: Curve[], fromM: number, toM: number): number
     if (endM <= startM) continue;
     const curvature = (curve.turn === "left" ? 1 : -1) / curve.radiusM;
     depthM += (curvature * Math.abs((toM - startM) ** 2 - (toM - endM) ** 2)) / 2;
+  }
+  return depthM;
+}
+
+/** Weicher Übergang von 0 nach 1, an beiden Enden ohne Knick. */
+function ease(t: number): number {
+  const c = Math.min(Math.max(t, 0), 1);
+  return c * c * (3 - 2 * c);
+}
+
+/** Tiefe eines Nebengleises an einer Stelle; in den Weichen nähert es sich dem anderen Gleis. */
+export function sideDepthM(side: SideTrack, positionM: number): number {
+  const { startSwitch, endSwitch } = side;
+  let depthM = side.depthM;
+  if (startSwitch) {
+    const open = ease((positionM - side.startM) / startSwitch.lengthM);
+    depthM += (startSwitch.depthM - side.depthM) * (1 - open);
+  }
+  if (endSwitch) {
+    const closed = ease((positionM - (side.endM - endSwitch.lengthM)) / endSwitch.lengthM);
+    depthM += (endSwitch.depthM - side.depthM) * closed;
   }
   return depthM;
 }

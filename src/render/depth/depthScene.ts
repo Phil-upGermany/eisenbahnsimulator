@@ -17,11 +17,19 @@ import { SCENERY, type SceneryName } from "../pixelArt/scenery";
 import { VEHICLE_HEIGHT_M } from "../pixelArt/vehicles";
 import { drawDistant, drawMain } from "../signalView";
 import { createStationSigns } from "../stationSigns";
-import { createProjection, CURVE_STRENGTHS, passViewM, type Project } from "./projection";
+import {
+  createProjection,
+  CURVE_STRENGTHS,
+  passViewM,
+  sideDepthM,
+  type Project,
+  type SideTrack,
+} from "./projection";
 import { createStripMesh } from "./stripMesh";
 
 export interface ParkedTrain {
-  depthM: number;
+  /** Das Gleis, auf dem der Zug steht. */
+  side: SideTrack;
   frontM: number;
   looks: VehicleLook[];
 }
@@ -30,6 +38,10 @@ export interface ParkedTrain {
 const GROUND_FAR_M = 16;
 const STEP_M = 4;
 const SLEEPER_M = 1.2;
+/** Abstand der beiden Schienen (Regelspur, 1435 mm). Die vordere liegt auf der Gleistiefe. */
+const GAUGE_M = 1.435;
+/** So viel Platz bleibt zwischen einem Gleis und zufälligen Bäumen und Häusern. */
+const CLEARANCE_M = 3.5;
 const BUILDING_DEPTH_M = 12;
 const WIRE_M = 4.95;
 /** Wie schnell etwas beim Vorbeifahren der Kamera verschwindet (je Sekunde). */
@@ -49,24 +61,61 @@ interface Item {
   draw(project: Project, visible: Span, boost: number): void;
 }
 
-/** Zeichnet Schwellen und Schiene eines Gleises. */
-function drawRails(g: Graphics, project: Project, depthM: number, span: Span, boost: number) {
-  if (span.toM <= span.fromM) return;
-  if (project((span.fromM + span.toM) / 2, depthM, 0, boost).size >= 5) {
-    for (let x = Math.ceil(span.fromM / SLEEPER_M) * SLEEPER_M; x < span.toM; x += SLEEPER_M) {
-      const p = project(x, depthM, 0, boost);
-      g.rect(p.x, p.y - 0.05 * p.size, 0.5 * p.size, 0.25 * p.size);
+/** Ein sichtbares Gleisstück; die Tiefe ändert sich in Weichen. */
+interface Rails {
+  span: Span;
+  depthAt(positionM: number): number;
+}
+
+/**
+ * Zeichnet alle Gleise: erst jeden Schotter, dann alle Schwellen, dann alle Schienen.
+ * So wachsen die Gleise in Weichen zusammen, statt sich gegenseitig zu überdecken.
+ */
+function drawTracks(g: Graphics, project: Project, tracks: Rails[]) {
+  const along = ({ span, depthAt }: Rails, offsetM: number, heightM = 0) => {
+    const points: number[] = [];
+    for (let x = span.fromM; x < span.toM + STEP_M; x += STEP_M) {
+      const at = Math.min(x, span.toM);
+      const p = project(at, depthAt(at) + offsetM, heightM);
+      points.push(p.x, p.y);
     }
-    g.fill(0x4a3a2c);
+    return points;
+  };
+  for (const track of tracks) {
+    const near = along(track, -1.2);
+    const far = along(track, GAUGE_M + 1.2);
+    for (let i = far.length - 2; i >= 0; i -= 2) near.push(far[i]!, far[i + 1]!);
+    g.poly(near);
   }
-  const start = project(span.fromM, depthM, 0, boost);
-  g.moveTo(start.x, start.y);
-  for (let x = span.fromM + STEP_M; x < span.toM + STEP_M; x += STEP_M) {
-    const p = project(Math.min(x, span.toM), depthM, 0, boost);
-    g.lineTo(p.x, p.y);
+  g.fill(0x7f7263);
+  const middleOf = ({ span, depthAt }: Rails) => {
+    const middleM = (span.fromM + span.toM) / 2;
+    return project(middleM, depthAt(middleM), 0);
+  };
+  for (const track of tracks) {
+    const { span, depthAt } = track;
+    // Weit herausgezoomt wären einzelne Schwellen nur noch Flimmern.
+    if (middleOf(track).size < 5) continue;
+    for (let x = Math.ceil(span.fromM / SLEEPER_M) * SLEEPER_M; x < span.toM; x += SLEEPER_M) {
+      const depthM = depthAt(x);
+      const near = project(x, depthM - 0.5, 0);
+      const far = project(x, depthM + GAUGE_M + 0.5, 0);
+      g.rect(near.x, far.y, 0.3 * near.size, Math.max(near.y - far.y, 0.12 * near.size));
+    }
   }
-  const middle = project((span.fromM + span.toM) / 2, depthM, 0, boost);
-  g.stroke({ width: Math.max(0.18 * middle.size, 1), color: 0x8b8680 });
+  g.fill(0x4f4034);
+  for (const track of tracks) {
+    const middle = middleOf(track);
+    const farY = project(track.span.fromM, track.depthAt(track.span.fromM) + GAUGE_M, 0).y;
+    const nearY = project(track.span.fromM, track.depthAt(track.span.fromM), 0).y;
+    // Liegen beide Schienen fast aufeinander, genügt eine.
+    for (const offsetM of nearY - farY < 2 ? [0] : [GAUGE_M, 0]) {
+      const points = along(track, offsetM);
+      g.moveTo(points[0]!, points[1]!);
+      for (let i = 2; i < points.length; i += 2) g.lineTo(points[i]!, points[i + 1]!);
+      g.stroke({ width: Math.max(0.08 * middle.size, 1), color: 0xc4c1bc });
+    }
+  }
 }
 
 function spritesOfTrain(
@@ -87,8 +136,8 @@ export async function createDepthScene(
   parked: ParkedTrain[],
   graphics: Record<string, string>,
 ) {
-  const front = parked.filter((p) => p.depthM < 0);
-  const behind = parked.filter((p) => p.depthM >= 0);
+  const front = parked.filter((p) => p.side.depthM < 0);
+  const behind = parked.filter((p) => p.side.depthM >= 0);
   const atlas = createAtlas(
     [...looks, ...behind.flatMap((p) => p.looks)],
     front.flatMap((p) => p.looks),
@@ -96,12 +145,12 @@ export async function createDepthScene(
   const items: Item[] = [];
 
   /** Zug, dessen Spitze bei `frontM` steht; gibt eine Funktion zum Ausrichten zurück. */
-  function createTrain(vehicles: VehicleLook[], depthM: number, seeThrough: boolean) {
+  function createTrain(vehicles: VehicleLook[], side: SideTrack | null, seeThrough: boolean) {
     const view = new Container();
     const strips = spritesOfTrain({ view }, vehicles, (look) =>
       atlas(seeThrough ? glassKey(look) : lookKey(look)),
     );
-    if (depthM !== 0) for (const strip of strips) strip.mesh.tint = OTHER_TRAIN_TINT;
+    if (side) for (const strip of strips) strip.mesh.tint = OTHER_TRAIN_TINT;
     const update = (frontM: number, project: Project, visible: Span, boost: number) => {
       let offsetM = 0;
       vehicles.forEach((look, i) => {
@@ -109,31 +158,18 @@ export async function createDepthScene(
         offsetM += look.lengthM;
         const strip = strips[i]!;
         strip.mesh.visible = rearM < visible.toM && rearM + look.lengthM > visible.fromM;
-        if (strip.mesh.visible) strip.update(rearM, (x) => project(x, depthM, 0, boost));
+        if (strip.mesh.visible) {
+          strip.update(rearM, (x) => project(x, side ? sideDepthM(side, x) : 0, 0, boost));
+        }
       });
     };
     return { view, update };
   }
 
-  for (const side of track.sideTracks) {
-    const rails = new Graphics();
-    items.push({
-      depthM: side.depthM,
-      view: rails,
-      draw(project, visible, boost) {
-        const span = {
-          fromM: Math.max(side.startM, visible.fromM),
-          toM: Math.min(side.endM, visible.toM),
-        };
-        drawRails(rails.clear(), project, side.depthM, span, boost);
-      },
-    });
-  }
   for (const train of parked) {
-    const view = createTrain(train.looks, train.depthM, train.depthM < 0);
+    const view = createTrain(train.looks, train.side, train.side.depthM < 0);
     items.push({
-      // Knapp vor dem eigenen Gleis, damit der Zug nach den Schienen gezeichnet wird.
-      depthM: train.depthM - 0.01,
+      depthM: train.side.depthM,
       view: view.view,
       draw: (project, visible, boost) => view.update(train.frontM, project, visible, boost),
     });
@@ -160,7 +196,15 @@ export async function createDepthScene(
     const nearStation = track.stations.some((s) => Math.abs(s.positionM - x) < 400);
     const name: SceneryName =
       nearStation && noise(i + 1) < 0.5 ? "house" : noise(i + 2) < 0.5 ? "tree" : "fir";
-    if (noise(i + 3) < 0.7) standing(name, x + noise(i) * 14, 8 + noise(i + 4) * 7);
+    const positionM = x + noise(i) * 14;
+    const depthM = 8 + noise(i + 4) * 7;
+    const onTrack = track.sideTracks.some(
+      (side) =>
+        positionM > side.startM - 5 &&
+        positionM < side.endM + 5 &&
+        Math.abs(sideDepthM(side, positionM) + GAUGE_M / 2 - depthM) < CLEARANCE_M,
+    );
+    if (noise(i + 3) < 0.7 && !onTrack) standing(name, positionM, depthM);
   }
 
   for (const station of track.stations) {
@@ -183,9 +227,10 @@ export async function createDepthScene(
   const view = new Container();
   const background = createBackground();
   const ground = new Graphics();
+  const rails = new Graphics();
   const backLayer = new Container();
-  const ownRails = new Graphics();
-  const ownTrain = createTrain(looks, 0, false);
+  const platforms = new Graphics();
+  const ownTrain = createTrain(looks, null, false);
   const frontLayer = new Container();
   const signalLayer = new Container();
   const signs = createStationSigns(track);
@@ -193,8 +238,9 @@ export async function createDepthScene(
   view.addChild(
     background.view,
     ground,
+    rails,
     backLayer,
-    ownRails,
+    platforms,
     ownTrain.view,
     frontLayer,
     signalLayer,
@@ -231,9 +277,9 @@ export async function createDepthScene(
     ground.clear().poly(points).fill(0x4f8a3c);
   }
 
-  /** Eigenes Gleis mit Bahnsteigen dahinter, Masten und Fahrdraht. */
-  function drawOwnTrack(project: Project, span: Span) {
-    const g = ownRails.clear();
+  /** Bahnsteige hinter dem eigenen Gleis, Masten und Fahrdraht. */
+  function drawPlatforms(project: Project, span: Span) {
+    const g = platforms.clear();
     for (const station of track.stations) {
       const fromM = Math.max(span.fromM, station.positionM - station.platformLengthM);
       const toM = Math.min(span.toM, station.positionM + 10);
@@ -256,11 +302,10 @@ export async function createDepthScene(
     }
     // Masten hinter dem Gleis
     for (let x = Math.ceil(span.fromM / 50) * 50; x < span.toM; x += 50) {
-      const p = project(x, 2, 0);
+      const p = project(x, 2.6, 0);
       g.rect(p.x, p.y - 6.6 * p.size, Math.max(0.25 * p.size, 1), 6.6 * p.size);
     }
     g.fill(0x6a6f75);
-    drawRails(g, project, 0, span, 1);
     const start = project(span.fromM, 0, WIRE_M);
     g.moveTo(start.x, start.y);
     for (let x = span.fromM + STEP_M; x < span.toM + STEP_M; x += STEP_M) {
@@ -287,8 +332,9 @@ export async function createDepthScene(
     ) {
       const centreM = cameraCentreM(frontM, trainLengthM, viewWidthM, heading);
       // Unter dem Gleis bleibt etwas Platz für das, was davor steht.
-      const railY = screenH - Math.max(36, screenH * 0.16);
-      const dropPx = railY * 0.42;
+      const railY = screenH - Math.max(44, screenH * 0.2);
+      // Hohe Kamera, damit Nebengleise und Weichen gut zu unterscheiden sind.
+      const dropPx = railY * 0.8;
       const { project, visibleSpan } = createProjection({
         screenW,
         railY,
@@ -314,7 +360,22 @@ export async function createDepthScene(
       };
 
       drawGround(project, visibleAt(GROUND_FAR_M, 1), screenH + 600);
-      drawOwnTrack(project, visibleAt(0, 1));
+      const sides = track.sideTracks.flatMap((side): Rails[] => {
+        // In Weichen gilt der weiter entfernte Gleisabschnitt, dort sieht man am weitesten.
+        const farthestM = Math.max(
+          side.depthM,
+          side.startSwitch?.depthM ?? side.depthM,
+          side.endSwitch?.depthM ?? side.depthM,
+        );
+        const visible = visibleAt(farthestM, 1);
+        const span = {
+          fromM: Math.max(side.startM, visible.fromM),
+          toM: Math.min(side.endM, visible.toM),
+        };
+        return span.toM > span.fromM ? [{ span, depthAt: (x) => sideDepthM(side, x) }] : [];
+      });
+      drawTracks(rails.clear(), project, [...sides, { span: visibleAt(0, 1), depthAt: () => 0 }]);
+      drawPlatforms(project, visibleAt(0, 1));
       ownTrain.update(frontM, project, visibleAt(0, 1), 1);
 
       items.forEach((item, i) => {

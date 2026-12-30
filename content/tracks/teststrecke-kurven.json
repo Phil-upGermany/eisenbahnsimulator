@@ -39,21 +39,48 @@
   "sideTracks": [
     {
       "startM": -600,
-      "endM": 500,
+      "endM": 150,
+      "depthM": 7,
+      "endSwitch": { "lengthM": 60 },
+      "parked": [{ "trainId": "vectron-193", "frontM": 84, "wagons": 3, "loaded": true }]
+    },
+    {
+      "startM": -600,
+      "endM": 210,
       "depthM": -8,
+      "endSwitch": { "lengthM": 60 },
       "parked": [{ "trainId": "talent2-442-2", "frontM": 58 }]
     },
     {
       "startM": 900,
       "endM": 1270,
       "depthM": -8,
+      "startSwitch": { "lengthM": 60 },
+      "endSwitch": { "lengthM": 60 },
       "parked": [{ "trainId": "vectron-193", "frontM": 1150, "wagons": 5 }]
     },
     {
-      "startM": 1650,
+      "startM": 1560,
+      "endM": 2360,
+      "depthM": -7,
+      "startSwitch": { "lengthM": 60 },
+      "endSwitch": { "lengthM": 60 }
+    },
+    {
+      "startM": 1640,
       "endM": 2300,
-      "depthM": 6,
+      "depthM": 7,
+      "startSwitch": { "lengthM": 60 },
+      "endSwitch": { "lengthM": 60 },
       "parked": [{ "trainId": "vectron-193", "frontM": 2040, "wagons": 10, "loaded": true }]
+    },
+    {
+      "startM": 1700,
+      "endM": 2280,
+      "depthM": -13,
+      "startSwitch": { "lengthM": 50, "depthM": -7 },
+      "endSwitch": { "lengthM": 50, "depthM": -7 },
+      "parked": [{ "trainId": "talent2-442-2", "frontM": 1850 }]
     }
   ],
   "scenery": [
@@ -68,6 +95,6 @@
     { "kind": "tree", "positionM": 1190, "depthM": -13 },
     { "kind": "fir", "positionM": 1420, "depthM": -12 },
     { "kind": "fir", "positionM": 1500, "depthM": -15 },
-    { "kind": "tree", "positionM": 1760, "depthM": -13 }
+    { "kind": "tree", "positionM": 1610, "depthM": -13 }
   ]
 }
