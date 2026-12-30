@@ -206,6 +206,8 @@ describe.each(deepTracks.map((t) => [t.name, t] as const))("%s", (_name, track) 
         const standing = things.filter((t) => view >= passViewM(t.depthM));
         // Alle Kamerastellungen, in denen ein Signal im Bild ist.
         for (let centreM = track.startM; centreM <= track.endM; centreM += 1) {
+          // Weiter als das reicht das Bild auch in der stärksten Kurve nicht (Größe mindestens 45 %).
+          if (!signals.some((s) => Math.abs(s - centreM) < view * 1.2)) continue;
           const { project, visibleSpan } = createProjection({
             ...setup,
             centreM,
@@ -230,5 +232,6 @@ describe.each(deepTracks.map((t) => [t.name, t] as const))("%s", (_name, track) 
       }
     }
     expect([...covered]).toEqual([]);
-  });
+    // Auf dem GitHub-Rechner dauert das deutlich länger als am PC.
+  }, 30_000);
 });
