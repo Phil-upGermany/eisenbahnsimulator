@@ -1,7 +1,8 @@
 # Eisenbahnsimulator
 
 Ein 2D-Eisenbahnsimulator in Seitenansicht für den Browser. Das Projekt ist am
-Anfang: Züge und eine erste Strecke sind sichtbar, Führerstand und Signale folgen.
+Anfang: Züge und eine erste Strecke sind befahrbar, mit Führerstand und
+Streckenleiste; Signale folgen. Die Tastenbelegung steht im Menü (Esc).
 
 - Spiel: https://phil-upgermany.github.io/eisenbahnsimulator/
 - Geräte-Testseite: https://phil-upgermany.github.io/eisenbahnsimulator/test.html

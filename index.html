@@ -21,6 +21,10 @@
   <div id="pult"></div>
   <dialog id="menue">
     <h2>Menü</h2>
+    <div class="unten">
+      <button id="renderer" type="button">Renderer</button>
+      <button id="menue-zu" type="button">Weiterfahren</button>
+    </div>
     <div class="auswahl">
       <select id="zug" aria-label="Zug"></select>
       <select id="wagen" aria-label="Anzahl Wagen"></select>
@@ -41,10 +45,6 @@
       <tr><th>Zoom</th><td>+ / − / 0, Mausrad</td><td>RT/LT, rechter Stick drücken</td></tr>
       <tr><th>Menü</th><td>Esc</td><td>Start</td></tr>
     </table>
-    <div class="unten">
-      <button id="renderer" type="button">Renderer</button>
-      <button id="menue-zu" type="button">Weiterfahren</button>
-    </div>
   </dialog>
   <div id="querformat">Bitte dreh dein Gerät ins Querformat.</div>
   <script type="module" src="/src/app/main.ts"></script>

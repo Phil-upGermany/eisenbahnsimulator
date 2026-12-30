@@ -65,7 +65,7 @@ async function start() {
     panel,
     cabFile,
     {
-      maxSpeedKmh: traction.maxSpeedMps * 3.6,
+      maxSpeedKmh: choice.unit.maxSpeedKmh.value,
       maxForceN: Math.max(traction.startingForceN, traction.electricBrakeForceN),
       maxPowerW: traction.maxPowerW / supply.efficiency + supply.auxiliaryPowerW,
       maxCurrentA:

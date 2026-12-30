@@ -50,10 +50,10 @@ button[aria-pressed="true"] { background: #1c6dd0; }
 /* ---------- Streckenleiste: ohne Hintergrund ---------- */
 #leiste {
   position: fixed;
-  top: 60px;
+  top: 58px;
   left: max(12px, env(safe-area-inset-left));
   right: max(12px, env(safe-area-inset-right));
-  height: 46px;
+  height: 56px;
   display: flex;
   align-items: center;
   gap: 14px;
@@ -91,7 +91,7 @@ button[aria-pressed="true"] { background: #1c6dd0; }
 }
 .marke.station span { bottom: 9px; color: #9fdcff; }
 .marke.grade b { width: 2px; height: 8px; background: #fff; }
-.marke.grade span { top: 6px; transform: none; }
+.marke.grade span { top: 26px; }
 .fern { min-width: 0; color: #9fdcff; white-space: nowrap; }
 
 /* ---------- Führerpult ---------- */
@@ -236,7 +236,7 @@ button[aria-pressed="true"] { background: #1c6dd0; }
 #menue table { border-collapse: collapse; font-size: 12px; margin: 10px 0; }
 #menue th, #menue td { text-align: left; padding: 2px 10px 2px 0; }
 .auswahl, .unten { display: flex; flex-wrap: wrap; gap: 8px; }
-.unten { justify-content: space-between; }
+.unten { justify-content: space-between; margin-bottom: 10px; }
 .auswahl select, .unten button { background: #39404c; }
 
 /* Niedrige Bildschirme (Handy quer): alles etwas enger. */

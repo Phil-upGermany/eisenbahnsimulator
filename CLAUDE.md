@@ -29,8 +29,8 @@ interpoliert. Karte und Strecke nutzen dieselben Daten. Welt in Chunks.
 
 ## Ordner
 `src/sim` Physik, `src/data` Schemas und Laden, `src/render` PixiJS (Platzhaltergrafik in
-`pixelArt/`), `src/ui` HTML-Bedienoberfläche, `src/app` Verbindung, `content/` Datendateien;
-später `src/input`, `src/storage`, `assets/`.
+`pixelArt/`), `src/ui` HTML-Bedienoberfläche, `src/input` Eingabegeräte, `src/app` Verbindung,
+`content/` Datendateien; später `src/storage`, `assets/`.
 `public/test.html` ist die Geräte-Testseite.
 
 ## Erste Version
@@ -59,14 +59,18 @@ Danach: zehn Speicherplätze mit Export/Import, einfachere Entspannt-Modi.
       (gemeldet 2026-12-29): PC 165 FPS (langsamstes Bild 6–12 ms), Handy stabil 60 FPS
       (17 ms), obwohl das Display 120 Hz kann. Ursache ungeklärt, Ziel 60 FPS ist erfüllt.
       Welcher Renderer am Handy lief und ob WebGL dort gleich läuft, wurde nicht gemeldet.
-- [ ] **4 Führerstand und Eingabe (als Nächstes)**
-  - Gemeinsame Eingabeschicht `src/input` für Tastatur (WASD/Pfeile, Escape), Maus,
-    Touch und Gamepad
-  - Führerstände als Datendateien (`content/cabs/`), je Fahrzeug eigene Bedienlogik,
-    am Original orientiert
-  - Tacho, Zugkraft-, Leistungs- und Stromanzeige (Werte liefert `StepResult`)
-  - Ersetzt die vorläufigen Knöpfe in `src/ui/drivePanel.ts`
-- [ ] 5 Bahnhöfe und Signale (Vor- und Hauptsignal, Zwangsbremsung, Steigungswarnung)
+- [x] 4 Führerstand und Eingabe (am Gerät noch nicht vom Nutzer bestätigt)
+  - `src/input` übersetzt Tastatur, Maus/Touch und Gamepad in gemeinsame Befehle
+    (Gamepad nie mit echtem Gerät geprüft)
+  - Führerstände in `content/cabs/`, Logik in `src/sim/cab.ts`, AFB in `src/sim/afb.ts`.
+    Grundlage sind nur Simulator-Anleitungen; Stufen, Hebelrichtung und das Mitbremsen mit
+    Druckluft beim Talent 2 sind Annahmen
+  - Zusätzlich gewünscht: Streckenleiste (Haltepunkte, Tempolimits, Neigung, abschaltbar).
+    70 km/h in der Steige laut Wikipedia (en), 100 km/h davor und danach angenommen.
+    Tempolimits werden nur angezeigt, nicht erzwungen
+  - Die Schalter im Menü stehen nur in der Adresse (dauerhaft speichern: Meilenstein 6)
+- [ ] **5 Bahnhöfe und Signale (als Nächstes)**: Vor- und Hauptsignal, Zwangsbremsung,
+  Steigungswarnung; Signale auch in der Streckenleiste (`src/sim/ahead.ts`)
 - [ ] 6 Einstellungen in IndexedDB mit Version, Renderer-Umschalter, 60-FPS-Messung
 
 ## Arbeitsweise mit diesem Nutzer
