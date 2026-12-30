@@ -2,6 +2,7 @@
   "id": "vectron-193",
   "name": "Vectron (BR 193)",
   "kind": "locomotive",
+  "cab": "vectron-193",
   "sources": {
     "akiem": {
       "title": "Akiem: Fact sheet Vectron BR 193",

@@ -1,8 +1,10 @@
 import { z } from "zod";
 import {
+  cabSchema,
   trackSchema,
   tractionSchema,
   wagonSchema,
+  type CabFile,
   type TrackFile,
   type TractionFile,
   type WagonFile,
@@ -33,6 +35,8 @@ function checkSources(file: string, data: Record<string, unknown>) {
 
 export const parseTraction = (file: string, data: unknown): TractionFile =>
   parse(tractionSchema, file, data);
+
+export const parseCab = (file: string, data: unknown): CabFile => parse(cabSchema, file, data);
 
 export const parseTrack = (file: string, data: unknown): TrackFile =>
   parse(trackSchema, file, data);

@@ -45,6 +45,8 @@ export const tractionSchema = z.strictObject({
   ...common,
   ...running,
   kind: z.enum(["multipleUnit", "locomotive"]),
+  /** Kennung des Führerstands aus `content/cabs/`. */
+  cab: z.string().min(1),
   /** Länge jedes Wagenteils von vorn nach hinten; eine Lok hat genau einen. */
   carLengthsM: z.array(value).min(1),
   /** Bild je Wagenteil, in derselben Reihenfolge wie `carLengthsM`. */
@@ -76,6 +78,52 @@ export const wagonSchema = z.strictObject({
   loadedSprite: z.enum(SPRITE_NAMES),
 });
 
+/** Herkunft einer Angabe: `source` oder `estimate`. */
+const origin = {
+  source: z.string().optional(),
+  estimate: z.string().min(1).optional(),
+};
+const hasOrigin = (v: { source?: string | undefined; estimate?: string | undefined }) =>
+  (v.source === undefined) !== (v.estimate === undefined);
+const originMessage = { message: "Genau eines angeben: 'source' oder 'estimate'" };
+
+const step = z.number().positive().max(1);
+const control = <T extends z.ZodRawShape>(shape: T) =>
+  z.strictObject({ ...shape, ...origin }).refine((v) => hasOrigin(v as { source?: string; estimate?: string }), originMessage);
+
+/** Führerstand, zusammengesetzt aus Bausteinen. */
+export const cabSchema = z
+  .strictObject({
+    ...common,
+    controls: z.array(
+      z.discriminatedUnion("type", [
+        control({
+          type: z.literal("driveLever"),
+          step,
+          pneumaticShare: z.number().min(0).max(1),
+        }),
+        control({ type: z.literal("trainBrake"), step }),
+        control({ type: z.literal("directBrake"), step }),
+        control({ type: z.literal("reverser"), style: z.enum(["buttons", "lever"]) }),
+        control({
+          type: z.literal("afb"),
+          stepKmh: z.number().positive(),
+          maxKmh: z.number().positive(),
+        }),
+      ]),
+    ),
+    displays: z.array(z.enum(["speed", "tractiveForce", "power", "current"])).min(1),
+  })
+  .refine(
+    (cab) =>
+      ["driveLever", "trainBrake", "reverser"].every((type) =>
+        cab.controls.some((c) => c.type === type),
+      ) && new Set(cab.controls.map((c) => c.type)).size === cab.controls.length,
+    { message: "driveLever, trainBrake und reverser sind Pflicht, jedes höchstens einmal" },
+  );
+
+export type CabFile = z.infer<typeof cabSchema>;
+
 /** Strecke. Dieselben Daten soll später auch die Karte verwenden. */
 export const trackSchema = z
   .strictObject({
@@ -85,6 +133,14 @@ export const trackSchema = z
     note: z.string().min(1),
     startM: z.number(),
     endM: z.number(),
+    sources: common.sources,
+    speedLimits: z
+      .array(
+        z
+          .strictObject({ startM: z.number(), speedKmh: z.number().positive(), ...origin })
+          .refine(hasOrigin, originMessage),
+      )
+      .min(1),
     grades: z.array(z.strictObject({ startM: z.number(), gradePermille: z.number() })).min(1),
     stations: z
       .array(
@@ -98,6 +154,9 @@ export const trackSchema = z
   })
   .refine((t) => t.grades.every((g, i) => i === 0 || g.startM > t.grades[i - 1]!.startM), {
     message: "'grades' muss nach startM aufsteigend sortiert sein",
+  })
+  .refine((t) => t.speedLimits.every((l, i) => i === 0 || l.startM > t.speedLimits[i - 1]!.startM), {
+    message: "'speedLimits' muss nach startM aufsteigend sortiert sein",
   });
 
 export type TrackFile = z.infer<typeof trackSchema>;

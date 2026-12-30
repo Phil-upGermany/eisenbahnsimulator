@@ -31,11 +31,15 @@ export function stepTrain(
 ): StepResult {
   const electric = clamp01(controls.electricBrake);
   const pneumatic = clamp01(controls.pneumaticBrake);
-  const braking = electric > 0 || pneumatic > 0;
+  const direct = clamp01(controls.directBrake ?? 0);
+  const forward = controls.direction ?? 1;
+  const braking = electric > 0 || pneumatic > 0 || direct > 0;
 
-  const tractiveForceN = braking
-    ? 0
-    : clamp01(controls.throttle) * availableTractionN(train.traction, state.speedMps);
+  const tractiveForceN =
+    braking || forward === 0
+      ? 0
+      : clamp01(controls.throttle) *
+        availableTractionN(train.traction, state.speedMps * forward);
 
   const { brakeDemands, brakeLevels } = stepPneumaticBrake(
     train,
@@ -45,12 +49,14 @@ export function stepTrain(
     dtS,
   );
   const electricForceN = electric * electricBrakeForceN(train.traction, state.speedMps);
+  // Vereinfachung: Die direkte Bremse wirkt sofort.
+  const directForceN = direct * train.vehicles[0]!.pneumaticBrakeForceN;
   const brakeForceN = Math.min(
-    electricForceN + pneumaticBrakeForceN(train, brakeLevels),
+    electricForceN + directForceN + pneumaticBrakeForceN(train, brakeLevels),
     maxBrakeForceN(train),
   );
 
-  const driveN = tractiveForceN - gradeForceN(train, profile, state.positionM);
+  const driveN = forward * tractiveForceN - gradeForceN(train, profile, state.positionM);
   // Widerstand und Bremsen wirken immer gegen die Bewegung.
   const opposingN = runningResistanceN(train, state.speedMps) + brakeForceN;
   // Im Stand wirken sie gegen die Richtung, in die der Zug losfahren will.

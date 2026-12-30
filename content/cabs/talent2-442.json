@@ -1,0 +1,23 @@
+{
+  "id": "talent2-442",
+  "name": "Führerstand Talent 2 (BR 442)",
+  "sources": {
+    "tsManual": {
+      "title": "Dovetail Games: Train Simulator, DB BR 442 Talent 2 (Handbuch eines Simulators)",
+      "url": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/258656/manuals/DB_BR_442_Talent_2_Manual.pdf",
+      "accessed": "2026-12-30"
+    }
+  },
+  "controls": [
+    {
+      "type": "driveLever",
+      "step": 0.1,
+      "pneumaticShare": 0.5,
+      "estimate": "Kombinierter Fahr-/Bremshebel laut tsManual; Stufen und das Mitnehmen der Druckluftbremse sind angenommen"
+    },
+    { "type": "trainBrake", "step": 0.2, "source": "tsManual" },
+    { "type": "reverser", "style": "lever", "source": "tsManual" },
+    { "type": "afb", "stepKmh": 5, "maxKmh": 160, "source": "tsManual" }
+  ],
+  "displays": ["speed", "tractiveForce", "power", "current"]
+}

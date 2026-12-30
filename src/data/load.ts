@@ -1,4 +1,4 @@
-import { parseTrack, parseTraction, parseWagon } from "./parse";
+import { parseCab, parseTrack, parseTraction, parseWagon } from "./parse";
 
 const trackFiles = import.meta.glob("../../content/tracks/*.json", {
   eager: true,
@@ -24,3 +24,11 @@ export const loadTrains = () =>
 
 export const loadWagons = () =>
   Object.entries(wagonFiles).map(([file, data]) => parseWagon(file, data));
+
+const cabFiles = import.meta.glob("../../content/cabs/*.json", {
+  eager: true,
+  import: "default",
+});
+
+export const loadCabs = () =>
+  Object.entries(cabFiles).map(([file, data]) => parseCab(file, data));

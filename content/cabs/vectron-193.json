@@ -1,0 +1,29 @@
+{
+  "id": "vectron-193",
+  "name": "Führerstand Vectron (BR 193)",
+  "sources": {
+    "tswGuide": {
+      "title": "gameplay.tips: Train Sim World 4, Railpool BR 193 Vectron (Spiele-Guide)",
+      "url": "https://gameplay.tips/guides/train-sim-world-4-ultimate-railpool-br-193-vectron-guide-procedures-unique-features-cab-controls.html",
+      "accessed": "2026-12-30"
+    },
+    "dtgForum": {
+      "title": "Dovetail-Forum: Guide Vectron - Advanced Features",
+      "url": "https://forums.dovetailgames.com/goto/post?id=735415",
+      "accessed": "2026-12-30"
+    }
+  },
+  "controls": [
+    {
+      "type": "driveLever",
+      "step": 0.1,
+      "pneumaticShare": 0,
+      "estimate": "Bremsbereich wirkt nur elektrisch (dtgForum); Stufen sind angenommen"
+    },
+    { "type": "trainBrake", "step": 0.2, "estimate": "Eigener Hebel laut tswGuide; Stufen angenommen" },
+    { "type": "directBrake", "step": 0.25, "estimate": "Vorhanden laut tswGuide; Stufen angenommen" },
+    { "type": "reverser", "style": "buttons", "source": "tswGuide" },
+    { "type": "afb", "stepKmh": 10, "maxKmh": 160, "estimate": "AFB laut tswGuide; Schrittweite angenommen" }
+  ],
+  "displays": ["speed", "tractiveForce", "power", "current"]
+}

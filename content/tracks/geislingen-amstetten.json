@@ -4,6 +4,18 @@
   "note": "Bahnhofsnamen und Größenordnung (rund 6 km, bis 22,5 ‰) nach Wikipedia 'Geislinger Steige'. Gleisverlauf, Kilometerlagen und Bahnsteiglängen sind vereinfacht angenommen.",
   "startM": -900,
   "endM": 7200,
+  "sources": {
+    "wikiEn": {
+      "title": "Wikipedia (en): Geislinger Steige",
+      "url": "https://en.wikipedia.org/wiki/Geislinger_Steige",
+      "accessed": "2026-12-30"
+    }
+  },
+  "speedLimits": [
+    { "startM": -900, "speedKmh": 100, "estimate": "Bahnhofsbereich Geislingen angenommen" },
+    { "startM": 400, "speedKmh": 70, "source": "wikiEn" },
+    { "startM": 5400, "speedKmh": 100, "estimate": "Nach der Steige angenommen" }
+  ],
   "grades": [
     { "startM": -900, "gradePermille": 0 },
     { "startM": 400, "gradePermille": 22.5 },

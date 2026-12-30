@@ -2,6 +2,7 @@
   "id": "talent2-442-2",
   "name": "Talent 2 (442.2, vierteilig)",
   "kind": "multipleUnit",
+  "cab": "talent2-442",
   "sources": {
     "wikiDe": {
       "title": "Wikipedia: Bombardier Talent 2",

@@ -1,5 +1,6 @@
+import type { CabSpec } from "../sim/cab";
 import type { Train, Vehicle } from "../sim/types";
-import type { TractionFile, WagonFile } from "./schema";
+import type { CabFile, TractionFile, WagonFile } from "./schema";
 import type { SpriteName } from "./spriteNames";
 
 const KG_PER_T = 1000;
@@ -88,5 +89,21 @@ export function buildTrain(unit: TractionFile, order?: WagonOrder): Train {
       auxiliaryPowerW: unit.auxiliaryPowerKw.value * 1000,
     },
     brakeSignalSpeedMps: unit.brakeSignalSpeedMps.value,
+  };
+}
+
+/** Übersetzt die Führerstanddatei in das, was die Führerstandlogik braucht. */
+export function buildCab(file: CabFile): CabSpec {
+  const find = <T extends CabFile["controls"][number]["type"]>(type: T) =>
+    file.controls.find(
+      (c): c is Extract<CabFile["controls"][number], { type: T }> => c.type === type,
+    );
+  const drive = find("driveLever")!;
+  const afb = find("afb");
+  return {
+    driveLever: { step: drive.step, pneumaticShare: drive.pneumaticShare },
+    trainBrakeStep: find("trainBrake")!.step,
+    directBrakeStep: find("directBrake")?.step ?? null,
+    afb: afb ? { stepKmh: afb.stepKmh, maxKmh: afb.maxKmh } : null,
   };
 }

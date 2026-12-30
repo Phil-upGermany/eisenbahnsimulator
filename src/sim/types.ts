@@ -51,11 +51,18 @@ export interface GradeSection {
   gradePermille: number;
 }
 
+/** 1 = vorwärts, -1 = rückwärts, 0 = keine Fahrtrichtung gewählt. */
+export type Direction = -1 | 0 | 1;
+
 /** Hebelstellungen, jeweils von 0 bis 1. */
 export interface Controls {
   throttle: number;
   electricBrake: number;
   pneumaticBrake: number;
+  /** Direkte Bremse: wirkt nur auf das Triebfahrzeug an der Spitze. */
+  directBrake?: number;
+  /** Ohne Angabe vorwärts. */
+  direction?: Direction;
 }
 
 export interface TrainState {
