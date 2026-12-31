@@ -1,6 +1,7 @@
 /** Zeichnet alle Gleise mit Schotter, Schwellen, Schienen und Brücken. */
 import { Container, Graphics } from "pixi.js";
-import type { DepthAt, Project, Span } from "./projection";
+import type { DepthAt, Span } from "../../data/sideTracks";
+import type { Project } from "./projection";
 import { createQuadMesh } from "./quadMesh";
 
 const SLEEPER_M = 1.2;

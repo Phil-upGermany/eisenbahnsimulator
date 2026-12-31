@@ -1,6 +1,6 @@
 import { Container, Text } from "pixi.js";
 import type { TrackFile } from "../data/schema";
-import { elevationAtM } from "../sim/track";
+import type { Span } from "../data/sideTracks";
 
 /** Bahnhofsnamen in Bildschirmgröße, damit sie bei jedem Zoom lesbar bleiben. */
 export function createStationSigns(track: TrackFile) {
@@ -22,10 +22,12 @@ export function createStationSigns(track: TrackFile) {
 
   return {
     view,
-    update(toScreen: (xM: number, yM: number) => { x: number; y: number }) {
+    update(toScreen: (xM: number, heightM: number) => { x: number; y: number }, visible: Span) {
       for (const { station, text } of signs) {
         const xM = station.positionM - station.platformLengthM / 2;
-        const point = toScreen(xM, -elevationAtM(track.grades, xM) - 8);
+        text.visible = xM > visible.fromM && xM < visible.toM;
+        if (!text.visible) continue;
+        const point = toScreen(xM, 8);
         text.position.set(Math.round(point.x), Math.round(point.y));
       }
     },

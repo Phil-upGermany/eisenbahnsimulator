@@ -1,4 +1,4 @@
-import { parseCab, parseConsist, parseTrack, parseTraction, parseWagon } from "./parse";
+import { parseCab, parseConsist, parseNetwork, parseTrack, parseTraction, parseWagon } from "./parse";
 
 const trackFiles = import.meta.glob("../../content/tracks/*.json", {
   eager: true,
@@ -13,6 +13,14 @@ export const loadTracks = () =>
   Object.entries(trackFiles)
     .map(([file, data]) => parseTrack(file, data))
     .sort((a, b) => Number(b.id === DEFAULT_TRACK) - Number(a.id === DEFAULT_TRACK));
+
+const networkFiles = import.meta.glob("../../content/networks/*.json", {
+  eager: true,
+  import: "default",
+});
+
+export const loadNetworks = () =>
+  Object.entries(networkFiles).map(([file, data]) => parseNetwork(file, data));
 
 // Alle Dateien in den Ordnern werden automatisch geladen:
 // Ein neues Fahrzeug ist nur eine neue JSON-Datei.

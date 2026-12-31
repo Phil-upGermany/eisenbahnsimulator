@@ -59,6 +59,8 @@ export function stepNpcs(
   states: NpcState[],
   playerFrontM: number,
   dtS: number,
+  /** Ist der Weg frei? Sonst wartet der Zug vor der Abfahrt weiter. */
+  mayStart: (spec: NpcSpec) => boolean = () => true,
 ): NpcState[] {
   return states.map((state, i) => {
     if (state.phase === "gone") return state;
@@ -67,7 +69,8 @@ export function stepNpcs(
       const triggered = state.triggered || playerFrontM >= spec.triggerM;
       if (!triggered) return state;
       const delayS = state.delayS - dtS;
-      return { ...state, triggered, delayS, phase: delayS <= 0 ? "running" : "waiting" };
+      const starts = delayS <= 0 && mayStart(spec);
+      return { ...state, triggered, delayS, phase: starts ? "running" : "waiting" };
     }
     const direction = npcDirection(spec);
     const speedMps = Math.min(state.speedMps + ACCELERATION_MPS2 * dtS, spec.speedMps);

@@ -1,19 +1,26 @@
-import { loadCabs, loadConsists, loadGraphics, loadTracks, loadTrains, loadWagons } from "../data/load";
-import { buildCab, buildNpcs, buildTrain, looksOfConsist, vehicleLooks } from "../data/toTrain";
+import {
+  loadCabs,
+  loadConsists,
+  loadGraphics,
+  loadNetworks,
+  loadTracks,
+  loadTrains,
+  loadWagons,
+} from "../data/load";
+import { buildNetwork, gradesBetween, networkStations } from "../data/route";
+import { buildCab, buildTrain, looksOfConsist, vehicleLooks } from "../data/toTrain";
 import type { Command } from "../input/commands";
 import { setupGamepad } from "../input/gamepad";
 import { setupKeyboard } from "../input/keyboard";
 import { createCamera } from "../render/camera";
 import { activeRenderer, createRenderer } from "../render/createRenderer";
-import { createDepthScene, type MovingTrain, type ParkedTrain } from "../render/depth/depthScene";
-import { routeDepth } from "../render/depth/projection";
-import { createScene, type Scene } from "../render/scene";
+import { createDepthScene, createSceneKit } from "../render/depth/depthScene";
 import { itemsAhead, signalsAhead, speedLimitAt } from "../sim/ahead";
 import { canClimb, maxWagons, steepestPermille } from "../sim/climb";
 import { describeHalt, haltAt } from "../sim/stations";
 import { maxBrakeForceN } from "../sim/brakes";
 import { STANDSTILL_MPS } from "../sim/cab";
-import { npcDirection } from "../sim/npc";
+import type { GradeSection } from "../sim/types";
 import { createCabView } from "../ui/cabView";
 import { createDebugOverlay } from "../ui/debugOverlay";
 import { setupMenu, type Field } from "../ui/menu";
@@ -23,6 +30,7 @@ import { fillSelect } from "../ui/trainSelect";
 import { setupZoom } from "../ui/zoomButtons";
 import { readChoice, WAGON_COUNTS } from "./choice";
 import { createFpsTest, describeResult } from "./fpsTest";
+import { createNetworkJourney, lengthOf, trackLeg } from "./journey";
 import { createSimulation } from "./simulation";
 import { loadSettings, saveSettings } from "../storage/db";
 import { effectiveParams } from "../storage/settings";
@@ -31,6 +39,8 @@ import "./style.css";
 const ZOOM_STEP = 1.2;
 /** So viel zeigt die Kamera, während man auf einen kreuzenden Zug wartet. */
 const WATCH_VIEW_M = 170;
+/** Führt über die Talbahn und zeigt gleich, wie die Weiche abzweigt. */
+const DEFAULT_TARGET = "Teststadt Nord";
 
 function element<T extends HTMLElement>(id: string): T {
   const found = document.getElementById(id);
@@ -43,11 +53,15 @@ async function start() {
   const units = loadTrains();
   const wagonFiles = loadWagons();
   const choice = readChoice(params, units, wagonFiles);
-  const tracks = loadTracks();
-  const track = tracks.find((t) => t.id === params.get("strecke")) ?? tracks[0]!;
-  /** Kurven, Nebengleise oder Dinge vor dem Gleis brauchen die Darstellung mit Tiefe. */
-  const hasDepth = (t: typeof track) =>
-    t.curves.length > 0 || t.sideTracks.length > 0 || t.scenery.length > 0;
+  const allTracks = loadTracks();
+  const networks = loadNetworks().map((file) => buildNetwork(file, allTracks));
+  // Einzeln wählbar ist, was mindestens zwei Bahnhöfe hat; der Rest sind Verbindungen im Netz.
+  const tracks = allTracks.filter((t) => t.stations.length > 1);
+  const wantedTrack = params.get("strecke");
+  const singleTrack = tracks.find((t) => t.id === wantedTrack);
+  const network = singleTrack
+    ? undefined
+    : (networks.find((n) => n.file.id === wantedTrack) ?? networks[0]!);
   const order = { wagon: choice.wagon, count: choice.count, loaded: choice.loaded };
   const train = buildTrain(choice.unit, order);
   const massT = train.vehicles.reduce((sum, v) => sum + v.massKg, 0) / 1000;
@@ -60,27 +74,37 @@ async function start() {
   const looks = vehicleLooks(choice.unit, order);
   const consists = loadConsists();
   const looksOf = (id: string) => looksOfConsist(id, consists, units, wagonFiles);
-  const npcs = buildNpcs(track, looksOf);
-  let scene: Scene;
-  if (hasDepth(track)) {
-    const parked: ParkedTrain[] = track.sideTracks.flatMap((side) =>
-      side.parked.map((p) => ({ side, frontM: p.frontM, looks: looksOf(p.consist) })),
-    );
-    const moving = track.npcTrains.map((t, i): MovingTrain => {
-      const direction = npcDirection(npcs[i]!);
-      const depthAt = routeDepth(track.sideTracks, t.route, direction);
-      const comesInFront = track.sideTracks.some(
-        (s) => t.route.includes(s.id) && s.path.some((p) => p.depthM < 0),
-      );
-      return { looks: looksOf(t.consist), direction, depthAt, comesInFront };
-    });
-    scene = await createDepthScene(track, looks, parked, moving, loadGraphics());
-  } else {
-    scene = await createScene(track, looks, loadGraphics());
-  }
-  app.stage.addChild(scene.view);
+  const kit = await createSceneKit(looks, consists.flatMap((c) => looksOf(c.id)), loadGraphics());
+  const trainLengthM = lengthOf(looks);
 
-  const simulation = createSimulation(train, track, buildCab(cabFile), Math.random, npcs);
+  const journey = network
+    ? createNetworkJourney(
+        network,
+        looksOf,
+        trainLengthM,
+        params.get("start") ?? "",
+        params.get("ziel") ?? DEFAULT_TARGET,
+      )
+    : null;
+  let leg = journey ? journey.leg : trackLeg(singleTrack!, looksOf);
+  let scene = createDepthScene(kit, looks, leg);
+  app.stage.addChild(scene.view);
+  const simulation = createSimulation(
+    train,
+    leg.track,
+    buildCab(cabFile),
+    Math.random,
+    leg.npcs,
+    journey?.options,
+  );
+  /** Übernimmt den neuen Fahrweg aus der Reise. */
+  const useNewLeg = () => {
+    leg = journey!.leg;
+    simulation.changeRoute(leg);
+    scene.destroy();
+    scene = createDepthScene(kit, looks, leg);
+    app.stage.addChildAt(scene.view, 0);
+  };
   const camera = createCamera();
   const overlay = createDebugOverlay(element("debug"));
   const renderer = activeRenderer(app);
@@ -90,7 +114,15 @@ async function start() {
   const loadSelect = element<HTMLSelectElement>("ladung");
   const rendererSelect = element<HTMLSelectElement>("renderer");
   const trackSelect = element<HTMLSelectElement>("strecke");
-  fillSelect(trackSelect, tracks.map((t) => ({ value: t.id, label: t.name })));
+  const startSelect = element<HTMLSelectElement>("start");
+  const targetSelect = element<HTMLSelectElement>("ziel");
+  fillSelect(trackSelect, [
+    ...networks.map(({ file }) => ({ value: file.id, label: file.name })),
+    ...tracks.map((t) => ({ value: t.id, label: `Einzeln: ${t.name}` })),
+  ]);
+  const stationNames = networks.flatMap((n) => networkStations(n).map((s) => s.station.name));
+  fillSelect(startSelect, stationNames.map((name) => ({ value: name, label: `Start: ${name}` })));
+  fillSelect(targetSelect, stationNames.map((name) => ({ value: name, label: `Ziel: ${name}` })));
   fillSelect(trainSelect, units.map((u) => ({ value: u.id, label: u.name })));
   fillSelect(wagonSelect, WAGON_COUNTS.map((n) => ({ value: String(n), label: `${n} Wagen` })));
   fillSelect(loadSelect, [
@@ -104,18 +136,21 @@ async function start() {
   };
   const updateMenu = () => {
     lockWagons();
-    const selected = tracks.find((t) => t.id === trackSelect.value) ?? track;
+    const chosen = tracks.find((t) => t.id === trackSelect.value);
+    const chosenNetwork = networks.find((n) => n.file.id === trackSelect.value);
+    startSelect.disabled = targetSelect.disabled = !chosenNetwork;
     const text = climbWarning(
       trainSelect.value,
       Number(wagonSelect.value),
       loadSelect.value === "beladen",
-      selected,
+      chosen?.grades ??
+        (chosenNetwork ? gradesBetween(chosenNetwork, startSelect.value, targetSelect.value) : []),
     );
     const box = element("steigungswarnung");
     box.textContent = text;
     box.hidden = !text;
   };
-  for (const select of [trackSelect, trainSelect, wagonSelect, loadSelect]) {
+  for (const select of [trackSelect, startSelect, targetSelect, trainSelect, wagonSelect, loadSelect]) {
     select.addEventListener("change", updateMenu);
   }
 
@@ -140,7 +175,9 @@ async function start() {
       keep: element("weiter-bearbeiten"),
     },
     [
-      { param: "strecke", control: trackSelect, value: track.id },
+      { param: "strecke", control: trackSelect, value: network?.file.id ?? singleTrack!.id },
+      { param: "start", control: startSelect, value: journey?.startName ?? stationNames[0]! },
+      { param: "ziel", control: targetSelect, value: leg.target?.name ?? DEFAULT_TARGET },
       { param: "zug", control: trainSelect, value: choice.unit.id },
       { param: "wagen", control: wagonSelect, value: String(choice.count) },
       { param: "ladung", control: loadSelect, value: choice.loaded ? "beladen" : "leer" },
@@ -238,9 +275,9 @@ async function start() {
     unitId: string,
     count: number,
     loaded: boolean,
-    on: typeof track = track,
+    grades: GradeSection[],
   ): string => {
-    const steepest = steepestPermille(on.grades);
+    const steepest = steepestPermille(grades);
     const unit = units.find((u) => u.id === unitId)!;
     const build = (n: number) => buildTrain(unit, { wagon: choice.wagon, count: n, loaded });
     const wagons = unit.kind === "locomotive" ? count : 0;
@@ -278,11 +315,20 @@ async function start() {
   setupZoom(element("zoom"), element("spiel"), send);
   setupFullscreenButton(element<HTMLButtonElement>("vollbild"));
 
-  const warning = climbWarning(choice.unit.id, choice.count, choice.loaded);
-  if (warning) showMessage(warning, true, 10);
-  const trainLengthM = train.vehicles.reduce((sum, v) => sum + v.lengthM, 0);
+  const warnAboutClimb = () => {
+    const all = leg.track.grades;
+    // Nur, was bis zum Ziel noch vor dem Zug liegt.
+    const grades = all.filter(
+      (g, i) =>
+        (all[i + 1]?.startM ?? Infinity) > simulation.state.positionM &&
+        (!leg.target || g.startM < leg.target.positionM),
+    );
+    const warning = climbWarning(choice.unit.id, choice.count, choice.loaded, grades);
+    if (warning) showMessage(warning, true, 10);
+  };
+  warnAboutClimb();
   // Am Start steht der Zug schon am Bahnsteig; dort gibt es keine Meldung.
-  let reportedHalt: string | null = track.stations[0]!.name;
+  let reportedHalt: string | null = journey?.startName ?? leg.track.stations[0]!.name;
 
   let rangeM = stripRangeM(0);
   app.ticker.add((ticker) => {
@@ -292,6 +338,8 @@ async function start() {
     gamepad.update(frameS);
     // Im Menü steht die Fahrt still.
     const frontM = simulation.advance(menu.isOpen ? 0 : frameS);
+    if (journey?.extendIfNeeded(frontM)) useNewLeg();
+    const { track } = leg;
     const state = simulation.state;
     const cab = simulation.cab;
     // Wartet man auf einen kreuzenden Zug, zeigt die Kamera die Stelle voraus.
@@ -305,7 +353,9 @@ async function start() {
       simulation.signals,
       camera.lookTowards(cab.direction, frameS),
       frameS,
-      simulation.npcs,
+      journey
+        ? [...simulation.npcs, ...journey.ringViews(simulation.ring, frontM)]
+        : simulation.npcs,
       camera.watchAhead(watching, frameS),
     );
 

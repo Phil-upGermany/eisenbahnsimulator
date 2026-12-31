@@ -1,8 +1,5 @@
 /** Signale am Gleis. Einheiten im Bild: Meter. */
-import { Container, Graphics } from "pixi.js";
-import { elevationAtM } from "../sim/track";
-import type { Signal, SignalState } from "../sim/signals";
-import type { GradeSection } from "../sim/types";
+import type { Graphics } from "pixi.js";
 
 const DARK = 0x1d2025;
 const OFF = 0x3a3f47;
@@ -30,32 +27,4 @@ export function drawDistant(g: Graphics, stop: boolean) {
   g.rect(-0.5, -2.6, 1, 1.4).fill(0xffffff);
   g.moveTo(-0.5, -2.6).lineTo(0.5, -1.2).moveTo(0.5, -2.6).lineTo(-0.5, -1.2);
   g.stroke({ width: 0.18, color: DARK });
-}
-
-export function createSignalView(signals: Signal[], grades: GradeSection[]) {
-  const view = new Container();
-  const place = (positionM: number) => {
-    const g = new Graphics();
-    g.position.set(positionM, -elevationAtM(grades, positionM));
-    view.addChild(g);
-    return g;
-  };
-  const items = signals.map((signal) => ({
-    main: place(signal.positionM),
-    distant: signal.distantPositionM === null ? null : place(signal.distantPositionM),
-    drawn: undefined as boolean | undefined,
-  }));
-
-  return {
-    view,
-    update(states: SignalState[]) {
-      items.forEach((item, i) => {
-        const { stop } = states[i]!;
-        if (item.drawn === stop) return;
-        item.drawn = stop;
-        drawMain(item.main.clear(), stop);
-        if (item.distant) drawDistant(item.distant.clear(), stop);
-      });
-    },
-  };
 }

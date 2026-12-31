@@ -1,0 +1,91 @@
+{
+  "id": "dreieck",
+  "name": "Netz: Ring mit fünf Städten",
+  "note": "Verbindet die drei vorhandenen Strecken über vier neue zu einem Ring mit Abkürzung. Frei erfunden; nur Geislingen und Amstetten haben ein Vorbild und liegen in Wirklichkeit woanders.",
+  "sources": {},
+  "start": "Rheinfurt Hbf",
+  "sections": [
+    {
+      "id": "rheinfurt",
+      "track": "demo-strecke",
+      "fromM": -1300,
+      "toM": 6430,
+      "next": [ { "to": "altenbrueck", "turn": "straight", "label": "Altenbrück" }, { "to": "talbahn", "turn": "left", "label": "Talbahn", "via": "bergbahn" } ],
+      "map": [ [ 58, 322 ], [ 66, 342 ], [ 86, 350 ], [ 430, 350 ] ]
+    },
+    {
+      "id": "altenbrueck",
+      "track": "demo-strecke",
+      "fromM": 6430,
+      "toM": 9400,
+      "next": [ { "to": "ost", "turn": "straight", "label": "Geislingen" } ],
+      "map": [ [ 430, 350 ], [ 570, 350 ], [ 594, 340 ] ]
+    },
+    {
+      "id": "ost",
+      "track": "verbindung-ost",
+      "fromM": 0,
+      "toM": 2400,
+      "next": [ { "to": "steige", "turn": "straight", "label": "Geislingen" } ],
+      "map": [ [ 594, 340 ], [ 612, 322 ], [ 614, 296 ] ]
+    },
+    {
+      "id": "steige",
+      "track": "geislingen-amstetten",
+      "fromM": -900,
+      "toM": 7200,
+      "next": [ { "to": "nord", "turn": "straight", "label": "Amstetten" } ],
+      "map": [ [ 614, 296 ], [ 600, 262 ], [ 500, 110 ], [ 474, 84 ] ]
+    },
+    {
+      "id": "nord",
+      "track": "verbindung-nord",
+      "fromM": 0,
+      "toM": 6200,
+      "next": [ { "to": "teststadt", "turn": "straight", "label": "Teststadt" } ],
+      "map": [ [ 474, 84 ], [ 430, 62 ], [ 320, 58 ], [ 255, 78 ], [ 228, 98 ] ]
+    },
+    {
+      "id": "teststadt",
+      "track": "teststrecke-kurven",
+      "fromM": -700,
+      "toM": 2400,
+      "next": [ { "to": "west", "turn": "straight", "label": "Rheinfurt" } ],
+      "map": [ [ 228, 98 ], [ 190, 134 ], [ 140, 204 ] ]
+    },
+    {
+      "id": "west",
+      "track": "verbindung-west",
+      "fromM": 0,
+      "toM": 3000,
+      "next": [ { "to": "rheinfurt", "turn": "straight", "label": "Rheinfurt" } ],
+      "map": [ [ 140, 204 ], [ 90, 270 ], [ 60, 312 ], [ 58, 322 ] ]
+    },
+    {
+      "id": "talbahn",
+      "track": "talbahn",
+      "fromM": 0,
+      "toM": 4000,
+      "next": [ { "to": "teststadt", "turn": "straight", "label": "Teststadt" } ],
+      "map": [ [ 430, 350 ], [ 392, 338 ], [ 368, 290 ], [ 348, 170 ], [ 318, 116 ], [ 278, 96 ], [ 228, 98 ] ],
+      "shared": [ { "atM": 0, "lengthM": 630, "section": "altenbrueck", "fromM": 6430 }, { "atM": 3370, "lengthM": 630, "section": "nord", "fromM": 5570 } ]
+    }
+  ],
+  "ring": [
+    "rheinfurt",
+    "altenbrueck",
+    "ost",
+    "steige",
+    "nord",
+    "teststadt",
+    "west"
+  ],
+  "oppositeTrack": "gegengleis",
+  "trains": [
+    { "id": "ring-re", "name": "Regionalexpress", "consist": "regio-doppelstock", "section": "rheinfurt", "startM": 2500, "maxSpeedKmh": 120, "stopS": 30 },
+    { "id": "ring-ice", "name": "ICE", "consist": "ice-3", "section": "altenbrueck", "startM": 8900, "maxSpeedKmh": 160, "stopS": 0 },
+    { "id": "ring-container", "name": "Containerzug", "consist": "containerzug", "section": "steige", "startM": 2600, "maxSpeedKmh": 90, "stopS": 0 },
+    { "id": "ring-bahn", "name": "Regionalbahn", "consist": "regio-talent", "section": "nord", "startM": 3000, "maxSpeedKmh": 120, "stopS": 25 },
+    { "id": "ring-kohle", "name": "Kohlezug", "consist": "kohlezug", "section": "west", "startM": 1200, "maxSpeedKmh": 80, "stopS": 0 }
+  ]
+}

@@ -1,41 +1,30 @@
 /**
- * Szene für Strecken mit Tiefe (Kurven, weitere Gleise, fahrende Züge, Dinge vor dem
- * Gleis). Alles Sichtbare wird in jedem Bild neu in Bildschirmkoordinaten gerechnet.
- * Vorerst neben `scene.ts`.
+ * Szene mit Tiefe: Kurven, weitere Gleise, fahrende Züge, Dinge vor dem Gleis. Alles
+ * Sichtbare wird in jedem Bild neu in Bildschirmkoordinaten gerechnet.
  */
-import { Container, Graphics, Sprite } from "pixi.js";
+import { Container, Graphics, Sprite, type Texture } from "pixi.js";
 import type { TrackFile } from "../../data/schema";
+import {
+  deadEnds,
+  openSideSpan,
+  sideDepthM,
+  type DepthAt,
+  type SideTrack,
+  type Span,
+} from "../../data/sideTracks";
 import type { VehicleLook } from "../../data/toTrain";
 import type { NpcView } from "../../sim/npc";
 import type { SignalState } from "../../sim/signals";
-import { elevationAtM } from "../../sim/track";
-import { createAtlas, glassKey, lookKey, PIXELS_PER_M } from "../atlas";
+import { createAtlas, glassKey, lookKey, PIXELS_PER_M, type Atlas } from "../atlas";
 import { createBackground } from "../background";
-import { textureFromSvg } from "../buildingView";
 import { cameraCentreM } from "../camera";
-import { SCENERY } from "../pixelArt/scenery";
+import { SCENERY, type SceneryName } from "../pixelArt/scenery";
 import { VEHICLE_HEIGHT_M } from "../pixelArt/vehicles";
 import { drawDistant, drawMain } from "../signalView";
 import { createStationSigns } from "../stationSigns";
-import {
-  buildingPositionM,
-  coverScenery,
-  drawGround,
-  randomScenery,
-  zonesOf,
-  type Standing,
-} from "./landscape";
-import {
-  createProjection,
-  deadEnds,
-  openSideSpan,
-  passViewM,
-  sideDepthM,
-  type DepthAt,
-  type Project,
-  type SideTrack,
-  type Span,
-} from "./projection";
+import { textureFromSvg } from "../svg";
+import { buildingPositionM, drawGround, zonesOf, type Standing } from "./landscape";
+import { createProjection, passViewM, type Project } from "./projection";
 import { createStripMesh } from "./stripMesh";
 import { createTracksView, partsWithin, stepFor, type Rails } from "./tracksView";
 
@@ -107,39 +96,53 @@ const overlap = (a: Span, b: Span): Span => ({
   toM: Math.min(a.toM, b.toM),
 });
 
-export async function createDepthScene(
-  track: TrackFile,
+/** Bilder und Hintergrund, die beim Wechsel des Fahrwegs erhalten bleiben. */
+export interface SceneKit {
+  atlas: Atlas;
+  buildings: Map<string, Texture>;
+  background: ReturnType<typeof createBackground>;
+}
+
+export async function createSceneKit(
   looks: VehicleLook[],
-  parked: ParkedTrain[],
-  moving: MovingTrain[],
+  otherTrains: VehicleLook[],
   graphics: Record<string, string>,
+): Promise<SceneKit> {
+  const buildings = await Promise.all(
+    Object.entries(graphics).map(async ([name, svg]) => [name, await textureFromSvg(svg)] as const),
+  );
+  return {
+    atlas: createAtlas(
+      [...looks, ...otherTrains],
+      otherTrains,
+      Object.keys(SCENERY) as SceneryName[],
+    ),
+    buildings: new Map(buildings),
+    background: createBackground(),
+  };
+}
+
+export interface SceneContent {
+  track: TrackFile;
+  parked: ParkedTrain[];
+  moving: MovingTrain[];
+  scenery: Standing[];
+}
+
+export function createDepthScene(
+  { atlas, buildings, background }: SceneKit,
+  looks: VehicleLook[],
+  { track, parked, moving, scenery }: SceneContent,
 ) {
   const groundM = track.groundDepthM;
-  const scenery: Standing[] = [
-    ...track.scenery.map(({ kind, positionM, depthM }) => ({ name: kind, positionM, depthM })),
-    ...randomScenery(track),
-    ...coverScenery(track),
-  ];
   const isFront = (side: SideTrack) => side.path.some((p) => p.depthM < 0);
-  const front = [
-    ...parked.filter((p) => isFront(p.side)).map((p) => p.looks),
-    ...moving.filter((m) => m.comesInFront).map((m) => m.looks),
-  ];
-  const behind = [...parked, ...moving].map((t) => t.looks);
-  const atlas = createAtlas(
-    [...looks, ...behind.flat()],
-    front.flat(),
-    scenery.map((s) => s.name),
-  );
 
   const things: Thing[] = [];
   const world = new Container({ sortableChildren: true });
   const add = (thing: Omit<Thing, "shown">): Thing => {
     const full = { ...thing, shown: 1 };
     things.push(full);
-    full.view.visible = false;
     full.view.zIndex = -full.depthM;
-    world.addChild(full.view);
     return full;
   };
 
@@ -231,9 +234,9 @@ export async function createDepthScene(
   }
 
   for (const station of track.stations) {
-    const svg = station.building ? graphics[station.building] : undefined;
-    if (!svg) continue;
-    const sprite = new Sprite(await textureFromSvg(svg));
+    const texture = station.building ? buildings.get(station.building) : undefined;
+    if (!texture) continue;
+    const sprite = new Sprite(texture);
     sprite.anchor.set(0.5, 1);
     const half = sprite.width / PIXELS_PER_M / 2;
     const positionM = buildingPositionM(station);
@@ -386,7 +389,6 @@ export async function createDepthScene(
   const ownTrain = createTrain(looks, () => 0, true, false);
 
   const view = new Container();
-  const background = createBackground();
   const ground = new Graphics();
   const rails = createTracksView();
   const signalLayer = new Container();
@@ -411,10 +413,23 @@ export async function createDepthScene(
     };
   });
 
+  /** Nur was im Bild ist, hängt im Szenenbaum; der Rest eines langen Fahrwegs kostet nichts. */
+  const setInWorld = (shape: Container, wanted: boolean) => {
+    if (wanted === (shape.parent === world)) return;
+    if (wanted) world.addChild(shape);
+    else world.removeChild(shape);
+  };
+
   const trainLengthM = looks.reduce((sum, l) => sum + l.lengthM, 0);
 
   return {
     view,
+    /** Räumt auf, wenn eine Szene für einen neuen Fahrweg übernimmt. */
+    destroy() {
+      view.removeChild(background.view);
+      for (const thing of things) thing.view.destroy();
+      view.destroy({ children: true });
+    },
     update(
       screenW: number,
       screenH: number,
@@ -480,7 +495,7 @@ export async function createDepthScene(
       for (const thing of things) {
         const { view: shape, depthM } = thing;
         if (thing.fromM >= widest.toM || thing.toM <= widest.fromM) {
-          if (shape.visible) shape.visible = false;
+          setInWorld(shape, false);
           continue;
         }
         let boost = 1;
@@ -493,7 +508,7 @@ export async function createDepthScene(
           thing.shown = 1;
         }
         const visible = thing.shown > 0;
-        if (shape.visible !== visible) shape.visible = visible;
+        setInWorld(shape, visible);
         if (!visible) continue;
         if (shape.alpha !== thing.shown) shape.alpha = thing.shown;
         thing.draw(project, boost, widest, stepM);
@@ -517,7 +532,7 @@ export async function createDepthScene(
         }
       });
 
-      signs.update((x, y) => project(x, 6, -y - elevationAtM(track.grades, x)));
+      signs.update((x, heightM) => project(x, 6, heightM), ownSpan);
     },
   };
 }

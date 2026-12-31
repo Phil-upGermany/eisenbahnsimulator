@@ -140,6 +140,7 @@ const signal = z
         maxWaitS: z.number().nonnegative(),
       }),
       z.strictObject({ type: z.literal("train"), trainId: z.string().min(1), clearM: z.number() }),
+      z.strictObject({ type: z.literal("junction") }),
     ]),
     ...origin,
   })
@@ -270,7 +271,8 @@ export const trackSchema = z
           platformRoof: z.boolean().default(false),
         }),
       )
-      .min(2),
+      /** Reine Verbindungen im Netz haben keine; wählbar ist eine Strecke erst ab zwei. */
+      .default([]),
   })
   .refine((t) => t.grades.every((g, i) => i === 0 || g.startM > t.grades[i - 1]!.startM), {
     message: "'grades' muss nach startM aufsteigend sortiert sein",
@@ -278,6 +280,68 @@ export const trackSchema = z
   .refine((t) => t.speedLimits.every((l, i) => i === 0 || l.startM > t.speedLimits[i - 1]!.startM), {
     message: "'speedLimits' muss nach startM aufsteigend sortiert sein",
   });
+
+/** Weiter geht es am Ende eines Abschnitts; der erste Eintrag ist die Hauptrichtung. */
+const nextSection = z.strictObject({
+  to: id,
+  turn: z.enum(["left", "straight", "right"]),
+  /** Richtungsangabe für den Wegweiser, z. B. "Talbahn". */
+  label: z.string().min(1),
+  /** Nebengleis der Hauptrichtung, das diesen Abzweig dort darstellt. */
+  via: id.optional(),
+});
+
+/** Abschnitt des Netzes: ein Stück einer Streckendatei, in Richtung steigender Lage befahren. */
+const section = z
+  .strictObject({
+    id,
+    track: id,
+    fromM: z.number(),
+    toM: z.number(),
+    next: z.array(nextSection).min(1),
+    /** Verlauf auf der Karte, in beliebigen Einheiten. */
+    map: z.array(z.tuple([z.number(), z.number()])).min(2),
+    /**
+     * Stücke, auf denen das Gegengleis eines Ringabschnitts mit zu sehen ist, z. B. weil
+     * sich die Strecken dort erst trennen: `atM` hier entspricht `fromM` dort.
+     */
+    shared: z
+      .array(z.strictObject({ atM: z.number(), lengthM: z.number().positive(), section: id, fromM: z.number() }))
+      .default([]),
+  })
+  .refine((s) => s.toM > s.fromM, { message: "toM muss größer als fromM sein" });
+
+/** Netz aus mehreren Strecken. */
+export const networkSchema = z.strictObject({
+  id: common.id,
+  name: common.name,
+  note: z.string().min(1),
+  sources: common.sources,
+  /** Bahnhof, an dem die Fahrt ohne andere Wahl beginnt. */
+  start: z.string().min(1),
+  sections: z.array(section).min(1),
+  /** Abschnitte des Rings in Fahrtrichtung. */
+  ring: z.array(id).min(1),
+  /** Kennung des Gleises, auf dem der Gegenverkehr den Ring befährt. */
+  oppositeTrack: id,
+  /** Züge, die dauerhaft auf dem Gegengleis kreisen. */
+  trains: z
+    .array(
+      z.strictObject({
+        id,
+        name: z.string().min(1),
+        consist: id,
+        section: id,
+        startM: z.number(),
+        maxSpeedKmh: z.number().positive(),
+        /** Haltezeit an jedem Bahnhof; 0 = fährt durch. */
+        stopS: z.number().nonnegative(),
+      }),
+    )
+    .default([]),
+});
+
+export type NetworkFile = z.infer<typeof networkSchema>;
 
 export type ZoneKind = (typeof ZONE_KINDS)[number];
 export type TrackFile = z.infer<typeof trackSchema>;

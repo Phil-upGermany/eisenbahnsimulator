@@ -3,13 +3,11 @@ import { describe, expect, it } from "vitest";
 import { loadConsists, loadTracks, loadTrains, loadWagons } from "../src/data/load";
 import { looksOfConsist } from "../src/data/toTrain";
 import { MAX_VIEW_M } from "../src/render/camera";
+import { routeDepth, sideDepthM, sideSpan } from "../src/data/sideTracks";
 import {
   createProjection,
   curveDepthM,
   passViewM,
-  routeDepth,
-  sideDepthM,
-  sideSpan,
   type Curve,
   type ViewSetup,
 } from "../src/render/depth/projection";

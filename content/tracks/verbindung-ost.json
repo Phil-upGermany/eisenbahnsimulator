@@ -1,0 +1,77 @@
+{
+  "id": "verbindung-ost",
+  "name": "Altenbrück – Geislingen",
+  "note": "Verbindet Altenbrück mit Geislingen. Frei erfunden.",
+  "startM": 0,
+  "endM": 2400,
+  "sources": {},
+  "groundDepthM": 34,
+  "stations": [
+
+  ],
+  "signals": [
+    { "id": "block-auwald", "name": "Blocksignal Auwald", "trackNo": 1, "positionM": 1450, "distantPositionM": 450, "behaviour": { "type": "random", "chance": 0.33, "minWaitS": 8, "maxWaitS": 15 }, "estimate": "Für das Streckennetz festgelegt" },
+    { "id": "einfahrt-geislingen", "name": "Einfahrt Geislingen", "trackNo": 1, "positionM": 2300, "distantPositionM": 1500, "behaviour": { "type": "random", "chance": 0.33, "minWaitS": 8, "maxWaitS": 15 }, "estimate": "Für das Streckennetz festgelegt" }
+  ],
+  "platforms": [
+
+  ],
+  "walls": [
+
+  ],
+  "npcTrains": [
+
+  ],
+  "speedLimits": [
+    { "startM": 0, "speedKmh": 100, "estimate": "Für das Streckennetz festgelegt" }
+  ],
+  "grades": [
+    { "startM": 0, "gradePermille": 0 }
+  ],
+  "curves": [
+    { "startM": 500, "lengthM": 700, "radiusM": 500, "turn": "left" }
+  ],
+  "zones": [
+    { "startM": 0, "kind": "vorort" },
+    { "startM": 350, "kind": "feld" },
+    { "startM": 1100, "kind": "fluss" },
+    { "startM": 1200, "kind": "feld" },
+    { "startM": 1550, "kind": "wald" },
+    { "startM": 2100, "kind": "vorort" }
+  ],
+  "sideTracks": [
+    {
+      "id": "gegengleis",
+      "path": [ { "positionM": 0, "depthM": 5 }, { "positionM": 2400, "depthM": 5 } ],
+      "signals": [ { "positionM": 40, "stop": false }, { "positionM": 1500, "stop": false } ]
+    }
+  ],
+  "scenery": [
+    { "kind": "house", "positionM": 30, "depthM": -16 },
+    { "kind": "bush", "positionM": 134, "depthM": -15 },
+    { "kind": "tree", "positionM": 215, "depthM": -17 },
+    { "kind": "house", "positionM": 319, "depthM": -20 },
+    { "kind": "bush", "positionM": 390, "depthM": -12 },
+    { "kind": "tree", "positionM": 531, "depthM": -14 },
+    { "kind": "bush", "positionM": 695, "depthM": -10 },
+    { "kind": "tree", "positionM": 836, "depthM": -12 },
+    { "kind": "bush", "positionM": 1000, "depthM": -15 },
+    { "kind": "tree", "positionM": 1241, "depthM": -17 },
+    { "kind": "bush", "positionM": 1382, "depthM": -13 },
+    { "kind": "tree", "positionM": 1546, "depthM": -15 },
+    { "kind": "fir", "positionM": 1587, "depthM": -14 },
+    { "kind": "tree", "positionM": 1646, "depthM": -13 },
+    { "kind": "fir", "positionM": 1682, "depthM": -12 },
+    { "kind": "fir", "positionM": 1718, "depthM": -18 },
+    { "kind": "tree", "positionM": 1777, "depthM": -17 },
+    { "kind": "fir", "positionM": 1813, "depthM": -16 },
+    { "kind": "fir", "positionM": 1872, "depthM": -15 },
+    { "kind": "tree", "positionM": 1908, "depthM": -14 },
+    { "kind": "fir", "positionM": 1944, "depthM": -13 },
+    { "kind": "fir", "positionM": 2003, "depthM": -12 },
+    { "kind": "tree", "positionM": 2039, "depthM": -18 },
+    { "kind": "fir", "positionM": 2075, "depthM": -17 },
+    { "kind": "house", "positionM": 2144, "depthM": -20 },
+    { "kind": "bush", "positionM": 2225, "depthM": -12 }
+  ]
+}

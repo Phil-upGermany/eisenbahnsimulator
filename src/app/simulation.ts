@@ -10,6 +10,15 @@ import {
 } from "../sim/cab";
 import { createSignalStates, passedAtStop, stepSignals, type Signal } from "../sim/signals";
 import { createNpcStates, hasPassed, stepNpcs, type NpcSpec, type NpcView } from "../sim/npc";
+import {
+  createRingStates,
+  isZoneBusy,
+  stepRing,
+  wrap,
+  type RingLine,
+  type RingTrain,
+  type RingZone,
+} from "../sim/ring";
 import { createFixedStepper } from "../sim/fixedStep";
 import { createTrainState, stepTrain } from "../sim/step";
 import type { StepResult, Train } from "../sim/types";
@@ -22,25 +31,55 @@ export interface SimEvent {
   trainName?: string;
 }
 
+/** Stelle, an der das Gegengleis gekreuzt wird. */
+export interface Crossing {
+  zone: RingZone;
+  /** Ab hier auf dem Fahrweg ist sie wieder frei. */
+  clearM: number;
+}
+
+/** Strecke, auf der gerade gefahren wird; im Netz wechselt sie mit dem Ziel. */
+export interface RideRoute {
+  track: TrackFile;
+  npcs: NpcSpec[];
+  /** Nach Kennung des Zuges oder des Signals, das sie sichert. */
+  crossings: Map<string, Crossing>;
+}
+
+export interface RideOptions {
+  /** Lage der Zugspitze am Anfang, sonst am ersten Bahnhof. */
+  startM?: number;
+  ring?: { line: RingLine; trains: RingTrain[] };
+  crossings?: RideRoute["crossings"];
+}
+
 /** Ab hier schaut die Kamera auf den Zug, auf den man wartet. */
 const WATCH_RANGE_M = 250;
+/** So weit vor dem Vorsignal wird der Fahrweg über eine Weiche angefordert. */
+const REQUEST_M = 400;
 
 /** Führt die Physik im festen Takt aus und hält den Zug auf der Strecke. */
 export function createSimulation(
   train: Train,
-  track: TrackFile,
+  firstTrack: TrackFile,
   cab: CabSpec,
   random: () => number = Math.random,
-  npcs: NpcSpec[] = [],
+  firstNpcs: NpcSpec[] = [],
+  { startM = firstTrack.stations[0]!.positionM, ring, crossings = new Map() }: RideOptions = {},
 ) {
-  let npcStates = createNpcStates(npcs);
+  let route: RideRoute = { track: firstTrack, npcs: firstNpcs, crossings };
+  let npcStates = createNpcStates(route.npcs);
   let previousNpcs = npcStates;
-  let signalStates = createSignalStates(track.signals, random);
+  let signalStates = createSignalStates(route.track.signals, random);
+  let ringStates = createRingStates(ring?.trains ?? []);
+  let previousRing = ringStates;
+  /** Wer welche Kreuzung mit dem Gegengleis belegt. */
+  const locks = new Map<string, RingZone>();
   let events: SimEvent[] = [];
   const lengthM = train.vehicles.reduce((sum, v) => sum + v.lengthM, 0);
   let cabState = createCabState();
   let current: StepResult = {
-    ...createTrainState(train, track.stations[0]!.positionM),
+    ...createTrainState(train, startM),
     accelerationMps2: 0,
     tractiveForceN: 0,
     brakeForceN: 0,
@@ -50,13 +89,61 @@ export function createSimulation(
   };
   let previousM = current.positionM;
 
+  /** Belegt die Kreuzung, wenn dort niemand ist oder gleich ankommt. */
+  function tryLock(owner: string): boolean {
+    const crossing = route.crossings.get(owner);
+    if (!ring || !crossing || locks.has(owner)) return true;
+    const { zone } = crossing;
+    for (const other of locks.values()) {
+      if (other.fromM < zone.toM && zone.fromM < other.toM) return false;
+    }
+    if (isZoneBusy(ring.line, ring.trains, ringStates, zone)) return false;
+    locks.set(owner, zone);
+    return true;
+  }
+
+  function releaseLocks() {
+    for (const owner of locks.keys()) {
+      const clearM = route.crossings.get(owner)?.clearM;
+      const i = route.npcs.findIndex((n) => n.id === owner);
+      const done =
+        clearM === undefined ||
+        (i >= 0
+          ? hasPassed(route.npcs[i]!, npcStates[i]!, clearM)
+          : current.positionM - lengthM > clearM);
+      if (done) locks.delete(owner);
+    }
+  }
+
   const isVisible = (i: number) => {
     const { phase } = npcStates[i]!;
-    return phase === "running" || (phase === "waiting" && npcs[i]!.waiting);
+    return phase === "running" || (phase === "waiting" && route.npcs[i]!.waiting);
   };
-  let npcView: NpcView[] = npcStates.map((s, i) => ({ visible: isVisible(i), frontM: s.frontM }));
+  const viewOf = (alpha: number): NpcView[] =>
+    npcStates.map((state, i) => {
+      const fromM = previousNpcs[i]!.frontM;
+      return { visible: isVisible(i), frontM: fromM + (state.frontM - fromM) * alpha };
+    });
+  let npcView = viewOf(1);
+  let ringView = ringStates.map((s) => s.frontM);
+
+  function isClear({ id, positionM, distantPositionM, behaviour }: Signal): boolean {
+    if (behaviour.type === "junction") {
+      const from = (distantPositionM ?? positionM) - REQUEST_M;
+      // Vor einem roten Signal davor nichts belegen, sonst warten zwei Züge aufeinander.
+      const held = route.track.signals.some(
+        (s, i) =>
+          signalStates[i]!.stop && s.positionM < positionM && s.positionM >= current.positionM,
+      );
+      return current.positionM > from && !held && tryLock(id);
+    }
+    if (behaviour.type !== "train") return true;
+    const i = route.npcs.findIndex((n) => n.id === behaviour.trainId);
+    return i < 0 || hasPassed(route.npcs[i]!, npcStates[i]!, behaviour.clearM);
+  }
 
   const stepper = createFixedStepper((dtS) => {
+    const { track, npcs } = route;
     previousM = current.positionM;
     const controls = controlsFrom(cab, cabState, current.speedMps);
     current = stepTrain(train, track.grades, current, controls, dtS);
@@ -73,12 +160,13 @@ export function createSimulation(
       events.push({ type: "passedAtStop", signal: passed });
     }
     const standing = Math.abs(current.speedMps) <= STANDSTILL_MPS;
+    previousRing = ringStates;
+    if (ring) {
+      ringStates = stepRing(ring.line, ring.trains, ringStates, [...locks.values()], dtS);
+      releaseLocks();
+    }
     previousNpcs = npcStates;
-    npcStates = stepNpcs(npcs, npcStates, current.positionM, dtS);
-    const isClear = (trainId: string, clearM: number) => {
-      const i = npcs.findIndex((n) => n.id === trainId);
-      return i < 0 || hasPassed(npcs[i]!, npcStates[i]!, clearM);
-    };
+    npcStates = stepNpcs(npcs, npcStates, current.positionM, dtS, (spec) => tryLock(spec.id));
     track.signals.forEach((signal, s) => {
       const { behaviour } = signal;
       if (behaviour.type !== "train" || !signalStates[s]!.stop) return;
@@ -100,14 +188,30 @@ export function createSimulation(
     command(command: CabCommand) {
       cabState = applyCommand(cab, cabState, command, current.speedMps);
     },
+    /**
+     * Wechselt den Fahrweg voraus. Die Lage des Zuges bleibt gleich; Signale und fremde
+     * Züge, die es auf dem neuen Fahrweg auch gibt, behalten ihren Zustand.
+     */
+    changeRoute(next: RideRoute) {
+      const signals = new Map(route.track.signals.map((s, i) => [s.id, signalStates[i]!]));
+      const trains = new Map(route.npcs.map((n, i) => [n.id, npcStates[i]!]));
+      route = next;
+      signalStates = createSignalStates(next.track.signals, random).map(
+        (fresh, i) => signals.get(next.track.signals[i]!.id) ?? fresh,
+      );
+      npcStates = createNpcStates(next.npcs).map((fresh, i) => trains.get(next.npcs[i]!.id) ?? fresh);
+      previousNpcs = npcStates;
+      npcView = viewOf(1);
+      releaseLocks();
+    },
     get signals() {
       return signalStates;
     },
     /** Das rote Signal kurz voraus, vor dem ein fremder Zug gerade Vorrang hat. */
     get waitingFor(): Signal | undefined {
-      return track.signals.find(({ behaviour, positionM }, s) => {
+      return route.track.signals.find(({ behaviour, positionM }, s) => {
         if (behaviour.type !== "train" || !signalStates[s]!.stop) return false;
-        const i = npcs.findIndex((n) => n.id === behaviour.trainId);
+        const i = route.npcs.findIndex((n) => n.id === behaviour.trainId);
         const distanceM = positionM - current.positionM;
         return npcStates[i]?.triggered && distanceM > 0 && distanceM < WATCH_RANGE_M;
       });
@@ -118,9 +222,13 @@ export function createSimulation(
       events = [];
       return taken;
     },
-    /** Geglättete Lage der fremden Züge für das Bild. */
+    /** Geglättete Lage der ausgelösten fremden Züge für das Bild. */
     get npcs(): NpcView[] {
       return npcView;
+    },
+    /** Geglättete Lage der Züge auf dem Ring, in Metern entlang des Rings. */
+    get ring(): number[] {
+      return ringView;
     },
     get cab() {
       return cabState;
@@ -131,9 +239,12 @@ export function createSimulation(
     /** Rechnet weiter und liefert die geglättete Lage der Zugspitze für das Bild. */
     advance(frameS: number): number {
       const alpha = stepper.advance(frameS);
-      npcView = npcStates.map((state, i) => {
-        const fromM = previousNpcs[i]!.frontM;
-        return { visible: isVisible(i), frontM: fromM + (state.frontM - fromM) * alpha };
+      npcView = viewOf(alpha);
+      ringView = ringStates.map((state, i) => {
+        // Der Weg eines Schritts ist kurz; so stimmt es auch an der Nahtstelle des Rings.
+        const fromM = previousRing[i]!.frontM;
+        const length = ring!.line.lengthM;
+        return wrap(fromM - wrap(fromM - state.frontM, length) * alpha, length);
       });
       return previousM + (current.positionM - previousM) * alpha;
     },

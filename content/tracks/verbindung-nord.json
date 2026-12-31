@@ -1,0 +1,148 @@
+{
+  "id": "verbindung-nord",
+  "name": "Amstetten – Teststadt",
+  "note": "Führt mit 21 ‰ wieder von der Albhochfläche hinunter; an ihrem Ende mündet die Talbahn ein. Frei erfunden.",
+  "startM": 0,
+  "endM": 6200,
+  "sources": {},
+  "groundDepthM": 34,
+  "stations": [
+
+  ],
+  "signals": [
+    { "id": "block-abstieg", "name": "Blocksignal Abstieg", "trackNo": 1, "positionM": 2500, "distantPositionM": 1500, "behaviour": { "type": "random", "chance": 0.33, "minWaitS": 8, "maxWaitS": 15 }, "estimate": "Für das Streckennetz festgelegt" },
+    { "id": "einfahrt-teststadt", "name": "Einfahrt Teststadt", "trackNo": 1, "positionM": 5650, "distantPositionM": 4650, "behaviour": { "type": "random", "chance": 0.33, "minWaitS": 8, "maxWaitS": 15 }, "estimate": "Für das Streckennetz festgelegt" }
+  ],
+  "platforms": [
+
+  ],
+  "walls": [
+
+  ],
+  "npcTrains": [
+
+  ],
+  "speedLimits": [
+    { "startM": 0, "speedKmh": 100, "estimate": "Für das Streckennetz festgelegt" },
+    { "startM": 400, "speedKmh": 90, "estimate": "Für das Streckennetz festgelegt" },
+    { "startM": 5400, "speedKmh": 100, "estimate": "Für das Streckennetz festgelegt" },
+    { "startM": 6000, "speedKmh": 80, "estimate": "Für das Streckennetz festgelegt" }
+  ],
+  "grades": [
+    { "startM": 0, "gradePermille": 0 },
+    { "startM": 400, "gradePermille": -21 },
+    { "startM": 5400, "gradePermille": 0 }
+  ],
+  "curves": [
+    { "startM": 300, "lengthM": 500, "radiusM": 500, "turn": "left" },
+    { "startM": 1500, "lengthM": 500, "radiusM": 450, "turn": "right" },
+    { "startM": 2600, "lengthM": 500, "radiusM": 500, "turn": "left" },
+    { "startM": 3800, "lengthM": 400, "radiusM": 450, "turn": "right" },
+    { "startM": 4700, "lengthM": 500, "radiusM": 500, "turn": "left" }
+  ],
+  "zones": [
+    { "startM": 0, "kind": "feld" },
+    { "startM": 500, "kind": "wald" },
+    { "startM": 1900, "kind": "dorf" },
+    { "startM": 2550, "kind": "feld" },
+    { "startM": 3500, "kind": "wald" },
+    { "startM": 4800, "kind": "feld" },
+    { "startM": 5480, "kind": "fluss" },
+    { "startM": 5570, "kind": "feld" }
+  ],
+  "sideTracks": [
+    {
+      "id": "gegengleis",
+      "path": [ { "positionM": 0, "depthM": 5 }, { "positionM": 6200, "depthM": 5 } ],
+      "signals": [ { "positionM": 2550, "stop": false }, { "positionM": 5700, "stop": false } ]
+    },
+    {
+      "id": "talbahn",
+      "path": [ { "positionM": 5860, "depthM": 75 }, { "positionM": 6200, "depthM": 0 } ]
+    }
+  ],
+  "scenery": [
+    { "kind": "bush", "positionM": 30, "depthM": -9 },
+    { "kind": "tree", "positionM": 194, "depthM": -18 },
+    { "kind": "bush", "positionM": 335, "depthM": -14 },
+    { "kind": "tree", "positionM": 499, "depthM": -16 },
+    { "kind": "tree", "positionM": 540, "depthM": -15 },
+    { "kind": "fir", "positionM": 576, "depthM": -14 },
+    { "kind": "fir", "positionM": 635, "depthM": -13 },
+    { "kind": "tree", "positionM": 671, "depthM": -12 },
+    { "kind": "fir", "positionM": 730, "depthM": -18 },
+    { "kind": "fir", "positionM": 766, "depthM": -17 },
+    { "kind": "tree", "positionM": 802, "depthM": -16 },
+    { "kind": "fir", "positionM": 861, "depthM": -15 },
+    { "kind": "fir", "positionM": 897, "depthM": -14 },
+    { "kind": "tree", "positionM": 956, "depthM": -13 },
+    { "kind": "fir", "positionM": 992, "depthM": -12 },
+    { "kind": "fir", "positionM": 1028, "depthM": -18 },
+    { "kind": "tree", "positionM": 1087, "depthM": -17 },
+    { "kind": "fir", "positionM": 1123, "depthM": -16 },
+    { "kind": "fir", "positionM": 1182, "depthM": -15 },
+    { "kind": "tree", "positionM": 1218, "depthM": -14 },
+    { "kind": "fir", "positionM": 1254, "depthM": -13 },
+    { "kind": "fir", "positionM": 1313, "depthM": -12 },
+    { "kind": "tree", "positionM": 1349, "depthM": -18 },
+    { "kind": "fir", "positionM": 1385, "depthM": -17 },
+    { "kind": "fir", "positionM": 1444, "depthM": -16 },
+    { "kind": "fir", "positionM": 1539, "depthM": -14 },
+    { "kind": "fir", "positionM": 1575, "depthM": -13 },
+    { "kind": "tree", "positionM": 1611, "depthM": -12 },
+    { "kind": "fir", "positionM": 1670, "depthM": -18 },
+    { "kind": "fir", "positionM": 1706, "depthM": -17 },
+    { "kind": "tree", "positionM": 1765, "depthM": -16 },
+    { "kind": "fir", "positionM": 1801, "depthM": -15 },
+    { "kind": "fir", "positionM": 1837, "depthM": -14 },
+    { "kind": "tree", "positionM": 1896, "depthM": -13 },
+    { "kind": "tree", "positionM": 1937, "depthM": -12 },
+    { "kind": "timbered", "positionM": 2081, "depthM": -22 },
+    { "kind": "tree", "positionM": 2202, "depthM": -17 },
+    { "kind": "timbered", "positionM": 2323, "depthM": -20 },
+    { "kind": "tree", "positionM": 2467, "depthM": -15 },
+    { "kind": "bush", "positionM": 2588, "depthM": -11 },
+    { "kind": "tree", "positionM": 2752, "depthM": -13 },
+    { "kind": "bush", "positionM": 2893, "depthM": -9 },
+    { "kind": "tree", "positionM": 3034, "depthM": -18 },
+    { "kind": "bush", "positionM": 3198, "depthM": -14 },
+    { "kind": "tree", "positionM": 3339, "depthM": -16 },
+    { "kind": "bush", "positionM": 3480, "depthM": -12 },
+    { "kind": "fir", "positionM": 3544, "depthM": -14 },
+    { "kind": "fir", "positionM": 3580, "depthM": -13 },
+    { "kind": "tree", "positionM": 3639, "depthM": -12 },
+    { "kind": "fir", "positionM": 3675, "depthM": -18 },
+    { "kind": "fir", "positionM": 3711, "depthM": -17 },
+    { "kind": "tree", "positionM": 3770, "depthM": -16 },
+    { "kind": "fir", "positionM": 3806, "depthM": -15 },
+    { "kind": "fir", "positionM": 3865, "depthM": -14 },
+    { "kind": "tree", "positionM": 3901, "depthM": -13 },
+    { "kind": "fir", "positionM": 3937, "depthM": -12 },
+    { "kind": "fir", "positionM": 3996, "depthM": -18 },
+    { "kind": "tree", "positionM": 4032, "depthM": -17 },
+    { "kind": "fir", "positionM": 4091, "depthM": -16 },
+    { "kind": "fir", "positionM": 4127, "depthM": -15 },
+    { "kind": "tree", "positionM": 4163, "depthM": -14 },
+    { "kind": "fir", "positionM": 4222, "depthM": -13 },
+    { "kind": "fir", "positionM": 4258, "depthM": -12 },
+    { "kind": "tree", "positionM": 4317, "depthM": -18 },
+    { "kind": "fir", "positionM": 4353, "depthM": -17 },
+    { "kind": "fir", "positionM": 4389, "depthM": -16 },
+    { "kind": "tree", "positionM": 4448, "depthM": -15 },
+    { "kind": "fir", "positionM": 4484, "depthM": -14 },
+    { "kind": "fir", "positionM": 4520, "depthM": -13 },
+    { "kind": "tree", "positionM": 4579, "depthM": -12 },
+    { "kind": "fir", "positionM": 4615, "depthM": -18 },
+    { "kind": "tree", "positionM": 4710, "depthM": -16 },
+    { "kind": "fir", "positionM": 4746, "depthM": -15 },
+    { "kind": "tree", "positionM": 4845, "depthM": -14 },
+    { "kind": "bush", "positionM": 4986, "depthM": -10 },
+    { "kind": "tree", "positionM": 5150, "depthM": -12 },
+    { "kind": "bush", "positionM": 5291, "depthM": -15 },
+    { "kind": "tree", "positionM": 5432, "depthM": -17 },
+    { "kind": "bush", "positionM": 5616, "depthM": -13 },
+    { "kind": "tree", "positionM": 5757, "depthM": -15 },
+    { "kind": "bush", "positionM": 5921, "depthM": -11 },
+    { "kind": "tree", "positionM": 6062, "depthM": -13 }
+  ]
+}

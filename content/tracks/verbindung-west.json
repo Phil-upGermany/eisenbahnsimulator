@@ -1,0 +1,80 @@
+{
+  "id": "verbindung-west",
+  "name": "Teststadt – Rheinfurt",
+  "note": "Schließt den Ring zwischen Teststadt und Rheinfurt. Frei erfunden.",
+  "startM": 0,
+  "endM": 3000,
+  "sources": {},
+  "groundDepthM": 34,
+  "stations": [
+
+  ],
+  "signals": [
+    { "id": "einfahrt-rheinfurt", "name": "Einfahrt Rheinfurt", "trackNo": 1, "positionM": 2800, "distantPositionM": 1800, "behaviour": { "type": "random", "chance": 0.5, "minWaitS": 6, "maxWaitS": 12 }, "estimate": "Für das Streckennetz festgelegt" }
+  ],
+  "platforms": [
+
+  ],
+  "walls": [
+    { "startM": 2500, "endM": 2950, "depthM": 8.4 }
+  ],
+  "npcTrains": [
+
+  ],
+  "speedLimits": [
+    { "startM": 0, "speedKmh": 100, "estimate": "Für das Streckennetz festgelegt" }
+  ],
+  "grades": [
+    { "startM": 0, "gradePermille": 0 },
+    { "startM": 500, "gradePermille": -5 },
+    { "startM": 2630, "gradePermille": 0 }
+  ],
+  "curves": [
+    { "startM": 600, "lengthM": 600, "radiusM": 500, "turn": "left" },
+    { "startM": 1700, "lengthM": 400, "radiusM": 500, "turn": "left" }
+  ],
+  "zones": [
+    { "startM": 0, "kind": "feld" },
+    { "startM": 200, "kind": "fluss" },
+    { "startM": 290, "kind": "feld" },
+    { "startM": 900, "kind": "industrie" },
+    { "startM": 1900, "kind": "feld" },
+    { "startM": 2450, "kind": "vorort" }
+  ],
+  "sideTracks": [
+    {
+      "id": "gegengleis",
+      "path": [ { "positionM": 0, "depthM": 5 }, { "positionM": 3000, "depthM": 5 } ],
+      "signals": [ { "positionM": 2840, "stop": true } ]
+    },
+    {
+      "id": "werk-west",
+      "path": [ { "positionM": 950, "depthM": 5 }, { "positionM": 1020, "depthM": 9.5 }, { "positionM": 1720, "depthM": 9.5 } ],
+      "parked": [ { "consist": "containerzug", "frontM": 1400 } ]
+    }
+  ],
+  "scenery": [
+    { "kind": "bush", "positionM": 30, "depthM": -9 },
+    { "kind": "tree", "positionM": 194, "depthM": -18 },
+    { "kind": "bush", "positionM": 325, "depthM": -14 },
+    { "kind": "tree", "positionM": 489, "depthM": -16 },
+    { "kind": "bush", "positionM": 630, "depthM": -12 },
+    { "kind": "tree", "positionM": 771, "depthM": -14 },
+    { "kind": "bush", "positionM": 945, "depthM": -10 },
+    { "kind": "tree", "positionM": 1096, "depthM": -12 },
+    { "kind": "bush", "positionM": 1270, "depthM": -15 },
+    { "kind": "tree", "positionM": 1421, "depthM": -17 },
+    { "kind": "bush", "positionM": 1572, "depthM": -13 },
+    { "kind": "tree", "positionM": 1746, "depthM": -15 },
+    { "kind": "bush", "positionM": 1937, "depthM": -11 },
+    { "kind": "tree", "positionM": 2101, "depthM": -13 },
+    { "kind": "bush", "positionM": 2242, "depthM": -9 },
+    { "kind": "tree", "positionM": 2383, "depthM": -18 },
+    { "kind": "bush", "positionM": 2497, "depthM": -14 },
+    { "kind": "tree", "positionM": 2578, "depthM": -16 },
+    { "kind": "house", "positionM": 2682, "depthM": -19 },
+    { "kind": "bush", "positionM": 2763, "depthM": -11 },
+    { "kind": "tree", "positionM": 2844, "depthM": -13 },
+    { "kind": "house", "positionM": 2948, "depthM": -16 }
+  ]
+}

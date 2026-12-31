@@ -5,7 +5,7 @@ import type { CabFile, ConsistFile, TrackFile, TractionFile, WagonFile } from ".
 import type { SpriteName } from "./spriteNames";
 
 const KG_PER_T = 1000;
-const KMH_PER_MPS = 3.6;
+export const KMH_PER_MPS = 3.6;
 
 export interface WagonOrder {
   wagon: WagonFile;

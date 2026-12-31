@@ -2,11 +2,13 @@ import { z } from "zod";
 import {
   cabSchema,
   consistSchema,
+  networkSchema,
   trackSchema,
   tractionSchema,
   wagonSchema,
   type CabFile,
   type ConsistFile,
+  type NetworkFile,
   type TrackFile,
   type TractionFile,
   type WagonFile,
@@ -47,5 +49,8 @@ export const parseCab = (file: string, data: unknown): CabFile => parse(cabSchem
 export const parseTrack = (file: string, data: unknown): TrackFile =>
   parse(trackSchema, file, data);
 
-export const parseWagon =(file: string, data: unknown): WagonFile =>
+export const parseNetwork = (file: string, data: unknown): NetworkFile =>
+  parse(networkSchema, file, data);
+
+export const parseWagon = (file: string, data: unknown): WagonFile =>
   parse(wagonSchema, file, data);

@@ -1,35 +1,23 @@
 {
   "id": "teststrecke-kurven",
-  "name": "Teststrecke Kurven (Prototyp)",
+  "name": "Teststrecke Kurven",
   "note": "Frei erfunden, um Kurven, Nebengleise und Dinge vor dem Gleis auszuprobieren. Tiefe (depthM): positiv = hinter dem eigenen Gleis, negativ = davor.",
   "startM": -700,
   "endM": 2400,
   "sources": {},
-  "speedLimits": [{ "startM": -700, "speedKmh": 80, "estimate": "Für die Teststrecke festgelegt" }],
-  "grades": [{ "startM": -700, "gradePermille": 0 }],
+  "speedLimits": [
+    { "startM": -700, "speedKmh": 80, "estimate": "Für die Teststrecke festgelegt" }
+  ],
+  "grades": [
+    { "startM": -700, "gradePermille": 0 }
+  ],
   "stations": [
-    { "name": "Teststadt Süd", "positionM": 0, "platformLengthM": 200, "building": "bahnhof-geislingen" },
-    { "name": "Teststadt Nord", "positionM": 2000, "platformLengthM": 200, "building": "bahnhof-amstetten" }
+    { "name": "Teststadt Süd", "positionM": 0, "platformLengthM": 200, "building": "bahnhof-geislingen", "buildingDepthM": 19, "buildingWidthM": 40, "platformWidthM": 4.8 },
+    { "name": "Teststadt Nord", "positionM": 2000, "platformLengthM": 200, "building": "bahnhof-amstetten", "buildingDepthM": 19, "buildingWidthM": 40, "platformWidthM": 4.8 }
   ],
   "signals": [
-    {
-      "id": "ausfahrt-sued",
-      "name": "Ausfahrt Teststadt Süd",
-      "trackNo": 1,
-      "positionM": 12,
-      "distantPositionM": null,
-      "behaviour": { "type": "departure", "redS": 6 },
-      "estimate": "Für die Teststrecke festgelegt"
-    },
-    {
-      "id": "block-mitte",
-      "name": "Blocksignal Mitte",
-      "trackNo": 1,
-      "positionM": 1300,
-      "distantPositionM": 800,
-      "behaviour": { "type": "random", "chance": 0.33, "minWaitS": 8, "maxWaitS": 15 },
-      "estimate": "Für die Teststrecke festgelegt"
-    }
+    { "id": "ausfahrt-sued", "name": "Ausfahrt Teststadt Süd", "trackNo": 1, "positionM": 12, "distantPositionM": null, "behaviour": { "type": "departure", "redS": 6 }, "estimate": "Für die Teststrecke festgelegt" },
+    { "id": "block-mitte", "name": "Blocksignal Mitte", "trackNo": 1, "positionM": 1300, "distantPositionM": 800, "behaviour": { "type": "random", "chance": 0.33, "minWaitS": 8, "maxWaitS": 15 }, "estimate": "Für die Teststrecke festgelegt" }
   ],
   "curves": [
     { "startM": 200, "lengthM": 350, "radiusM": 300, "turn": "left" },
@@ -38,75 +26,84 @@
   ],
   "sideTracks": [
     {
+      "id": "gegengleis",
+      "path": [ { "positionM": -700, "depthM": 5 }, { "positionM": -480, "depthM": 5 }, { "positionM": -400, "depthM": 8 }, { "positionM": 130, "depthM": 8 }, { "positionM": 210, "depthM": 5 }, { "positionM": 1560, "depthM": 5 }, { "positionM": 1640, "depthM": 8 }, { "positionM": 2080, "depthM": 8 }, { "positionM": 2160, "depthM": 5 }, { "positionM": 2400, "depthM": 5 } ],
+      "signals": [ { "positionM": 60, "stop": true }, { "positionM": 1340, "stop": false }, { "positionM": 2040, "stop": true } ]
+    },
+    {
       "id": "links-sued",
-      "path": [
-        { "positionM": -600, "depthM": 7 },
-        { "positionM": 90, "depthM": 7 },
-        { "positionM": 150, "depthM": 0 }
-      ],
-      "parked": [{ "consist": "leerzug", "frontM": 84 }]
+      "path": [ { "positionM": -390, "depthM": 8 }, { "positionM": -320, "depthM": 12.5 }, { "positionM": 40, "depthM": 12.5 }, { "positionM": 110, "depthM": 8 } ],
+      "parked": [ { "consist": "leerzug", "frontM": 10 } ],
+      "signals": [ { "positionM": 25, "stop": true } ]
     },
     {
       "id": "rechts-sued",
-      "path": [
-        { "positionM": -600, "depthM": -8 },
-        { "positionM": 150, "depthM": -8 },
-        { "positionM": 210, "depthM": 0 }
-      ],
-      "parked": [{ "consist": "regio-talent", "frontM": 58 }]
+      "path": [ { "positionM": -480, "depthM": 0 }, { "positionM": -410, "depthM": -8 }, { "positionM": 150, "depthM": -8 }, { "positionM": 210, "depthM": 0 } ],
+      "parked": [ { "consist": "regio-talent", "frontM": 58 } ],
+      "signals": [ { "positionM": 120, "stop": true } ]
     },
     {
       "id": "ueberholgleis",
-      "path": [
-        { "positionM": 900, "depthM": 0 },
-        { "positionM": 960, "depthM": -8 },
-        { "positionM": 1210, "depthM": -8 },
-        { "positionM": 1270, "depthM": 0 }
-      ],
-      "parked": [{ "consist": "leerzug", "frontM": 1150 }]
+      "path": [ { "positionM": 900, "depthM": 0 }, { "positionM": 960, "depthM": -8 }, { "positionM": 1210, "depthM": -8 }, { "positionM": 1270, "depthM": 0 } ],
+      "parked": [ { "consist": "leerzug", "frontM": 1150 } ],
+      "signals": [ { "positionM": 1190, "stop": true } ]
     },
     {
       "id": "rechts-nord",
-      "path": [
-        { "positionM": 1560, "depthM": 0 },
-        { "positionM": 1620, "depthM": -7 },
-        { "positionM": 2300, "depthM": -7 },
-        { "positionM": 2360, "depthM": 0 }
-      ]
+      "path": [ { "positionM": 1560, "depthM": 0 }, { "positionM": 1620, "depthM": -7 }, { "positionM": 2230, "depthM": -7 }, { "positionM": 2290, "depthM": 0 } ]
     },
     {
       "id": "links-nord",
-      "path": [
-        { "positionM": 1640, "depthM": 0 },
-        { "positionM": 1700, "depthM": 7 },
-        { "positionM": 2240, "depthM": 7 },
-        { "positionM": 2300, "depthM": 0 }
-      ],
-      "parked": [{ "consist": "kohlezug", "frontM": 2040 }]
+      "path": [ { "positionM": 1650, "depthM": 8 }, { "positionM": 1730, "depthM": 12.5 }, { "positionM": 2030, "depthM": 12.5 }, { "positionM": 2070, "depthM": 8 } ],
+      "parked": [ { "consist": "leerzug", "frontM": 1960 } ],
+      "signals": [ { "positionM": 2015, "stop": true } ]
     },
     {
       "id": "rechts-nord-2",
-      "path": [
-        { "positionM": 1700, "depthM": -7 },
-        { "positionM": 1750, "depthM": -13 },
-        { "positionM": 2230, "depthM": -13 },
-        { "positionM": 2280, "depthM": -7 }
-      ],
-      "parked": [{ "consist": "regio-talent", "frontM": 1850 }]
+      "path": [ { "positionM": 1700, "depthM": -7 }, { "positionM": 1750, "depthM": -13 }, { "positionM": 2130, "depthM": -13 }, { "positionM": 2180, "depthM": -7 } ],
+      "parked": [ { "consist": "regio-talent", "frontM": 1850 } ]
     }
   ],
+  "groundDepthM": 34,
+  "zones": [
+    { "startM": -700, "kind": "feld" },
+    { "startM": -450, "kind": "vorort" },
+    { "startM": 450, "kind": "feld" },
+    { "startM": 900, "kind": "wald" },
+    { "startM": 1450, "kind": "vorort" },
+    { "startM": 2250, "kind": "feld" }
+  ],
   "scenery": [
-    { "kind": "tree", "positionM": -60, "depthM": -13 },
-    { "kind": "fir", "positionM": 95, "depthM": -12 },
-    { "kind": "tree", "positionM": 130, "depthM": -15 },
-    { "kind": "tree", "positionM": 320, "depthM": -12 },
-    { "kind": "fir", "positionM": 340, "depthM": -16 },
-    { "kind": "house", "positionM": 590, "depthM": -18 },
-    { "kind": "fir", "positionM": 680, "depthM": -12 },
-    { "kind": "tree", "positionM": 870, "depthM": -14 },
-    { "kind": "tree", "positionM": 1190, "depthM": -13 },
-    { "kind": "fir", "positionM": 1420, "depthM": -12 },
-    { "kind": "fir", "positionM": 1500, "depthM": -15 },
-    { "kind": "tree", "positionM": 1610, "depthM": -13 }
+    { "kind": "bush", "positionM": -670, "depthM": -9 },
+    { "kind": "tree", "positionM": -506, "depthM": -18 },
+    { "kind": "tree", "positionM": -415, "depthM": -17 },
+    { "kind": "house", "positionM": -311, "depthM": -20 },
+    { "kind": "bush", "positionM": -230, "depthM": -12 },
+    { "kind": "tree", "positionM": -149, "depthM": -14 },
+    { "kind": "house", "positionM": -45, "depthM": -17 },
+    { "kind": "tree", "positionM": 140, "depthM": -18 },
+    { "kind": "house", "positionM": 221, "depthM": -21 },
+    { "kind": "bush", "positionM": 302, "depthM": -13 },
+    { "kind": "tree", "positionM": 406, "depthM": -15 },
+    { "kind": "bush", "positionM": 487, "depthM": -11 },
+    { "kind": "tree", "positionM": 651, "depthM": -13 },
+    { "kind": "fir", "positionM": 933, "depthM": -18 },
+    { "kind": "tree", "positionM": 992, "depthM": -17 },
+    { "kind": "fir", "positionM": 1028, "depthM": -16 },
+    { "kind": "fir", "positionM": 1087, "depthM": -15 },
+    { "kind": "tree", "positionM": 1123, "depthM": -14 },
+    { "kind": "fir", "positionM": 1159, "depthM": -13 },
+    { "kind": "fir", "positionM": 1218, "depthM": -12 },
+    { "kind": "tree", "positionM": 1254, "depthM": -18 },
+    { "kind": "fir", "positionM": 1349, "depthM": -16 },
+    { "kind": "tree", "positionM": 1385, "depthM": -15 },
+    { "kind": "fir", "positionM": 1444, "depthM": -14 },
+    { "kind": "house", "positionM": 1490, "depthM": -17 },
+    { "kind": "bush", "positionM": 1571, "depthM": -9 },
+    { "kind": "tree", "positionM": 1675, "depthM": -18 },
+    { "kind": "house", "positionM": 1756, "depthM": -21 },
+    { "kind": "house", "positionM": 2022, "depthM": -18 },
+    { "kind": "tree", "positionM": 2207, "depthM": -12 },
+    { "kind": "bush", "positionM": 2301, "depthM": -15 }
   ]
 }

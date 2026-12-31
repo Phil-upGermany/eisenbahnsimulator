@@ -1,9 +1,15 @@
 /** Landschaft einer Strecke: Bodenfarbe und zufällige Kulisse je Zone. */
 import type { Graphics } from "pixi.js";
 import type { TrackFile, ZoneKind } from "../../data/schema";
-import { noise } from "../chunk";
+import { sideDepthM, sideSpan, type Span } from "../../data/sideTracks";
 import { SCENERY, type SceneryName } from "../pixelArt/scenery";
-import { sideDepthM, sideSpan, type Project, type Span } from "./projection";
+import type { Project } from "./projection";
+
+/** Feste „Zufallszahl“ zwischen 0 und 1: derselbe Ort sieht immer gleich aus. */
+function noise(seed: number): number {
+  const x = Math.sin(seed * 12.9898) * 43758.5453;
+  return x - Math.floor(x);
+}
 
 /** So viel Platz bleibt zwischen einem Gleis und zufälligen Bäumen und Häusern. */
 const CLEARANCE_M = 3.5;
@@ -150,17 +156,20 @@ export function coverScenery(track: TrackFile): Standing[] {
   const G = track.groundDepthM;
   const depthM = G - COVER_BEFORE_EDGE_M;
   const zones = zonesOf(track);
-  return track.sideTracks.flatMap((side) => {
+  /** Stücke, auf denen ein Gleis schon hinter dem Hügel liegt, aber noch zu sehen wäre. */
+  const hidden = track.sideTracks.flatMap((side) => {
     const span = sideSpan(side);
-    // Der Hügel steht nur dort, wo das Gleis schon hinter ihm liegt.
-    const hidden: number[] = [];
+    const runs: { side: typeof side; fromM: number; toM: number }[] = [];
     for (let x = span.fromM; x <= span.toM; x += 2) {
       const at = sideDepthM(side, x);
-      if (at > depthM + 1.5 && at < G + SUNK_BEHIND_EDGE_M) hidden.push(x);
+      if (at <= depthM + 1.5 || at >= G + SUNK_BEHIND_EDGE_M) continue;
+      const last = runs[runs.length - 1];
+      if (last && last.toM === x - 2) last.toM = x;
+      else runs.push({ side, fromM: x, toM: x });
     }
-    if (hidden.length === 0) return [];
-    const fromM = hidden[0]!;
-    const toM = hidden[hidden.length - 1]!;
+    return runs;
+  });
+  return hidden.flatMap(({ side, fromM, toM }) => {
     const middleM = (fromM + toM) / 2;
     const kind = zones.find((z) => middleM >= z.span.fromM && middleM < z.span.toM)?.kind;
     const inTown = kind === "stadt" || kind === "vorort" || kind === "industrie";
