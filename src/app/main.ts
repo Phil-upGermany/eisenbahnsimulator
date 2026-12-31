@@ -23,9 +23,11 @@ import { STANDSTILL_MPS } from "../sim/cab";
 import type { GradeSection } from "../sim/types";
 import { createCabView } from "../ui/cabView";
 import { createDebugOverlay } from "../ui/debugOverlay";
+import { createGuide } from "../ui/guide";
+import { createMapView } from "../ui/mapView";
 import { setupMenu, type Field } from "../ui/menu";
 import { setupFullscreenButton } from "../ui/screenButtons";
-import { createTrackStrip, stripRangeM } from "../ui/trackStrip";
+import { createTrackStrip, formatDistance, stripRangeM } from "../ui/trackStrip";
 import { fillSelect } from "../ui/trainSelect";
 import { setupZoom } from "../ui/zoomButtons";
 import { readChoice, WAGON_COUNTS } from "./choice";
@@ -41,6 +43,10 @@ const ZOOM_STEP = 1.2;
 const WATCH_VIEW_M = 170;
 /** Führt über die Talbahn und zeigt gleich, wie die Weiche abzweigt. */
 const DEFAULT_TARGET = "Teststadt Nord";
+/** So oft wird die offene Karte neu gezeichnet. */
+const MAP_EVERY_S = 0.1;
+/** So weit hinter dem Haltepunkt gilt das Ziel als verpasst. */
+const MISSED_M = 120;
 
 function element<T extends HTMLElement>(id: string): T {
   const found = document.getElementById(id);
@@ -105,6 +111,16 @@ async function start() {
     scene = createDepthScene(kit, looks, leg);
     app.stage.addChildAt(scene.view, 0);
   };
+  /** Neues Ziel während der Fahrt, aus Karte oder Menü. */
+  const chooseTarget = (name: string) => {
+    if (!journey) return;
+    journey.setTarget(name, simulation.state.positionM);
+    useNewLeg();
+    targetField.value = name;
+    const distanceM = leg.target!.positionM - simulation.state.positionM;
+    showMessage(`Neues Ziel: ${name}, ${formatDistance(distanceM)}`);
+    warnAboutClimb();
+  };
   const camera = createCamera();
   const overlay = createDebugOverlay(element("debug"));
   const renderer = activeRenderer(app);
@@ -164,6 +180,12 @@ async function start() {
       onApply: (next) => (target.hidden = next === "aus"),
     };
   };
+  const targetField: Field = {
+    param: "ziel",
+    control: targetSelect,
+    value: leg.target?.name ?? DEFAULT_TARGET,
+    onApply: chooseTarget,
+  };
   const menu = setupMenu(
     {
       dialog: element("menue"),
@@ -177,13 +199,14 @@ async function start() {
     [
       { param: "strecke", control: trackSelect, value: network?.file.id ?? singleTrack!.id },
       { param: "start", control: startSelect, value: journey?.startName ?? stationNames[0]! },
-      { param: "ziel", control: targetSelect, value: leg.target?.name ?? DEFAULT_TARGET },
+      targetField,
       { param: "zug", control: trainSelect, value: choice.unit.id },
       { param: "wagen", control: wagonSelect, value: String(choice.count) },
       { param: "ladung", control: loadSelect, value: choice.loaded ? "beladen" : "leer" },
       // Gespeichert wird der Wunsch, nicht der Rückfall auf WebGL.
       { param: "renderer", control: rendererSelect, value: wantedRenderer },
       toggleField("zeige-leiste", "leiste", element("leiste")),
+      toggleField("zeige-wegweiser", "wegweiser", element("wegweiser")),
       toggleField("zeige-debug", "fps", element("debug")),
     ],
     updateMenu,
@@ -241,6 +264,7 @@ async function start() {
   const send = (command: Command) => {
     if (command.type === "menu") menu.toggle();
     else if (menu.isOpen) menu.handle(command);
+    else if (command.type === "map") mapView?.toggle();
     else if (command.type === "zoomIn") camera.zoomBy(1 / ZOOM_STEP);
     else if (command.type === "zoomOut") camera.zoomBy(ZOOM_STEP);
     else if (command.type === "zoomAuto") camera.useAuto();
@@ -311,6 +335,26 @@ async function start() {
   );
   const stripRoot = element("leiste");
   const strip = createTrackStrip(stripRoot);
+  const guideRoot = element("wegweiser");
+  const guide = createGuide(guideRoot);
+  const mapView = journey
+    ? createMapView(
+        element("karte"),
+        journey.network.file.sections,
+        journey.stations.map(({ station, section }) => ({
+          name: station.name,
+          sectionId: section.id,
+          positionM: station.positionM,
+        })),
+        (name) => {
+          mapView?.close();
+          chooseTarget(name);
+        },
+      )
+    : null;
+  const mapButton = element("karte-auf");
+  mapButton.hidden = !journey;
+  mapButton.addEventListener("click", () => send({ type: "map" }));
 
   setupZoom(element("zoom"), element("spiel"), send);
   setupFullscreenButton(element<HTMLButtonElement>("vollbild"));
@@ -331,6 +375,7 @@ async function start() {
   let reportedHalt: string | null = journey?.startName ?? leg.track.stations[0]!.name;
 
   let rangeM = stripRangeM(0);
+  let mapAgeS = 0;
   app.ticker.add((ticker) => {
     const frameS = ticker.elapsedMS / 1000;
     measure(frameS);
@@ -375,10 +420,42 @@ async function start() {
     if (!halt) reportedHalt = null;
     else if (Math.abs(state.speedMps) <= STANDSTILL_MPS && reportedHalt !== halt.station.name) {
       reportedHalt = halt.station.name;
-      showMessage(describeHalt(halt), false, 6);
+      const atTarget = leg.target?.name === halt.station.name;
+      if (atTarget) journey?.arrive();
+      showMessage(
+        describeHalt(halt) + (atTarget ? ". Ziel erreicht! Neues Ziel auf der Karte wählen" : ""),
+        false,
+        atTarget ? 10 : 6,
+      );
+    }
+
+    if (journey && leg.target && frontM > leg.target.positionM + MISSED_M) {
+      const { name } = leg.target;
+      journey.setTarget(name, frontM);
+      useNewLeg();
+      showMessage(`${name} verpasst. Der Weg führt jetzt noch einmal herum.`, false, 8);
     }
 
     const limitKmh = speedLimitAt(track.speedLimits, frontM);
+    const signals =
+      cab.direction === -1 ? [] : signalsAhead(track.signals, simulation.signals, frontM);
+    // Weichen hinter dem Ziel würden nur verwirren.
+    const lastM = leg.target?.positionM ?? Infinity;
+    const nextTurn = leg.turns.find((t) => t.positionM > frontM && t.positionM < lastM);
+    if (!guideRoot.hidden) {
+      guide.update({
+        target: journey
+          ? leg.target && { name: leg.target.name, distanceM: leg.target.positionM - frontM }
+          : undefined,
+        turn: nextTurn ? { ...nextTurn, distanceM: nextTurn.positionM - frontM } : null,
+        signal: signals[0] ?? null,
+      });
+    }
+    mapAgeS += frameS;
+    if (journey && mapView?.isOpen && mapAgeS > MAP_EVERY_S) {
+      mapAgeS = 0;
+      mapView.update(journey.mapState(simulation.ring, simulation.npcs, frontM));
+    }
     cabView.update(cab, {
       speedKmh: Math.abs(state.speedMps) * 3.6,
       limitKmh,
@@ -395,7 +472,6 @@ async function start() {
       // Die Reichweite folgt dem Tempo weich, damit die Marken nicht springen.
       const wantedM = stripRangeM(Math.abs(state.speedMps) * 3.6);
       rangeM += (wantedM - rangeM) * (1 - Math.exp(-frameS));
-      const signals = direction === 1 ? signalsAhead(track.signals, simulation.signals, frontM) : [];
       // Nach dem Vorsignal bleibt das Hauptsignal immer auf der Leiste.
       const nextSignal = signals[0];
       const shownM =
@@ -405,6 +481,13 @@ async function start() {
       const items = [
         ...itemsAhead(track, frontM, direction, shownM),
         ...signals.filter((s) => s.distanceM <= shownM),
+        ...(direction === 1 ? leg.turns : [])
+          .map(({ positionM, turn, label }) => ({
+            kind: "turn" as const,
+            distanceM: positionM - frontM,
+            label: `${turn === "left" ? "↰" : turn === "right" ? "↱" : "↑"} ${label}`,
+          }))
+          .filter((t) => t.distanceM > 0 && t.distanceM <= shownM),
       ];
       let farStation = null;
       if (!items.some((i) => i.kind === "station")) {

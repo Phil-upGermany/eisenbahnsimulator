@@ -12,6 +12,7 @@ export const SETTING_NAMES = [
   "ladung",
   "renderer",
   "leiste",
+  "wegweiser",
   "fps",
   "strecke",
   "start",

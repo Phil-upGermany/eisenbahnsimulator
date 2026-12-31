@@ -33,6 +33,7 @@ import type { MovingTrain, ParkedTrain } from "../render/depth/depthScene";
 import { coverScenery, randomScenery, type Standing } from "../render/depth/landscape";
 import { npcDirection, type NpcView } from "../sim/npc";
 import type { RingTrain } from "../sim/ring";
+import type { MapState, Spot } from "../ui/mapView";
 import type { Crossing, RideOptions, RideRoute } from "./simulation";
 
 type LooksOf = (consistId: string) => VehicleLook[];
@@ -249,6 +250,46 @@ export function createNetworkJourney(
       if (leg.track.endM - frontM > EXTEND_BEFORE_M) return false;
       plan(frontM);
       return true;
+    },
+    /** Am Ziel angekommen: Der Fahrweg bleibt, nur das Ziel entfällt. */
+    arrive() {
+      targetStation = null;
+      leg.target = null;
+    },
+    /** Alles für die Karte. */
+    mapState(ringM: number[], npcs: NpcView[], frontM: number): MapState {
+      const spotOn = (positionM: number): Spot => {
+        const here = placedAt(placed, positionM);
+        return {
+          sectionId: here.section.id,
+          positionM: positionM - here.startM + here.section.fromM,
+        };
+      };
+      const spotOnRing = (m: number): Spot => {
+        const ids = network.file.ring;
+        const id = ids.filter((s) => ring.offsets.get(s)! <= m).pop() ?? ids[0]!;
+        return { sectionId: id, positionM: m - ring.offsets.get(id)! + network.sections.get(id)!.fromM };
+      };
+      const goalM = leg.target?.positionM ?? frontM;
+      return {
+        own: spotOn(frontM),
+        trains: [
+          ...ringM.map((m, i) => ({ ...ringTrains[i]!, spot: spotOnRing(m) })),
+          ...leg.npcs.map(({ id, name }, i) => ({
+            id,
+            name,
+            spot: npcs[i]!.visible ? spotOn(npcs[i]!.frontM) : null,
+          })),
+        ],
+        route: placed
+          .filter((p) => p.startM < goalM && placedEndM(p) > frontM)
+          .map((p) => ({
+            sectionId: p.section.id,
+            fromM: Math.max(frontM, p.startM) - p.startM + p.section.fromM,
+            toM: Math.min(goalM, placedEndM(p)) - p.startM + p.section.fromM,
+          })),
+        target: leg.target?.name ?? null,
+      };
     },
     /** Lage der Ringzüge auf dem Fahrweg. */
     ringViews(ringM: number[], frontM: number): NpcView[] {

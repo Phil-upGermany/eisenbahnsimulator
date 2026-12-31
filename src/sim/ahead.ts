@@ -13,7 +13,7 @@ export interface LineData {
 export type Aspect = "stop" | "go" | "unknown";
 
 export interface AheadItem {
-  kind: "station" | "limit" | "grade" | "signal";
+  kind: "station" | "limit" | "grade" | "signal" | "turn";
   aspect?: Aspect;
   distanceM: number;
   label: string;

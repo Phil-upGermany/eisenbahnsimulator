@@ -104,6 +104,8 @@ button[aria-pressed="true"] { background: #1c6dd0; }
 .marke.signal span { bottom: 9px; font-weight: 700; }
 .marke.grade b { width: 2px; height: 8px; background: #fff; }
 .marke.grade span { top: 26px; }
+.marke.turn b { width: 8px; height: 8px; background: #ffd23f; box-shadow: 0 0 0 1px #000; }
+.marke.turn span { top: 26px; color: #ffd23f; }
 .fern { color: #9fdcff; white-space: nowrap; }
 .fern:empty { display: none; }
 /* Der eigene Zug am Anfang der Leiste. */
@@ -124,6 +126,68 @@ button[aria-pressed="true"] { background: #1c6dd0; }
 }
 .ende { position: absolute; right: 0; bottom: 6px; opacity: 0.8; }
 
+/* ---------- Wegweiser: oben zwischen Messwerten und Knöpfen ---------- */
+#wegweiser {
+  position: fixed;
+  top: max(8px, env(safe-area-inset-top));
+  left: 250px;
+  right: 390px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 13px;
+  line-height: 1.25;
+  text-align: center;
+  text-shadow: 0 0 3px #000, 0 0 3px #000, 0 0 2px #000;
+  pointer-events: none;
+}
+#wegweiser strong { color: #bdf5c8; }
+#wegweiser > * { white-space: nowrap; }
+#wegweiser .stop { color: #ff9a8f; }
+#wegweiser .go { color: #8dee9f; }
+
+/* ---------- Karte ---------- */
+#karte {
+  position: fixed;
+  top: 66px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(860px, 94vw);
+  height: calc(100vh - 76px - clamp(170px, 44vh, 240px));
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  padding: 6px 8px;
+  border: 1px solid #4a515e;
+  border-radius: 10px;
+  background: #141a22e8;
+  z-index: 2;
+}
+#karte .titel { margin: 0; font-size: 12px; text-align: center; color: #cfd4dc; }
+.kartenbild { flex: 1; min-height: 0; }
+.kartenbild svg { display: block; width: 100%; height: 100%; }
+.kartenbild polyline { fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.kartenbild .strecke { stroke: #6b7686; stroke-width: 4px; }
+.kartenbild .weg { stroke: #3aa0ff; stroke-width: 6px; }
+.kartenbild text {
+  font-size: 12px;
+  fill: #fff;
+  stroke: #141a22;
+  stroke-width: 3px;
+  paint-order: stroke;
+}
+.bahnhof { cursor: pointer; }
+.bahnhof .flaeche { fill: transparent; }
+.bahnhof .punkt { fill: #141a22; stroke: #fff; stroke-width: 2.5px; }
+.bahnhof.ziel .punkt { fill: #3aa0ff; }
+.bahnhof.ziel text { fill: #8fcbff; font-weight: 700; }
+.zug circle { fill: #ff6a55; stroke: #000; stroke-width: 1px; }
+.zug text { font-size: 10px; fill: #ffb3a7; text-anchor: middle; }
+.zug, .eigener { pointer-events: none; }
+.eigener circle { fill: #ffd23f; stroke: #000; stroke-width: 1.5px; }
+.eigener text { fill: #ffd23f; font-weight: 700; text-anchor: middle; }
+
 #hinweis {
   position: fixed;
   top: 116px;
@@ -138,6 +202,8 @@ button[aria-pressed="true"] { background: #1c6dd0; }
   font-size: 14px;
   pointer-events: none;
 }
+/* Meldungen bleiben auch über der Karte lesbar. */
+#hinweis { z-index: 3; }
 #hinweis.warnung { background: #8f1d13ee; }
 #steigungswarnung { color: #ffb09a; font-weight: 700; }
 
@@ -322,6 +388,8 @@ dialog select.waehlt { background: #1c6dd0; }
   .balken .bahn { grid-column: 1 / -1; grid-row: 2; height: 6px; }
   .balken strong { grid-column: 2; grid-row: 1; }
   #leiste { top: 52px; }
+  #karte { top: 54px; height: calc(100vh - 58px - 148px); padding: 2px 8px; }
+  #wegweiser { left: 244px; right: 382px; font-size: 11px; }
 }
 
 #querformat { display: none; }

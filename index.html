@@ -14,11 +14,14 @@
       <button type="button" data-zoom="zoomOut" aria-label="Herauszoomen">−</button>
       <button type="button" data-zoom="zoomAuto">Auto</button>
     </div>
+    <button id="karte-auf" type="button">Karte</button>
     <button id="menue-auf" type="button" aria-label="Menü">☰</button>
     <button id="vollbild" type="button">Vollbild</button>
   </div>
+  <div id="wegweiser"></div>
   <div id="leiste"></div>
   <div id="pult"></div>
+  <section id="karte" aria-label="Karte" hidden></section>
   <div id="hinweis" role="status" hidden></div>
   <dialog id="menue">
     <h2>Menü</h2>
@@ -39,9 +42,10 @@
       </select>
     </div>
     <p id="steigungswarnung" hidden></p>
-    <p>Eine andere Strecke, Start, Ziel, Zug oder Grafik startet die Fahrt neu.
+    <p>Strecke, Start, Zug, Wagen oder Grafik zu ändern startet die Fahrt neu. Ein neues Ziel gilt sofort.
       <span id="grafik-aktiv"></span></p>
     <label><input id="zeige-leiste" type="checkbox"> Streckenleiste anzeigen</label>
+    <label><input id="zeige-wegweiser" type="checkbox"> Wegweiser anzeigen</label>
     <label><input id="zeige-debug" type="checkbox"> Messwerte (FPS) anzeigen</label>
     <button id="messen" type="button">60-FPS-Messung starten (20 s)</button>
     <p id="messergebnis" role="status" hidden></p>
@@ -56,6 +60,7 @@
       <tr><th>AFB-Tempo</th><td>V/C</td><td>Kreuz hoch/runter</td></tr>
       <tr><th>Schnellbremsung</th><td>Rücktaste</td><td>B</td></tr>
       <tr><th>Zoom</th><td>+ / − / 0, Mausrad</td><td>RT/LT, rechter Stick drücken</td></tr>
+      <tr><th>Karte</th><td>M</td><td>X</td></tr>
       <tr><th>Menü</th><td>Esc</td><td>Start</td></tr>
     </table>
   </dialog>

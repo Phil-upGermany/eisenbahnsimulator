@@ -6,6 +6,7 @@ export type Command =
   | { type: "zoomIn" }
   | { type: "zoomOut" }
   | { type: "zoomAuto" }
+  | { type: "map" }
   | { type: "menu" };
 
 export type Send = (command: Command) => void;
@@ -42,6 +43,7 @@ export const ACTIONS = {
   zoomIn: held({ type: "zoomIn" }),
   zoomOut: held({ type: "zoomOut" }),
   zoomAuto: once({ type: "zoomAuto" }),
+  map: once({ type: "map" }),
   menu: once({ type: "menu" }),
 } satisfies Record<string, Action>;
 

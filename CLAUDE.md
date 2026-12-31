@@ -11,7 +11,7 @@ Vision: `docs/PROJEKTBESCHREIBUNG.md`. Bei Widersprüchen gilt diese Datei
 - Keine Komplettneuschreibungen, keine neuen Abhängigkeiten ohne Rückfrage.
 - Größere Änderungen erst besprechen.
 - `src/sim` importiert weder PixiJS noch DOM; SI-Einheiten, Einheit im Namen (`speedMps`).
-- Fahrzeuge, Wagen, Führerstände und Strecken sind Datendateien mit geprüftem Schema.
+- Fahrzeuge, Wagen, Führerstände, Strecken und Netze sind Datendateien mit geprüftem Schema.
   Ein neues Fahrzeug braucht keine Änderung am Kerncode.
 - Fahrzeugdaten recherchieren, Quelle in der Datendatei, Schätzungen markieren.
 - Keine Logos oder fremden Grafiken ohne Nutzungsrecht (Repository ist öffentlich).
@@ -92,8 +92,7 @@ Danach: zehn Speicherplätze mit Export/Import, einfachere Entspannt-Modi.
 - [x] Erste Version vollständig und am PC und Handy getestet (2026-12-30: PC 165 FPS, Handy 121 FPS)
 - [ ] **Ausbau 1: Prototyp Kurven und Vordergrund** (Teststrecke im Menü wählbar, noch nicht
       vom Nutzer bewertet). Danach: erfundener Demo-Bahnhof, Weichen, Sound, andere Züge, NPCs
-  - `src/render/depth/` zeichnet Strecken mit `curves`, `sideTracks` oder `scenery`;
-    Geislingen nutzt weiter `scene.ts`. Bewährt sich der Prototyp, beides zusammenführen
+  - `src/render/depth/` zeichnet alle Strecken (die alte flache Darstellung ist entfernt)
   - Kurven (Wunsch des Nutzers): Gleise bleiben waagerecht, zum Bildrand hin wird in
     Linkskurven alles kleiner, in Rechtskurven größer. Nur noch eine Stärke (früher
     „schwach“); unter 90 m Sicht wird die Biegung nicht stärker (2026-12-31)
@@ -116,6 +115,22 @@ Danach: zehn Speicherplätze mit Export/Import, einfachere Entspannt-Modi.
   - Stilvorbild für Züge ist ein Bild des Nutzers (DB-Farben, viele Details): Vectron und
     Güterwagen danach neu gezeichnet (`pixelArt/freight.ts`), statt Logo steht „193“ an der Lok
   - Stärke der Kurven, Kameraabstand und Durchzoom-Schwellen sind frei gewählt
+- [ ] **Ausbau 3: Netz** „Ring mit fünf Städten“ (33,5 km Ring aus Demo-Strecke, Geislingen und
+      Teststrecke, dazu die flache Talbahn als Abkürzung). Noch nicht vom Nutzer bewertet
+  - `content/networks/`: Abschnitte aus Streckendateien, Nachfolger, Kartenlinien, Ringzüge.
+    Strecken mit weniger als zwei Bahnhöfen sind reine Verbindungen und nicht einzeln wählbar
+  - `src/data/route.ts` setzt Abschnitte zu einem durchgehenden Fahrweg zusammen (kürzester Weg),
+    `src/app/journey.ts` legt ihn bei neuem Ziel neu und verlängert ihn unterwegs. Kennungen
+    im Fahrweg heißen `id@n`. Unter 700 m vor einer Weiche liegt sie fest
+  - An Abschnittsgrenzen müssen Höhe und Lage aller Gleise zusammenpassen (Test in
+    `tests/network.test.ts`); Kreuzungen mit dem Gegengleis werden selbst gefunden und gesichert
+  - Ringzüge (`src/sim/ring.ts`) fahren dauerhaft in Gegenrichtung, halten Abstand und warten vor
+    belegten Kreuzungen. Sie beachten die gezeichneten Signale nicht. Ausgelöste Züge
+    (`npcTrains`) gibt es weiterhin zusätzlich
+  - Gefahren wird nur in einer Richtung um den Ring; Gegenrichtung kommt später
+  - Verbindungsstrecken, Talbahn und Ringzüge sind erfunden; Geislingen hat dafür angenommene
+    Nebengleise, Kurven und Landschaft bekommen
+  - Karte (`src/ui/mapView.ts`, Taste M, Gamepad X) und Wegweiser (`src/ui/guide.ts`)
 
 ### Regeln für den Vordergrund (vom Nutzer, bei Richtung V die rechte Zugseite)
 - Nichts dauerhaft halb durchsichtig. Ein Zug davor darf den eigenen kurz verdecken; den

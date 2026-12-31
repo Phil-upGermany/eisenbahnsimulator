@@ -57,6 +57,18 @@ export interface RideOptions {
 const WATCH_RANGE_M = 250;
 /** So weit vor dem Vorsignal wird der Fahrweg über eine Weiche angefordert. */
 const REQUEST_M = 400;
+/** Züge, die so weit hinter dem Start losgefahren wären, sind schon weg. */
+const LONG_AGO_M = 1000;
+
+/** Anfangszustand der Signale; was hinter der Zugspitze liegt, ist schon erledigt. */
+const freshSignals = (signals: Signal[], frontM: number, random: () => number) =>
+  createSignalStates(signals, random).map((state, i) =>
+    signals[i]!.positionM < frontM ? { stop: false, remainingS: 0 } : state,
+  );
+const freshNpcs = (npcs: NpcSpec[], frontM: number) =>
+  createNpcStates(npcs).map((state, i) =>
+    npcs[i]!.triggerM < frontM - LONG_AGO_M ? { ...state, phase: "gone" as const } : state,
+  );
 
 /** Führt die Physik im festen Takt aus und hält den Zug auf der Strecke. */
 export function createSimulation(
@@ -68,9 +80,9 @@ export function createSimulation(
   { startM = firstTrack.stations[0]!.positionM, ring, crossings = new Map() }: RideOptions = {},
 ) {
   let route: RideRoute = { track: firstTrack, npcs: firstNpcs, crossings };
-  let npcStates = createNpcStates(route.npcs);
+  let npcStates = freshNpcs(route.npcs, startM);
   let previousNpcs = npcStates;
-  let signalStates = createSignalStates(route.track.signals, random);
+  let signalStates = freshSignals(route.track.signals, startM, random);
   let ringStates = createRingStates(ring?.trains ?? []);
   let previousRing = ringStates;
   /** Wer welche Kreuzung mit dem Gegengleis belegt. */
@@ -196,10 +208,12 @@ export function createSimulation(
       const signals = new Map(route.track.signals.map((s, i) => [s.id, signalStates[i]!]));
       const trains = new Map(route.npcs.map((n, i) => [n.id, npcStates[i]!]));
       route = next;
-      signalStates = createSignalStates(next.track.signals, random).map(
+      signalStates = freshSignals(next.track.signals, current.positionM, random).map(
         (fresh, i) => signals.get(next.track.signals[i]!.id) ?? fresh,
       );
-      npcStates = createNpcStates(next.npcs).map((fresh, i) => trains.get(next.npcs[i]!.id) ?? fresh);
+      npcStates = freshNpcs(next.npcs, current.positionM).map(
+        (fresh, i) => trains.get(next.npcs[i]!.id) ?? fresh,
+      );
       previousNpcs = npcStates;
       npcView = viewOf(1);
       releaseLocks();

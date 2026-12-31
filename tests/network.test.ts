@@ -1,11 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { createNetworkJourney } from "../src/app/journey";
-import { loadNetworks, loadTracks } from "../src/data/load";
+import { createSimulation } from "../src/app/simulation";
+import { loadCabs, loadNetworks, loadTracks, loadTrains, loadWagons } from "../src/data/load";
+import { buildCab, buildTrain } from "../src/data/toTrain";
 import { buildNetwork, gradesBetween, networkStations, trackOf } from "../src/data/route";
 import { sideDepthM, sideSpan } from "../src/data/sideTracks";
 import { steepestPermille } from "../src/sim/climb";
 import { createRingStates, isZoneBusy, stepRing, wrap } from "../src/sim/ring";
 import { elevationAtM } from "../src/sim/track";
+import { guideTexts } from "../src/ui/guide";
+import { pointAt, slice } from "../src/ui/mapGeometry";
 import { drive, looksOf } from "./driver";
 
 const network = buildNetwork(loadNetworks()[0]!, loadTracks());
@@ -148,6 +152,22 @@ describe("Gegenverkehr auf dem Ring", () => {
   });
 });
 
+describe("Start mitten im Netz", () => {
+  it("lässt Signale und Züge in Ruhe, die schon hinter einem liegen", () => {
+    for (const start of names) {
+      const { leg, options } = journey(start, "Rheinfurt Hbf");
+      const cab = buildCab(loadCabs()[0]!);
+      const train = buildTrain(loadTrains()[0]!, { wagon: loadWagons()[0]!, count: 0, loaded: false });
+      const simulation = createSimulation(train, leg.track, cab, () => 0, leg.npcs, options);
+      simulation.command({ type: "set", lever: "trainBrake", value: 1 });
+      for (let t = 0; t < 60; t += 0.2) simulation.advance(0.2);
+      for (const { signal } of simulation.takeEvents()) {
+        expect(signal.positionM, `${start}: ${signal.id}`).toBeGreaterThan(options.startM!);
+      }
+    }
+  });
+});
+
 describe("Testfahrten im Netz", () => {
   it.each([
     ["über die Talbahn, 40 beladene Wagen", "Rheinfurt Hbf", "Teststadt Nord", "vectron-193", 40, 0.99, "einfahrt-dreieck@2"],
@@ -180,10 +200,57 @@ describe("Testfahrten im Netz", () => {
       },
       limitS: 3600,
     });
-    console.info(_n, Math.round(result.timeS), "s, begegnet:", result.met.join(" "), "gewartet:", result.waitedAt.join(" "));
     expect(result.collisions).toEqual([]);
     expect(result.events.filter((e) => e.startsWith("passedAtStop"))).toEqual([]);
     expect(result.timeS).toBeLessThan(3000);
     expect(result.met.some((id) => id.startsWith("ring-"))).toBe(true);
   }, 30_000);
+});
+
+describe("Karte und Wegweiser", () => {
+  it("liegt auf der Karte an jeder Weiche Ende an Anfang", () => {
+    for (const section of file.sections) {
+      for (const { to } of section.next) {
+        expect(network.sections.get(to)!.map[0], `${section.id} → ${to}`).toEqual(section.map[section.map.length - 1]);
+      }
+    }
+  });
+
+  it("schneidet den Weg an den richtigen Stellen aus", () => {
+    const line = [[0, 0], [10, 0], [10, 30]] as const;
+    expect(pointAt(line, 0)).toEqual([0, 0]);
+    expect(pointAt(line, 0.5)).toEqual([10, 10]);
+    expect(pointAt(line, 1)).toEqual([10, 30]);
+    expect(slice(line, 0.125, 0.5)).toEqual([[5, 0], [10, 0], [10, 10]]);
+  });
+
+  it("zeigt den eigenen Zug, alle Ringzüge und den Weg bis zum Ziel", () => {
+    const j = journey("Rheinfurt Hbf", "Talmühle");
+    const ringM = j.ringTrains.map((t) => t.startM);
+    const hidden = j.leg.npcs.map(() => ({ visible: false, frontM: 0 }));
+    const state = j.mapState(ringM, hidden, 5000);
+    expect(state.own).toEqual({ sectionId: "rheinfurt", positionM: 5000 });
+    expect(state.route).toEqual([
+      { sectionId: "rheinfurt", fromM: 5000, toM: 6430 },
+      { sectionId: "talbahn", fromM: 0, toM: 2000 },
+    ]);
+    const seen = state.trains.filter((t) => t.spot).map((t) => [t.id, t.spot]);
+    expect(seen).toEqual(file.trains.map((t) => [t.id, { sectionId: t.section, positionM: t.startM }]));
+    j.arrive();
+    expect(j.mapState(ringM, hidden, 5000).target).toBeNull();
+  });
+
+  it("nennt Ziel, Weiche und Signal", () => {
+    const signal = { kind: "signal" as const, aspect: "stop" as const, distanceM: 804, label: "Abzweig Hafen" };
+    expect(
+      guideTexts({
+        target: { name: "Talmühle", distanceM: 12340 },
+        turn: { turn: "left", label: "Talbahn", distanceM: 1240 },
+        signal,
+      }),
+    ).toEqual(["✓ Nach Talmühle · 12,3 km", "↰ Talbahn 1,2 km", "Signal Abzweig Hafen 800 m (rot)"]);
+    const [passed] = guideTexts({ target: { name: "Talmühle", distanceM: -110 }, turn: null, signal: null });
+    expect(passed).toBe("Talmühle überfahren: 110 m zurück");
+    expect(guideTexts({ target: undefined, turn: null, signal: null })).toEqual(["", "", "kein Signal voraus"]);
+  });
 });

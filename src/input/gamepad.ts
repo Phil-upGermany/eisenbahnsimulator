@@ -5,6 +5,7 @@ import { createRepeater } from "./repeater";
 const BUTTONS: Record<number, ActionName> = {
   0: "driveZero", // A
   1: "emergency", // B
+  2: "map", // X
   3: "afbToggle", // Y
   4: "directRelease", // LB
   5: "directApply", // RB
