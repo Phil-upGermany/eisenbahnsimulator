@@ -30,6 +30,7 @@ export const SCENERY_NAMES = [
   "factory",
   "silo",
   "windmill",
+  "hill",
 ] as const;
 
 export type SceneryName = (typeof SCENERY_NAMES)[number];

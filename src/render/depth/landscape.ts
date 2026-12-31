@@ -137,6 +137,47 @@ function isTaken(track: TrackFile, { name, positionM, depthM }: Standing): boole
 export const buildingPositionM = (station: TrackFile["stations"][number]) =>
   station.positionM - station.platformLengthM * 0.25;
 
+/** So weit vor der hinteren Bodenkante steht, was ein verschwindendes Gleis verdeckt. */
+const COVER_BEFORE_EDGE_M = 5;
+/** So weit hinter der Kante ist ein Zug ganz versunken. */
+const SUNK_BEHIND_EDGE_M = 12;
+
+/**
+ * Wo ein Gleis hinter die Bodenkante läuft, sähe man sonst sein Ende. Davor kommt ein
+ * bewaldeter Hügel, in der Stadt eine Häuserzeile.
+ */
+export function coverScenery(track: TrackFile): Standing[] {
+  const G = track.groundDepthM;
+  const depthM = G - COVER_BEFORE_EDGE_M;
+  const zones = zonesOf(track);
+  return track.sideTracks.flatMap((side) => {
+    const span = sideSpan(side);
+    // Der Hügel steht nur dort, wo das Gleis schon hinter ihm liegt.
+    const hidden: number[] = [];
+    for (let x = span.fromM; x <= span.toM; x += 2) {
+      const at = sideDepthM(side, x);
+      if (at > depthM + 1.5 && at < G + SUNK_BEHIND_EDGE_M) hidden.push(x);
+    }
+    if (hidden.length === 0) return [];
+    const fromM = hidden[0]!;
+    const toM = hidden[hidden.length - 1]!;
+    const middleM = (fromM + toM) / 2;
+    const kind = zones.find((z) => middleM >= z.span.fromM && middleM < z.span.toM)?.kind;
+    const inTown = kind === "stadt" || kind === "vorort" || kind === "industrie";
+    const { widthM } = SCENERY[inTown ? "apartments" : "hill"];
+    // Häuser stehen Wand an Wand, Hügel gehen ineinander über.
+    const stepM = inTown ? widthM : widthM * 0.6;
+    const count = Math.max(Math.ceil((toM - fromM - widthM) / stepM) + 1, 1);
+    // Bündig an der Stelle, an der das Gleis dahinter verschwindet; der Rest ragt nach außen.
+    const comesOutAtEnd = sideDepthM(side, toM) < sideDepthM(side, fromM);
+    return Array.from({ length: count }, (_, i) => ({
+      name: inTown ? ("apartments" as const) : ("hill" as const),
+      positionM: comesOutAtEnd ? toM - widthM / 2 - i * stepM : fromM + widthM / 2 + i * stepM,
+      depthM: depthM - (inTown ? 0 : (i % 2) * 0.4),
+    }));
+  });
+}
+
 /** Zufällige, aber bei jedem Start gleiche Kulisse hinter dem Gleis. */
 export function randomScenery(track: TrackFile): Standing[] {
   const found: Standing[] = [];

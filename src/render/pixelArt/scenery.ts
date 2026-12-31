@@ -17,6 +17,7 @@ export const SCENERY: Record<SceneryName, { widthM: number; heightM: number }> =
   factory: { widthM: 36, heightM: 15 },
   silo: { widthM: 12, heightM: 18 },
   windmill: { widthM: 26, heightM: 46 },
+  hill: { widthM: 64, heightM: 17 },
 };
 
 /** Zeichnet ein Ding in der Größe w × h (16 Bildpunkte je Meter). */

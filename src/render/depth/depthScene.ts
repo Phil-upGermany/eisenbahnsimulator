@@ -17,12 +17,20 @@ import { SCENERY } from "../pixelArt/scenery";
 import { VEHICLE_HEIGHT_M } from "../pixelArt/vehicles";
 import { drawDistant, drawMain } from "../signalView";
 import { createStationSigns } from "../stationSigns";
-import { buildingPositionM, drawGround, randomScenery, zonesOf, type Standing } from "./landscape";
+import {
+  buildingPositionM,
+  coverScenery,
+  drawGround,
+  randomScenery,
+  zonesOf,
+  type Standing,
+} from "./landscape";
 import {
   createProjection,
+  deadEnds,
+  openSideSpan,
   passViewM,
   sideDepthM,
-  sideSpan,
   type DepthAt,
   type Project,
   type SideTrack,
@@ -50,6 +58,10 @@ const WIRE_M = 4.95;
 const PLATFORM_M = 0.55;
 const ROOF_M = 4.3;
 const WALL_M = 3;
+/** Anteil der Bildhöhe unterhalb des eigenen Gleises. */
+const BELOW_RAIL = 0.1;
+/** Wie steil man von oben schaut: Abstand Gleis–Horizont im Verhältnis zur Höhe darüber. */
+const TILT = 0.8;
 /** Vordere Kante des Bahnsteigs am eigenen Gleis. */
 const OWN_PLATFORM_DEPTH_M = 1.8;
 /** Wie schnell etwas beim Vorbeifahren der Kamera verschwindet (je Sekunde). */
@@ -106,6 +118,7 @@ export async function createDepthScene(
   const scenery: Standing[] = [
     ...track.scenery.map(({ kind, positionM, depthM }) => ({ name: kind, positionM, depthM })),
     ...randomScenery(track),
+    ...coverScenery(track),
   ];
   const isFront = (side: SideTrack) => side.path.some((p) => p.depthM < 0);
   const front = [
@@ -147,11 +160,15 @@ export async function createDepthScene(
         fromM: Infinity,
         toM: Infinity,
         draw(project, boost) {
-          strip.update(leftM, rightM, (x) => {
-            const depthM = depthAt(x);
-            const point = project(x, Math.min(depthM, groundM), 0, boost);
-            return { ...point, hiddenM: Math.max(depthM - groundM, 0) * SLOPE };
-          });
+          const [leftDepthM, rightDepthM] = [depthAt(leftM), depthAt(rightM)];
+          strip.update(
+            project(leftM, Math.min(leftDepthM, groundM), 0, boost),
+            project(rightM, Math.min(rightDepthM, groundM), 0, boost),
+            (part) => {
+              const depthM = leftDepthM + (rightDepthM - leftDepthM) * part;
+              return Math.max(depthM - groundM, 0) * SLOPE;
+            },
+          );
         },
       });
       return {
@@ -320,6 +337,27 @@ export async function createDepthScene(
     }
   }
 
+  // Prellböcke, wo ein Gleis sichtbar aufhört
+  for (const { side, positionM, facing } of deadEnds(track)) {
+    const g = new Graphics();
+    // Der Balken steht am Gleisende, die Stütze dahinter.
+    g.poly([0, 0, 0, -1.1, facing * 1.4, 0]).fill(0x4b515a);
+    g.rect(-0.25, -1.45, 0.5, 0.6).fill(0xc8322b);
+    g.rect(-0.25, -1.25, 0.5, 0.2).fill(0xf2f2f2);
+    const depthM = sideDepthM(side, positionM) + 0.4;
+    add({
+      view: g,
+      depthM,
+      fromM: positionM - 2,
+      toM: positionM + 2,
+      draw(project, boost) {
+        const p = project(positionM, depthM, 0, boost);
+        g.position.set(p.x, p.y);
+        g.scale.set(p.size);
+      },
+    });
+  }
+
   // Masten und Fahrdraht des eigenen Gleises, vor dem Bahnsteig und hinter dem Zug
   const catenary = new Graphics();
   add({
@@ -389,10 +427,10 @@ export async function createDepthScene(
       lookAhead = 0,
     ) {
       const centreM = cameraCentreM(frontM, trainLengthM, viewWidthM, heading, lookAhead);
-      // Unter dem Gleis bleibt etwas Platz für das, was davor steht.
-      const railY = screenH - Math.max(44, screenH * 0.2);
+      // Unter dem Gleis nur so viel Platz, wie die Gleise davor brauchen: Oben gibt es mehr zu sehen.
+      const railY = screenH - Math.max(28, screenH * BELOW_RAIL);
       // Hohe Kamera, damit Nebengleise und Weichen gut zu unterscheiden sind.
-      const dropPx = railY * 0.8;
+      const dropPx = railY * TILT;
       const { project, visibleSpan } = createProjection({
         screenW,
         railY,
@@ -421,9 +459,9 @@ export async function createDepthScene(
       drawGround(ground, project, track, widest, screenH + 600, stepM);
 
       // Weiter vorn als das liegt ein Gleis unterhalb des Bildes.
-      const nearestM = -0.55 * viewWidthM;
+      const nearestM = -0.3 * viewWidthM;
       const sides = track.sideTracks.flatMap((side) => {
-        const span = overlap(sideSpan(side), widest);
+        const span = overlap(openSideSpan(track, side), widest);
         if (span.toM <= span.fromM) return [];
         const whole: Rails = { span, depthAt: (x) => sideDepthM(side, x) };
         return partsWithin(whole, nearestM, groundM, stepM);

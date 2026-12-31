@@ -1,3 +1,4 @@
+import { Texture } from "pixi.js";
 import { describe, expect, it } from "vitest";
 import { loadConsists, loadTracks, loadTrains, loadWagons } from "../src/data/load";
 import { looksOfConsist } from "../src/data/toTrain";
@@ -12,6 +13,8 @@ import {
   type Curve,
   type ViewSetup,
 } from "../src/render/depth/projection";
+import { coverScenery } from "../src/render/depth/landscape";
+import { createStripMesh } from "../src/render/depth/stripMesh";
 import { npcDirection } from "../src/sim/npc";
 import { SCENERY } from "../src/render/pixelArt/scenery";
 
@@ -140,6 +143,20 @@ describe("Weitere Gleise", () => {
   });
 });
 
+describe("Wagen", () => {
+  it("bleiben zwischen ihren Enden gerade, geknickt wird nur an der Kupplung", () => {
+    const strip = createStripMesh(Texture.EMPTY, 26, 4);
+    const [left, right] = [{ x: 0, y: 100, size: 10 }, { x: 200, y: 80, size: 8 }];
+    strip.update(left, right, () => 0);
+    const v = strip.mesh.vertices;
+    for (let i = 0; i < v.length; i += 4) {
+      const part = v[i]! / 200;
+      expect(v[i + 1]).toBeCloseTo(100 - 20 * part, 3);
+      expect(v[i + 3]).toBeCloseTo(60 - 12 * part, 3);
+    }
+  });
+});
+
 describe("Durchzoomen", () => {
   it("lässt die Kamera zuerst an den vorderen Dingen vorbei, dann am Nebengleis", () => {
     expect(passViewM(-14)).toBeGreaterThan(passViewM(-6));
@@ -184,13 +201,39 @@ describe.each(deepTracks.map((t) => [t.name, t] as const))("%s", (_name, track) 
     }
   });
 
+  it("zeigt nie ein offenes Gleisende: vorn unter dem Bild, hinten verdeckt", () => {
+    const covers = coverScenery(track);
+    const ends = track.sideTracks.flatMap((s) => [s.path[0]!, s.path[s.path.length - 1]!]);
+    for (const { positionM, depthM } of ends) {
+      if (depthM < -20) {
+        // Auch ganz herausgezoomt und auf einem flachen Handybildschirm
+        const railY = 220 - 28;
+        const { project } = createProjection({
+          ...setup, railY, dropPx: railY * 0.8, viewWidthM: MAX_VIEW_M, scale: 900 / MAX_VIEW_M,
+        });
+        expect(project(0, depthM, 0).y, `bei ${positionM} m`).toBeGreaterThan(220);
+      }
+    }
+    for (const side of track.sideTracks) {
+      const { fromM, toM } = sideSpan(side);
+      for (let x = fromM; x <= toM; x++) {
+        // Von der Bodenkante bis dahin, wo auch ein Zug ganz versunken ist
+        const beyondM = sideDepthM(side, x) - track.groundDepthM;
+        if (beyondM < 0 || beyondM > 10.5) continue;
+        const hidden = covers.some((c) => Math.abs(c.positionM - x) <= SCENERY[c.name].widthM / 2);
+        expect(hidden, `${side.id} bei ${x} m`).toBe(true);
+      }
+    }
+  });
+
   it("hat keinen Baum und kein Haus auf einem Gleis", () => {
-    for (const thing of track.scenery) {
+    const placed = track.scenery.map(({ kind, ...at }) => ({ name: kind, ...at }));
+    for (const thing of [...placed, ...coverScenery(track)]) {
       for (const side of track.sideTracks) {
         const { fromM, toM } = sideSpan(side);
         if (thing.positionM < fromM || thing.positionM > toM) continue;
         const gapM = Math.abs(sideDepthM(side, thing.positionM) + 0.7 - thing.depthM);
-        expect(gapM, `${thing.kind} bei ${thing.positionM} m`).toBeGreaterThan(3);
+        expect(gapM, `${thing.name} bei ${thing.positionM} m`).toBeGreaterThan(3);
       }
     }
   });

@@ -100,8 +100,12 @@ Danach: zehn Speicherplätze mit Export/Import, einfachere Entspannt-Modi.
   - Weitere Gleise (`sideTracks`) haben einen freien Verlauf (`path`: Stelle und Tiefe). Trifft
     er ein anderes Gleis, ist dort eine Weiche. Für den eigenen Zug sind sie nicht befahrbar;
     Darstellung vom Nutzer bestätigt (2026-12-31)
-- [ ] **Ausbau 2: Demo-Strecke** „Rheinfurt – Altenbrück“ (rund 8 km, erfunden), vom Nutzer
-      noch nicht bewertet. Danach möglich: befahrbare Weichen, Sound, Fahrgäste, Missionen
+- [x] **Ausbau 2: Demo-Strecke** „Rheinfurt – Altenbrück“ (rund 8 km, erfunden). Nutzertest am PC
+      (2026-12-31): 165 FPS auch mit 40 Wagen, WebGL ebenso (0,0 % über 20 ms, höchstens 6 ms).
+      Handy noch nicht gemessen
+  - Wagen sind starr: gezeichnet wird gerade zwischen beiden Wagenenden, Knicke nur an Kupplungen
+  - Kein offenes Gleisende im Bild (Test in `tests/depth.test.ts`): vorn bis Tiefe −135 führen,
+    hinten stellt `coverScenery` selbst Hügel oder Häuser davor, sonst kommt ein Prellbock
   - Fremde Züge: `npcTrains` in der Streckendatei (Fahrweg über Gleiskennungen, Auslöser),
     Logik in `src/sim/npc.ts`, Zusammenstellungen in `content/consists/`. Sie werden nur
     gezeichnet und fahren nach festem Plan, ohne auf Signale oder andere Züge zu achten

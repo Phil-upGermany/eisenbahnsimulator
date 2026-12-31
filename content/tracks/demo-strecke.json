@@ -82,7 +82,7 @@
     },
     {
       "id": "westbahn",
-      "path": [ { "positionM": -900, "depthM": 25.3 }, { "positionM": 240, "depthM": 25.3 }, { "positionM": 760, "depthM": 60 } ],
+      "path": [ { "positionM": -900, "depthM": 25.3 }, { "positionM": 240, "depthM": 25.3 }, { "positionM": 540, "depthM": 75 } ],
       "signals": [ { "positionM": 30, "stop": false } ]
     },
     {
@@ -99,7 +99,7 @@
     },
     {
       "id": "hafenbahn-sued",
-      "path": [ { "positionM": -900, "depthM": -14 }, { "positionM": 230, "depthM": -14 }, { "positionM": 560, "depthM": -60 } ]
+      "path": [ { "positionM": -900, "depthM": -14 }, { "positionM": 230, "depthM": -14 }, { "positionM": 560, "depthM": -60 }, { "positionM": 800, "depthM": -135 } ]
     },
     {
       "id": "wechsel-rheinfurt-1",
@@ -115,7 +115,7 @@
     },
     {
       "id": "suedbahn",
-      "path": [ { "positionM": 3430, "depthM": 0 }, { "positionM": 3640, "depthM": -60 } ]
+      "path": [ { "positionM": 3430, "depthM": 0 }, { "positionM": 3640, "depthM": -60 }, { "positionM": 3820, "depthM": -135 } ]
     },
     {
       "id": "waldtal-3",
@@ -140,7 +140,7 @@
     },
     {
       "id": "hafenbahn",
-      "path": [ { "positionM": 5700, "depthM": -60 }, { "positionM": 6030, "depthM": 0 } ]
+      "path": [ { "positionM": 5500, "depthM": -135 }, { "positionM": 5700, "depthM": -60 }, { "positionM": 6030, "depthM": 0 } ]
     },
     {
       "id": "bergbahn",
@@ -167,7 +167,7 @@
     },
     {
       "id": "ostbahn",
-      "path": [ { "positionM": 7180, "depthM": 60 }, { "positionM": 7680, "depthM": 25.3 }, { "positionM": 9100, "depthM": 25.3 } ],
+      "path": [ { "positionM": 7380, "depthM": 75 }, { "positionM": 7680, "depthM": 25.3 }, { "positionM": 9100, "depthM": 25.3 } ],
       "signals": [ { "positionM": 8230, "stop": false } ]
     },
     {
@@ -184,18 +184,18 @@
     },
     {
       "id": "gueterring",
-      "path": [ { "positionM": 7380, "depthM": -60 }, { "positionM": 7720, "depthM": -14 }, { "positionM": 9100, "depthM": -14 } ],
+      "path": [ { "positionM": 7150, "depthM": -135 }, { "positionM": 7380, "depthM": -60 }, { "positionM": 7720, "depthM": -14 }, { "positionM": 9100, "depthM": -14 } ],
       "parked": [ { "consist": "containerzug", "frontM": 8420 } ]
     }
   ],
   "npcTrains": [
     { "id": "s-bahn-west", "name": "Regionalbahn", "consist": "regio-talent", "route": [ "westbahn" ], "startM": 40, "endM": 800, "speedKmh": 80, "triggerM": -100, "delayS": 5, "waiting": true },
-    { "id": "gueter-hafen", "name": "Kohlezug", "consist": "kohlezug", "route": [ "hafenbahn-sued" ], "startM": 215, "endM": 700, "speedKmh": 50, "triggerM": 20, "delayS": 0, "waiting": true },
+    { "id": "gueter-hafen", "name": "Kohlezug", "consist": "kohlezug", "route": [ "hafenbahn-sued" ], "startM": 215, "endM": 800, "speedKmh": 50, "triggerM": 20, "delayS": 0, "waiting": true },
     { "id": "re-gegen", "name": "Regionalexpress", "consist": "regio-doppelstock", "route": [ "gegengleis" ], "startM": 2500, "endM": -900, "speedKmh": 120, "triggerM": 750 },
     { "id": "container-gegen", "name": "Containerzug", "consist": "containerzug", "route": [ "gegengleis" ], "startM": 5300, "endM": 2200, "speedKmh": 90, "triggerM": 4380 },
     { "id": "ice-gegen", "name": "ICE", "consist": "ice-3", "route": [ "gegengleis" ], "startM": 8900, "endM": 4000, "speedKmh": 120, "triggerM": 6300 },
-    { "id": "ice-quer", "name": "ein ICE", "consist": "ice-3", "route": [ "nordbahn", "haupt", "suedbahn" ], "startM": 2760, "endM": 3700, "speedKmh": 90, "triggerM": 3130 },
-    { "id": "container-hafen", "name": "ein Containerzug", "consist": "containerzug", "route": [ "hafenbahn", "haupt", "bergbahn" ], "startM": 5660, "endM": 6900, "speedKmh": 100, "triggerM": 5730 },
+    { "id": "ice-quer", "name": "ein ICE", "consist": "ice-3", "route": [ "nordbahn", "haupt", "suedbahn" ], "startM": 2760, "endM": 3820, "speedKmh": 90, "triggerM": 3130 },
+    { "id": "container-hafen", "name": "ein Containerzug", "consist": "containerzug", "route": [ "hafenbahn", "haupt", "bergbahn" ], "startM": 5490, "endM": 6900, "speedKmh": 100, "triggerM": 5650 },
     { "id": "re-ost", "name": "Regionalexpress", "consist": "regio-doppelstock", "route": [ "ostbahn" ], "startM": 7150, "endM": 9100, "speedKmh": 70, "triggerM": 7300 },
     { "id": "ice-altenbrueck", "name": "ICE", "consist": "ice-3", "route": [ "altenbrueck-3", "gegengleis" ], "startM": 7960, "endM": 6400, "speedKmh": 80, "triggerM": 7560, "waiting": true }
   ],

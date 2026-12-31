@@ -212,7 +212,37 @@ function bush(ctx: Ctx, w: number, h: number) {
   box(ctx, "#35692e", w * 0.1, h * 0.8, w * 0.8, h * 0.2);
 }
 
+/** Bewaldeter Hügel, hinter dem Gleise verschwinden; am Rand steil, damit er einen Zug verdeckt. */
+function hill(ctx: Ctx, w: number, h: number) {
+  const STEP = 8;
+  const top = h * 0.62;
+  const heightAt = (x: number) => {
+    const t = Math.abs((2 * x) / w - 1);
+    return top * (1 - t ** 5) * (0.88 + 0.12 * Math.sin(x / 90)) * Math.min((w / 2 - Math.abs(x - w / 2)) / 30, 1);
+  };
+  const fir = (x: number, y: number, size: number) => {
+    box(ctx, "#5a3b22", x - 3, y - 12, 6, 14);
+    shape(ctx, "#24563a", [[x - size * 0.42, y - 10], [x + size * 0.42, y - 10], [x, y - size * 0.75]]);
+    shape(ctx, "#2f7049", [[x - size * 0.3, y - size * 0.45], [x + size * 0.3, y - size * 0.45], [x, y - size]]);
+  };
+  // Waldrand auf der Kuppe, danach der Hang davor.
+  for (let x = 44; x < w - 40; x += 23) fir(x, h - heightAt(x) + 6, 62 + ((x * 7) % 34));
+  for (let x = 0; x < w; x += STEP) {
+    const high = Math.round(heightAt(x + STEP / 2) / 4) * 4;
+    box(ctx, "#4f8a42", x, h - high, STEP, high);
+    box(ctx, "#6aa353", x, h - high, STEP, 6);
+    box(ctx, "#437a3a", x, h - high * 0.45, STEP, high * 0.45);
+  }
+  for (let i = 0; i < 34; i++) {
+    const x = 60 + ((i * 197) % (w - 120));
+    const y = h - heightAt(x) * (0.15 + ((i * 37) % 60) / 100);
+    const r = 9 + ((i * 5) % 9);
+    disc(ctx, "#35692e", x, y, r);
+    disc(ctx, "#4c9140", x + 3, y - 4, r * 0.6);
+  }
+}
+
 export const BUILDINGS = {
-  tower, apartments, townhouse, timbered, barn, church, factory, silo, windmill, bush,
+  tower, apartments, townhouse, timbered, barn, church, factory, silo, windmill, bush, hill,
 };
 export type BuildingName = keyof typeof BUILDINGS;

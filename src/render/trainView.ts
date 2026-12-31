@@ -1,6 +1,5 @@
 import { Container, Sprite } from "pixi.js";
 import type { VehicleLook } from "../data/toTrain";
-import { gradePermilleAt } from "../sim/forces";
 import { elevationAtM } from "../sim/track";
 import type { GradeSection } from "../sim/types";
 import { lookKey, PIXELS_PER_M, type Atlas } from "./atlas";
@@ -26,8 +25,11 @@ export function createTrainView(looks: VehicleLook[], atlas: Atlas) {
         sprite.visible =
           centreM + look.lengthM > leftM && centreM - look.lengthM < rightM;
         if (!sprite.visible) return;
-        sprite.position.set(centreM, -elevationAtM(grades, centreM));
-        sprite.rotation = -Math.atan(gradePermilleAt(grades, centreM) / 1000);
+        // Starr zwischen den beiden Wagenenden: Geknickt wird nur an der Kupplung.
+        const noseM = elevationAtM(grades, centreM + look.lengthM / 2);
+        const tailM = elevationAtM(grades, centreM - look.lengthM / 2);
+        sprite.position.set(centreM, -(noseM + tailM) / 2);
+        sprite.rotation = -Math.atan((noseM - tailM) / look.lengthM);
       });
     },
   };

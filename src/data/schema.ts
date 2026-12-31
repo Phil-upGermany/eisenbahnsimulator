@@ -158,7 +158,7 @@ const curve = z.strictObject({
 
 const id = z.string().regex(/^[a-z0-9-]+$/);
 /** Abstand in die Tiefe: positiv = hinter dem befahrenen Gleis, negativ = davor. */
-const depthM = z.number().min(-80).max(80);
+const depthM = z.number().min(-160).max(160);
 
 /** Weiteres Gleis mit abgestellten Zügen. */
 const sideTrack = z
