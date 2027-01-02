@@ -1,0 +1,7 @@
+{
+  "id": "autozug",
+  "name": "Autozug",
+  "kind": "gueter",
+  "sources": {},
+  "vehicles": [{ "trainId": "vectron-193" }, { "wagonId": "laaers-4371", "count": 14, "loaded": true }]
+}

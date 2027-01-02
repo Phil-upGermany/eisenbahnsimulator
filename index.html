@@ -60,12 +60,30 @@
       <select id="ziel" aria-label="Ziel"></select>
     </div>
     <h3>Zug</h3>
-    <div class="auswahl">
-      <select id="zug" aria-label="Zug"></select>
-      <select id="wagen" aria-label="Anzahl Wagen"></select>
-      <select id="ladung" aria-label="Ladung"></select>
+    <div class="zugstreifen"><canvas id="neu-zug"></canvas></div>
+    <strong id="neu-zugname"></strong>
+    <small id="neu-zugdaten"></small>
+    <div id="neu-hinweise"></div>
+    <div class="auswahl"><button id="zug-aendern" type="button">Anderen Zug wählen oder zusammenstellen</button></div>
+  </dialog>
+
+  <dialog id="zugwahl" aria-label="Zug wählen">
+    <h2>Zug wählen</h2>
+    <div class="unten">
+      <button data-teil="zurueck" type="button">Zurück</button>
+      <button data-teil="fertig" type="button" class="haupt">Diesen Zug nehmen</button>
     </div>
-    <p id="steigungswarnung" class="achtung" hidden></p>
+    <div class="zugstreifen"><canvas data-teil="zug"></canvas></div>
+    <strong data-teil="name"></strong>
+    <small data-teil="daten"></small>
+    <div data-teil="laenge" class="laenge"></div>
+    <div data-teil="hinweise"></div>
+    <div class="auswahl reiter">
+      <button type="button" data-zugart="passenger">Personenzüge</button>
+      <button type="button" data-zugart="freight">Güterzüge</button>
+      <button type="button" data-zugart="own">Eigene Züge</button>
+    </div>
+    <div data-teil="inhalt"></div>
   </dialog>
 
   <dialog id="laden" aria-label="Spiel laden">

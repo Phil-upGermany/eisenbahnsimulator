@@ -59,6 +59,8 @@
   "supplyVoltageKv": { "value": 15, "source": "wiki403" },
   "drivetrainEfficiency": { "value": 0.85, "estimate": "Keine Quelle gefunden; angenommen" },
   "auxiliaryPowerKw": { "value": 300, "estimate": "Keine Quelle gefunden; für acht klimatisierte Wagen angenommen" },
+  "maxCoupled": { "value": 2, "estimate": "Zwei Züge ergeben rund 400 m, die in der Wikipedia (de) genannte größte Zuglänge" },
+  "seats": { "value": 450, "estimate": "Wikipedia (de), Artikel ICE 3: 450 nach dem Redesign, vorher 429 oder 442" },
   "sound": {
     "inverterHz": 400,
     "motorHzPerKmh": 0.7,

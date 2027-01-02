@@ -1,0 +1,28 @@
+{
+  "id": "falns-181",
+  "name": "Schüttgutwagen Falns 181",
+  "trainName": "Schüttgutzug",
+  "kind": "wagon",
+  "category": "freight",
+  "cargo": "Kies, Kohle und Erz",
+  "sources": {
+    "dbcargo": {
+      "title": "DB Cargo Güterwagenkatalog: Falns 181",
+      "url": "https://gueterwagenkatalog.dbcargo.com/catalogue/by-wagon-category/f-open-bulk-freight-wagons/Falns-181-9120510",
+      "accessed": "2027-01-02"
+    }
+  },
+  "sprites": ["hopperEmpty"],
+  "loadedSprites": ["hopperLoaded"],
+  "lengthM": { "value": 12.5, "estimate": "Nicht im Katalog; verwandte Falns-Bauarten haben laut Patentschrift EP1726504 11,95 bis 13,04 m" },
+  "emptyMassT": { "value": 24, "source": "dbcargo" },
+  "maxPayloadT": { "value": 66, "source": "dbcargo" },
+  "maxSpeedKmh": { "value": 100, "estimate": "Katalog nennt 120 km/h; die volle Last gilt dort nur in Zeile S, üblicherweise 100 km/h" },
+  "rotatingMassFactor": { "value": 1.05, "estimate": "Wagen ohne Antrieb, nur Radsätze drehen sich" },
+  "rollingResistanceNPerKn": { "value": 1.4, "estimate": "Keine Quelle für dieses Fahrzeug; wie beim offenen Güterwagen angenommen" },
+  "airDragNPerMps2": { "value": 2, "estimate": "Keine Quelle gefunden; wie beim offenen Güterwagen angenommen" },
+  "pneumaticBrakeForceEmptyKn": { "value": 20, "estimate": "Keine Quelle gefunden; wie beim offenen Güterwagen angenommen" },
+  "pneumaticBrakeForceLoadedKn": { "value": 62, "estimate": "Keine Quelle gefunden; nach der Gesamtmasse angenommen" },
+  "brakeApplyS": { "value": 18, "estimate": "Langsame Güterzugbremsstellung angenommen" },
+  "brakeReleaseS": { "value": 40, "estimate": "Langsame Güterzugbremsstellung angenommen" }
+}

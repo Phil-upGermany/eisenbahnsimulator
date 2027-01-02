@@ -8,6 +8,7 @@ import {
   gondola,
 } from "./freight";
 import { doubleDecker, iceCar, iceHead } from "./passenger";
+import { carCarrier, hopper, logs, tank } from "./specialWagons";
 import { talentCar, talentHead } from "./talent2";
 
 export const VEHICLE_HEIGHT_M = 5;
@@ -41,6 +42,13 @@ const DRAWERS: Record<SpriteName, Drawer> = {
   containerRed,
   containerBlue,
   containerMixed,
+  tank,
+  carCarrierEmpty: (ctx, w, h) => carCarrier(ctx, w, h, false),
+  carCarrierLoaded: (ctx, w, h) => carCarrier(ctx, w, h, true),
+  hopperEmpty: (ctx, w, h) => hopper(ctx, w, h, false),
+  hopperLoaded: (ctx, w, h) => hopper(ctx, w, h, true),
+  logsEmpty: (ctx, w, h) => logs(ctx, w, h, false),
+  logsLoaded: (ctx, w, h) => logs(ctx, w, h, true),
 };
 
 /** Wagen mit Bug werden für die Fahrt nach links im Ganzen gespiegelt. */

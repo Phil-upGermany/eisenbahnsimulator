@@ -14,6 +14,13 @@ export const SPRITE_NAMES = [
   "containerRed",
   "containerBlue",
   "containerMixed",
+  "tank",
+  "carCarrierEmpty",
+  "carCarrierLoaded",
+  "hopperEmpty",
+  "hopperLoaded",
+  "logsEmpty",
+  "logsLoaded",
 ] as const;
 
 /** Bilder für Dinge neben dem Gleis. */

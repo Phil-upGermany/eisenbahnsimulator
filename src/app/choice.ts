@@ -1,65 +1,34 @@
-import type { TractionFile, WagonFile } from "../data/schema";
+/** Liest den gewünschten Zug aus Adresse und Einstellungen. */
+import {
+  parsePartsCode,
+  problemsOf,
+  resolveParts,
+  type Catalog,
+  type Part,
+} from "../data/formation";
 
-export interface Choice {
-  unit: TractionFile;
-  wagon: WagonFile;
-  count: number;
-  loaded: boolean;
+/** Der Zug, mit dem ein neuer Spieler anfängt. */
+export const DEFAULT_TRAIN: Part[] = [{ trainId: "talent2-442-2" }];
+
+/** Bis Version 1 standen Lok, Wagenart, Wagenzahl und Ladung einzeln da, z. B. `zug=vectron-193:sgns-60&wagen=20`. */
+function oldParts(code: string, params: URLSearchParams): Part[] {
+  const [trainId, wagonId = "eaos-5334"] = code.split(":");
+  const count = Number(params.get("wagen") ?? 0);
+  return [
+    { trainId: trainId! },
+    ...(count > 0 ? [{ wagonId, count, loaded: params.get("ladung") === "beladen" }] : []),
+  ];
 }
 
-/** Trennt Lok und Wagenart, z. B. ?zug=vectron-193:sgns-60 */
-const SEPARATOR = ":";
-
-export interface TrainOption {
-  value: string;
-  label: string;
-  unit: TractionFile;
-  /** `null`: ein Triebzug, der keine Wagen zieht. */
-  wagon: WagonFile | null;
-}
-
-/** Alle wählbaren Züge: jeder Triebzug und jede Lok mit jeder Wagenart. */
-export function trainOptions(units: TractionFile[], wagons: WagonFile[]): TrainOption[] {
-  return units.flatMap((unit): TrainOption[] =>
-    unit.kind === "multipleUnit"
-      ? [{ value: unit.id, label: unit.name, unit, wagon: null }]
-      : wagons.map((wagon, i) => ({
-          // Die erste Wagenart braucht keinen Zusatz; so gelten ältere Einstellungen weiter.
-          value: i === 0 ? unit.id : unit.id + SEPARATOR + wagon.id,
-          label: `${wagon.trainName} mit ${unit.name}`,
-          unit,
-          wagon,
-        })),
-  );
-}
-
-/** Wert der Zugauswahl, der zu einer Wahl gehört. */
-export const trainValue = (
-  { unit, wagon }: Pick<Choice, "unit" | "wagon">,
-  options: TrainOption[],
-) => options.find((o) => o.unit === unit && (o.wagon === null || o.wagon === wagon))!.value;
-
-/** Kurzer Name eines zusammengestellten Zuges, z. B. „Kohlezug mit Vectron, 20 Wagen“. */
-export const trainLabel = ({ unit, wagon, count }: Choice) =>
-  unit.kind === "multipleUnit" ? unit.name : `${wagon.trainName} mit ${unit.name}, ${count} Wagen`;
-
-/** Wählbare Wagenzahl, die dem Wunsch entspricht, sonst die übliche. */
-export const wagonCount = (wagon: WagonFile, wanted: number) =>
-  wagon.counts.includes(wanted) ? wanted : wagon.usualCount;
-
-/** Liest die Zugauswahl aus der Adresse, z. B. ?zug=vectron-193&wagen=40 */
-export function readChoice(
-  params: URLSearchParams,
-  units: TractionFile[],
-  wagons: WagonFile[],
-): Choice {
-  const options = trainOptions(units, wagons);
-  const { unit, wagon } = options.find((o) => o.value === params.get("zug")) ?? options[0]!;
-  return {
-    unit,
-    wagon: wagon ?? wagons[0]!,
-    // Wagen hängen nur an einer Lok, nicht an einem Triebzug.
-    count: wagon ? wagonCount(wagon, Number(params.get("wagen") ?? 0)) : 0,
-    loaded: params.get("ladung") === "beladen",
-  };
+/** Unbekanntes und Unerlaubtes wird zum Standardzug. */
+export function readParts(params: URLSearchParams, catalog: Catalog): Part[] {
+  const code = params.get("zug");
+  if (!code) return DEFAULT_TRAIN;
+  const isOld = !code.includes(",") && (code.includes(":") || params.has("wagen"));
+  const parts = isOld ? oldParts(code, params) : parsePartsCode(code);
+  try {
+    return problemsOf(resolveParts(parts, catalog)).length === 0 ? parts : DEFAULT_TRAIN;
+  } catch {
+    return DEFAULT_TRAIN;
+  }
 }

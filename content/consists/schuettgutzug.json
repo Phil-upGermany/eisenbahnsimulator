@@ -1,0 +1,7 @@
+{
+  "id": "schuettgutzug",
+  "name": "Schüttgutzug",
+  "kind": "gueter",
+  "sources": {},
+  "vehicles": [{ "trainId": "vectron-193" }, { "wagonId": "falns-181", "count": 20, "loaded": true }]
+}

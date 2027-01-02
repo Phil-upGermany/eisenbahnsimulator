@@ -9,6 +9,7 @@ import {
   loadTrains,
   loadWagons,
 } from "../data/load";
+import { nameOf, resolveParts, type Part } from "../data/formation";
 import { searchStations } from "../data/radioStations";
 import { buildNetwork, networkStations } from "../data/route";
 import type { Command, MenuCommand } from "../input/commands";
@@ -18,9 +19,11 @@ import { activeRenderer, createRenderer } from "../render/createRenderer";
 import { createSceneStage } from "../render/depth/depthScene";
 import {
   deleteSlot,
+  loadOwnTrains,
   loadRadio,
   loadSettings,
   loadSlots,
+  saveOwnTrains,
   saveRadio,
   saveSettings,
   saveSlot,
@@ -35,7 +38,7 @@ import { createSavesView, describeWay, formatPlayed } from "../ui/savesView";
 import { setupFullscreenButton } from "../ui/screenButtons";
 import { fillSelect } from "../ui/trainSelect";
 import { setupZoom } from "../ui/zoomButtons";
-import { readChoice, trainLabel, type Choice } from "./choice";
+import { readParts } from "./choice";
 import { createFrameLimiter } from "./frameLimit";
 import { createMeasurement } from "./measurement";
 import { createNewGame } from "./newGame";
@@ -116,16 +119,25 @@ async function start() {
     sound,
     say,
     send,
+    reform: (parts, begin) => replaceRide(parts, begin, false),
   };
+  let ownTrains = await loadOwnTrains();
 
   const settingsScreen = createSettingsScreen({
     dialogs, ask, params, wantedRenderer, sound, radio,
     onApply: (values, changed) => void applyAndStore(values, changed),
   });
   const newGame = createNewGame(
-    dialogs, world, params, readChoice(params, units, wagons),
-    ({ choice, begin, ...game }) => {
-      play({ ...game, playedS: 0, drivenM: 0, savedAt: null }, choice, begin);
+    dialogs, world, params, readParts(params, world),
+    {
+      get: () => ownTrains,
+      async set(trains) {
+        ownTrains = trains;
+        if (!(await saveOwnTrains(trains))) say("Merken geht nicht: Der Browser lässt es nicht zu", true);
+      },
+    },
+    ({ parts, begin, ...game }) => {
+      play({ ...game, playedS: 0, drivenM: 0, savedAt: null }, parts, begin);
       void save();
     },
     (values) => void remember(values),
@@ -135,46 +147,44 @@ async function start() {
   let game: Game | null = null;
   let sinceSaveS = 0;
   const background = newGame.read();
-  let ride = createRide(world, background.choice, background.begin, true);
+  let ride = createRide(world, background.parts, background.begin, true);
   sound.setProfile(ride.sound);
 
-  function replaceRide(choice: Choice, begin: RideBegin, silent: boolean) {
+  function replaceRide(parts: Part[], begin: RideBegin, silent: boolean) {
     hide();
     ride.destroy();
-    ride = createRide(world, choice, begin, silent);
+    ride = createRide(world, parts, begin, silent);
     sound.setProfile(ride.sound);
     document.body.classList.toggle("titel", silent);
   }
 
-  function play(next: Game, choice: Choice, begin: RideBegin) {
+  function play(next: Game, parts: Part[], begin: RideBegin) {
     dialogs.closeAll();
-    replaceRide(choice, begin, false);
+    replaceRide(parts, begin, false);
     game = next;
     sinceSaveS = 0;
   }
 
-  const choiceOf = ({ train }: Save): Choice | null => {
-    const unit = units.find((u) => u.id === train.unitId);
-    const wagon = wagons.find((w) => w.id === train.wagonId);
-    return unit && wagon ? { unit, wagon, count: train.count, loaded: train.loaded } : null;
-  };
-  const trainName = (saved: Save) => {
-    const choice = choiceOf(saved);
-    return choice ? trainLabel(choice) : "unbekannter Zug";
+  /** `null`, wenn es ein Fahrzeug des Spielstands nicht mehr gibt. */
+  const trainName = ({ train }: Save): string | null => {
+    try {
+      return nameOf(resolveParts(train, world));
+    } catch {
+      return null;
+    }
   };
 
   function resume(slot: number) {
     const saved = slots[slot];
     if (!saved) return;
-    const choice = choiceOf(saved);
-    if (!choice || saved.network !== world.network.file.id) {
+    if (trainName(saved) === null || saved.network !== world.network.file.id) {
       say("Den Zug oder die Strecke dieses Spielstands gibt es in dieser Version nicht", true);
       return;
     }
     const { name, mode, playedS, drivenM, journey, lastStation } = saved;
     play(
       { name, mode, slot, playedS, drivenM, savedAt: new Date(saved.savedAt) },
-      choice,
+      saved.train,
       { journey, ride: saved.ride, lastStation },
     );
   }
@@ -183,7 +193,6 @@ async function start() {
   async function save(): Promise<boolean> {
     if (!game || game.slot === null) return false;
     const { slot, name, mode, playedS, drivenM } = game;
-    const { unit, wagon, count, loaded } = ride.choice;
     const now = new Date();
     const saved: Save = {
       version: SAVE_VERSION,
@@ -193,7 +202,7 @@ async function start() {
       playedS,
       drivenM,
       lastStation: ride.lastStation,
-      train: { unitId: unit.id, wagonId: wagon.id, count, loaded },
+      train: ride.parts,
       network: world.network.file.id,
       ...ride.snapshot(),
     };
@@ -224,7 +233,7 @@ async function start() {
     dialogs, element("laden"), element("weitergeben"), element("einfuegen"),
     {
       ask,
-      trainName,
+      trainName: (saved) => trainName(saved) ?? "unbekannter Zug",
       slots: () => slots,
       onLoad: resume,
       async onDelete(slot) {
@@ -316,7 +325,7 @@ async function start() {
     if (!(await save()) && !(await ask(lost, "Aufhören"))) return;
     game = null;
     const next = newGame.read();
-    replaceRide(next.choice, next.begin, true);
+    replaceRide(next.parts, next.begin, true);
     openTitle();
   });
 
@@ -335,7 +344,7 @@ async function start() {
     { button: element("messen"), result: element("messergebnis") },
     say,
     settingsScreen.hasChanges,
-    () => `${renderer}, ${ride.choice.count} Wagen`,
+    () => `${renderer}, ${ride.wagonCount} Wagen`,
   );
 
   // ---------- Eingabe ----------
@@ -406,8 +415,8 @@ async function start() {
     openPause();
   } else if (params.has("sofort")) {
     // Zum Ausprobieren per Link: gleich losfahren, ohne einen Platz zu belegen.
-    const { choice, begin, mode } = newGame.read();
-    play({ name: "Probefahrt", mode, slot: null, playedS: 0, drivenM: 0, savedAt: null }, choice, begin);
+    const { parts, begin, mode } = newGame.read();
+    play({ name: "Probefahrt", mode, slot: null, playedS: 0, drivenM: 0, savedAt: null }, parts, begin);
   } else openTitle();
   element("startbild").remove();
   requestAnimationFrame(nextFrame);

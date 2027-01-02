@@ -4,7 +4,8 @@ import { createSimulation, type RideOptions } from "../src/app/simulation";
 import type { TrackFile } from "../src/data/schema";
 import type { DepthAt } from "../src/data/sideTracks";
 import { loadCabs, loadConsists, loadTrains, loadWagons } from "../src/data/load";
-import { buildCab, buildTrain, looksOfConsist, type VehicleLook } from "../src/data/toTrain";
+import { resolveParts, type Part } from "../src/data/formation";
+import { buildCab, buildTrain, buildTrainFrom, looksOfConsist, type VehicleLook } from "../src/data/toTrain";
 import { speedLimitAt } from "../src/sim/ahead";
 import { npcDirection, type NpcSpec, type NpcView } from "../src/sim/npc";
 
@@ -23,6 +24,8 @@ export function drive(options: {
   unitId: string;
   wagonCount: number;
   loaded?: boolean;
+  /** Zusammengestellter Zug statt `unitId` mit `wagonCount` Wagen. */
+  parts?: Part[];
   random: number;
   track: TrackFile;
   npcs: NpcSpec[];
@@ -35,11 +38,13 @@ export function drive(options: {
 }) {
   const { track, npcs, goalM, others } = options;
   const unit = units.find((u) => u.id === options.unitId)!;
-  const train = buildTrain(unit, {
-    wagon: wagons[0]!,
-    count: options.wagonCount,
-    loaded: options.loaded ?? false,
-  });
+  const train = options.parts
+    ? buildTrainFrom(resolveParts(options.parts, { units, wagons }))
+    : buildTrain(unit, {
+        wagon: wagons[0]!,
+        count: options.wagonCount,
+        loaded: options.loaded ?? false,
+      });
   const lengthM = train.vehicles.reduce((sum, v) => sum + v.lengthM, 0);
   // Bremsverzögerung, Abstand zum Signal und Ansprechzeit der Bremse, mit denen er plant
   const heavy = options.loaded && options.wagonCount > 0;
@@ -94,7 +99,7 @@ export function drive(options: {
 /** Fährt eine Reise bis zu ihrem Ziel, mit allen fremden Zügen. */
 export const driveJourney = (
   j: NetworkJourney,
-  train: { unitId: string; wagonCount: number; random: number },
+  train: { unitId: string; wagonCount: number; random: number; parts?: Part[] },
 ) =>
   drive({
     ...train,

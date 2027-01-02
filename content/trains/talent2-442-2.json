@@ -5,6 +5,11 @@
   "cab": "talent2-442",
   "sources": {
     "wikiDe": {
+      "title": "Wikipedia (de): Bombardier Talent 2",
+      "url": "https://de.wikipedia.org/wiki/Bombardier_Talent_2",
+      "accessed": "2027-01-02"
+    },
+    "wikiDe": {
       "title": "Wikipedia: Bombardier Talent 2",
       "url": "https://de.wikipedia.org/wiki/Bombardier_Talent_2",
       "accessed": "2026-12-29"
@@ -58,6 +63,8 @@
   "supplyVoltageKv": { "value": 15, "source": "wikiDe" },
   "drivetrainEfficiency": { "value": 0.85, "estimate": "Keine Quelle gefunden; angenommen" },
   "auxiliaryPowerKw": { "value": 150, "estimate": "Keine Quelle gefunden; angenommen" },
+  "maxCoupled": { "value": 4, "source": "wikiDe" },
+  "seats": { "value": 235, "estimate": "Wikipedia (de) nennt 225 bis 250 Sitzplätze für Vierteiler; mittlerer Wert gewählt" },
   "sound": {
     "inverterHz": 620,
     "motorHzPerKmh": 1.5,

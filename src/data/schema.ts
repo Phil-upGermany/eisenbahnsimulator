@@ -61,6 +61,9 @@ export const tractionSchema = z.strictObject({
   electricBrakePowerKw: value,
   pneumaticBrakeForceKn: value,
   brakeSignalSpeedMps: value,
+  /** So viele gleiche Triebzüge lassen sich höchstens kuppeln; fehlt bei Loks. */
+  maxCoupled: value.optional(),
+  seats: value.optional(),
   supplyVoltageKv: value,
   drivetrainEfficiency: value,
   auxiliaryPowerKw: value,
@@ -83,14 +86,16 @@ export const wagonSchema = z.strictObject({
   pneumaticBrakeForceLoadedKn: value,
   /** So heißt ein Zug aus Lok und diesen Wagen in der Zugauswahl. */
   trainName: z.string().min(1),
+  /** Reisezug- oder Güterwagen; beide fahren nicht in einem Zug. */
+  category: z.enum(["passenger", "freight"]),
+  /** Was er befördert, z. B. „Container“. */
+  cargo: z.string().min(1),
+  seats: value.optional(),
   /** Bilder leer und beladen; mehrere wechseln sich im Zug ab. */
   sprites: z.array(z.enum(SPRITE_NAMES)).min(1),
   loadedSprites: z.array(z.enum(SPRITE_NAMES)).min(1),
   emptyName: z.string().min(1).default("leer"),
   loadedName: z.string().min(1).default("beladen"),
-  /** Wählbare Wagenzahlen und die übliche. */
-  counts: z.array(z.number().int().nonnegative()).min(1),
-  usualCount: z.number().int().positive(),
 });
 
 /** Herkunft einer Angabe: `source` oder `estimate`. */

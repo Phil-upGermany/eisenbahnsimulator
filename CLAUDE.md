@@ -177,8 +177,20 @@ kommen nur noch Karten, Züge, Wagen und Missionen dazu.
   - Masten der eigenen Signale liegen hinter dem eigenen Zug, nur die Lampen liegen über allem
   - Art der Züge (`kind` in `content/consists/`: fern, nah, gueter) bestimmt die Farbe auf der Karte
     und ist für den Vorrang in Etappe 3 gedacht
-- [ ] Etappe 2: Zugbaukasten mit Vorschau, neue Wagenarten, mehrere Loks (nur vorn und hinten),
-      Höchstlänge (Güterzug 740 m) mit Warnung bei zu kurzen Bahnsteigen
+- [ ] **Etappe 2: Zugbaukasten, neue Wagenarten, Vorsignale** (gebaut, noch nicht vom Nutzer bewertet)
+  - Ein Zug ist eine Liste von Teilen (`Part`), genau wie `vehicles` in `content/consists/`. Regeln,
+    Kennzahlen und Umreihen beim Wenden in `src/data/formation.ts`, Entwurf beim Zusammenstellen in
+    `src/data/trainDraft.ts`, Bedienung in `src/ui/trainBuilder.ts`
+  - Jede Datei in `content/consists/` erscheint als fertiger Zug, jede in `content/wagons/` im Baukasten
+  - Höchstens 740 m (Güterzug) und 400 m (Reisezug), zwei Loks vorn und zwei hinten (Zahl der Loks
+    frei gewählt). Bahnsteig- und Steigungswarnung sperren nichts
+  - Mehrere Loks werden addiert (`buildTrainFrom`); die Kraft an den Kupplungen wird nicht geprüft
+  - Wenden: Steht hinten eine Lok, wird der Zug umgereiht; sonst springt die vordere Lok noch ans
+    andere Ende (sichtbares Umsetzen kommt in Etappe 4)
+  - Spielstände Version 2; Version 1 wird beim Lesen umgewandelt
+  - Sitzplätze und Ladung sind nur Zahlen, Ein- und Ausladen kommt in Etappe 6
+  - Vorsignale (Wunsch des Nutzers): jedes Hauptsignal hat eines, höchstens 1000 m davor und weit
+    genug zum Anhalten (Test). Zwei können hintereinander vor dem ersten Hauptsignal stehen
 - [ ] Etappe 3: Fahrdienstleiter, Überholgleise, Vorrang (ICE, dann Regional- und S-Bahn, dann
       Güterzüge, eilige Güterzüge vor), Arcade-Vorfahrt, ferne Züge als Punkte aus Fahrplan und Uhrzeit
 - [ ] Etappe 4: Wenden mit Umsetzen der Lok und Wartezeit, gleiche Triebzüge kuppeln.

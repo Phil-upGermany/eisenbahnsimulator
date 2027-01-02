@@ -1,0 +1,7 @@
+{
+  "id": "kesselzug",
+  "name": "Kesselwagenzug",
+  "kind": "gueter",
+  "sources": {},
+  "vehicles": [{ "trainId": "vectron-193" }, { "wagonId": "zacns-97", "count": 20, "loaded": true }]
+}

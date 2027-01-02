@@ -3,6 +3,8 @@
   "name": "Containertragwagen Sgns 60'",
   "trainName": "Containerzug",
   "kind": "wagon",
+  "category": "freight",
+  "cargo": "Container",
   "sources": {
     "vtg": {
       "title": "VTG: Datenblatt Containerwagen Sgns(s) 60'",
@@ -12,8 +14,6 @@
   },
   "sprites": ["containerEmpty"],
   "loadedSprites": ["containerRed", "containerMixed", "containerBlue", "containerRed", "containerBlue", "containerMixed", "containerBlue"],
-  "counts": [5, 10, 20, 30, 40],
-  "usualCount": 20,
   "lengthM": { "value": 19.64, "source": "vtg" },
   "emptyMassT": { "value": 20, "source": "vtg" },
   "maxPayloadT": { "value": 70, "source": "vtg" },

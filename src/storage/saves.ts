@@ -5,11 +5,12 @@
 import { z } from "zod";
 import type { SavedJourney } from "../app/journey";
 import type { SavedRide } from "../app/simulation";
+import { partsSchema } from "./ownTrains";
 
 export const SLOT_COUNT = 10;
 export const MAX_NAME = 40;
 /** Bei einer Änderung des Formats erhöhen und in `parseSave` die alte Fassung umwandeln. */
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 const id = z.string().min(1).max(100);
 const share = z.number().min(0).max(1);
@@ -74,12 +75,8 @@ const saveSchema = z.object({
   drivenM: z.number().nonnegative(),
   /** Letzter Bahnhof; dort geht es weiter, falls sich die Strecke geändert hat. */
   lastStation: id,
-  train: z.object({
-    unitId: id,
-    wagonId: id,
-    count: z.number().int().min(0).max(200),
-    loaded: z.boolean(),
-  }),
+  /** Der Zug von vorn nach hinten. */
+  train: partsSchema,
   network: id,
   journey: savedJourney,
   ride: savedRide,
@@ -93,9 +90,26 @@ type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : never) : never;
 const matches: [Same<Save["journey"], SavedJourney>, Same<Save["ride"], SavedRide>] = [true, true];
 void matches;
 
+/** Version 1 kannte nur ein Triebfahrzeug mit einer Art Wagen. */
+const version1 = z.looseObject({
+  version: z.literal(1),
+  train: z.object({ unitId: id, wagonId: id, count: z.number().int().min(0), loaded: z.boolean() }),
+});
+
+function upgrade(raw: unknown): unknown {
+  const old = version1.safeParse(raw);
+  if (!old.success) return raw;
+  const { unitId, ...wagons } = old.data.train;
+  return {
+    ...old.data,
+    version: 2,
+    train: [{ trainId: unitId }, ...(wagons.count > 0 ? [wagons] : [])],
+  };
+}
+
 /** Prüft einen gelesenen Spielstand; `null`, wenn er fehlt oder unbrauchbar ist. */
 export function parseSave(raw: unknown): Save | null {
-  const parsed = saveSchema.safeParse(raw);
+  const parsed = saveSchema.safeParse(upgrade(raw));
   return parsed.success ? parsed.data : null;
 }
 

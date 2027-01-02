@@ -1,0 +1,28 @@
+{
+  "id": "snps-719",
+  "name": "Rungenwagen Snps 719",
+  "trainName": "Holzzug",
+  "kind": "wagon",
+  "category": "freight",
+  "cargo": "Baumstämme",
+  "sources": {
+    "dbcargo": {
+      "title": "DB Cargo Güterwagenkatalog: Snps 719.1",
+      "url": "https://gueterwagenkatalog.dbcargo.com/catalogue/by-wagon-category/s-bogie-flat-wagons-with-indirect-fastening-equipment/Snps-719-1-9121096",
+      "accessed": "2027-01-02"
+    }
+  },
+  "sprites": ["logsEmpty"],
+  "loadedSprites": ["logsLoaded"],
+  "lengthM": { "value": 20.8, "estimate": "Katalog nennt nur 19,00 m Ladelänge; dazu rund 0,9 m je Ende angenommen" },
+  "emptyMassT": { "value": 24.99, "source": "dbcargo" },
+  "maxPayloadT": { "value": 63, "source": "dbcargo" },
+  "maxSpeedKmh": { "value": 100, "estimate": "Katalog nennt 120 km/h; die volle Last gilt dort nur in Zeile S, üblicherweise 100 km/h" },
+  "rotatingMassFactor": { "value": 1.05, "estimate": "Wagen ohne Antrieb, nur Radsätze drehen sich" },
+  "rollingResistanceNPerKn": { "value": 1.4, "estimate": "Keine Quelle für dieses Fahrzeug; wie beim offenen Güterwagen angenommen" },
+  "airDragNPerMps2": { "value": 2.8, "estimate": "Keine Quelle gefunden; wie beim Containerwagen angenommen" },
+  "pneumaticBrakeForceEmptyKn": { "value": 20, "estimate": "Keine Quelle gefunden; wie beim offenen Güterwagen angenommen" },
+  "pneumaticBrakeForceLoadedKn": { "value": 60, "estimate": "Keine Quelle gefunden; nach der Gesamtmasse angenommen" },
+  "brakeApplyS": { "value": 18, "estimate": "Langsame Güterzugbremsstellung angenommen" },
+  "brakeReleaseS": { "value": 40, "estimate": "Langsame Güterzugbremsstellung angenommen" }
+}

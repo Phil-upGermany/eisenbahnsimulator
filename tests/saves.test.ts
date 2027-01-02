@@ -47,7 +47,7 @@ const asSave = (j: NetworkJourney, sim: ReturnType<typeof simulate>): Save => ({
   playedS: 12,
   drivenM: 3400,
   lastStation: "Rheinfurt Hbf",
-  train: { unitId: unit.id, wagonId: "eaos-5334", count: 10, loaded: true },
+  train: [{ trainId: unit.id }, { wagonId: "eaos-5334", count: 10, loaded: true }],
   network: network.file.id,
   journey: j.snapshot(),
   ride: sim.snapshot(),
@@ -133,6 +133,25 @@ describe("Textcode", () => {
     await expect(decodeSave("Hallo")).rejects.toThrow(/kein Spielstand/);
     await expect(decodeSave(code.slice(0, -40))).rejects.toThrow(/unvollständig/);
     await expect(decodeSave(await encodeSave({ ...save, version: 99 as never }))).rejects.toThrow(/Version/);
+  });
+});
+
+describe("Alte Spielstände", () => {
+  const j = createNetworkJourney(network, looksOf, lengthM, {
+    station: "Rheinfurt Hbf",
+    target: null,
+    back: false,
+  });
+  const save = asSave(j, simulate(j));
+  const old = (train: object) => ({ ...save, version: 1, train });
+
+  it("aus Version 1 behalten ihren Zug", () => {
+    expect(
+      parseSave(old({ unitId: "vectron-193", wagonId: "eaos-5334", count: 10, loaded: true })),
+    ).toEqual(save);
+    expect(
+      parseSave(old({ unitId: "talent2-442-2", wagonId: "eaos-5334", count: 0, loaded: false }))?.train,
+    ).toEqual([{ trainId: "talent2-442-2" }]);
   });
 });
 

@@ -1,0 +1,28 @@
+{
+  "id": "laaers-4371",
+  "name": "Autotransportwagen Laaers 4371",
+  "trainName": "Autozug",
+  "kind": "wagon",
+  "category": "freight",
+  "cargo": "Neuwagen",
+  "sources": {
+    "rcg": {
+      "title": "Rail Cargo Group: Fact sheet Laaers I 4371 (Stand 2026)",
+      "url": "https://www.railcargo.com/de/dam/jcr:979fe360-15aa-41b8-b788-dc144466f663/factsheet-laaers-4371.pdf",
+      "accessed": "2027-01-02"
+    }
+  },
+  "sprites": ["carCarrierEmpty"],
+  "loadedSprites": ["carCarrierLoaded"],
+  "lengthM": { "value": 31, "source": "rcg" },
+  "emptyMassT": { "value": 31.4, "source": "rcg" },
+  "maxPayloadT": { "value": 32.6, "source": "rcg" },
+  "maxSpeedKmh": { "value": 100, "estimate": "Aus der Zeile „s“ im Lastgrenzenraster abgeleitet, die üblicherweise 100 km/h bedeutet" },
+  "rotatingMassFactor": { "value": 1.05, "estimate": "Wagen ohne Antrieb, nur Radsätze drehen sich" },
+  "rollingResistanceNPerKn": { "value": 1.4, "estimate": "Keine Quelle für dieses Fahrzeug; wie beim offenen Güterwagen angenommen" },
+  "airDragNPerMps2": { "value": 4, "estimate": "Keine Quelle gefunden; offener, doppelt so langer Wagen mit vielen Kanten" },
+  "pneumaticBrakeForceEmptyKn": { "value": 20, "estimate": "Keine Quelle gefunden; wie beim offenen Güterwagen angenommen" },
+  "pneumaticBrakeForceLoadedKn": { "value": 45, "estimate": "Keine Quelle gefunden; nach der Gesamtmasse angenommen" },
+  "brakeApplyS": { "value": 18, "estimate": "Langsame Güterzugbremsstellung angenommen" },
+  "brakeReleaseS": { "value": 40, "estimate": "Langsame Güterzugbremsstellung angenommen" }
+}

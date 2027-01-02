@@ -6,7 +6,15 @@ import type { Application } from "pixi.js";
 import type { Sound } from "../audio/sound";
 import type { CabFile, ConsistFile, TractionFile, WagonFile } from "../data/schema";
 import { networkStations, stationAfter, type Network } from "../data/route";
-import { buildCab, buildTrain, looksOfConsist, vehicleLooks } from "../data/toTrain";
+import {
+  factsOf,
+  resolveParts,
+  samePartsAs,
+  turnParts,
+  unitsOf,
+  type Part,
+} from "../data/formation";
+import { buildCab, buildTrainFrom, looksFrom, looksOfConsist } from "../data/toTrain";
 import type { Command, MenuCommand, Send } from "../input/commands";
 import { createCamera } from "../render/camera";
 import { createDepthScene, createSceneKit, type SceneStage } from "../render/depth/depthScene";
@@ -26,7 +34,6 @@ import { createGuide } from "../ui/guide";
 import { createMapView, type TrainKind } from "../ui/mapView";
 import type { Say } from "../ui/messages";
 import { createTrackStrip, formatDistance, stripRangeM } from "../ui/trackStrip";
-import type { Choice } from "./choice";
 import { climbWarning } from "./climbWarning";
 import {
   createNetworkJourney,
@@ -59,11 +66,15 @@ export interface World {
   sound: Sound;
   say: Say;
   send: Send;
+  /** Ersetzt die Fahrt durch eine mit anders gereihtem Zug (nach dem Wenden). */
+  reform: (parts: Part[], begin: RideBegin) => void;
 }
 
-/** Wo es losgeht: am Bahnhof oder dort, wo ein Spielstand gespeichert wurde. */
+/** Wo es losgeht: am Bahnhof, nach dem Wenden oder dort, wo ein Spielstand gespeichert wurde. */
 export type RideBegin =
   | { station: string; target: string | null; back: boolean }
+  /** Gerade in diesem Bahnhof gewendet. */
+  | { turned: NetworkJourney; station: string }
   | { journey: SavedJourney; ride: SavedRide; lastStation: string };
 
 /** Befehle, die eine Fahrt annimmt; den Rest erledigen Menü und Radio. */
@@ -72,15 +83,20 @@ export type RideCommand = Exclude<
   MenuCommand | { type: "menu" } | { type: "horn" } | { type: "radioToggle" } | { type: "radioStep" }
 >;
 
-/** `silent`: Die Fahrt ist nur Hintergrund des Hauptmenüs und meldet nichts. */
-export function createRide(world: World, choice: Choice, begin: RideBegin, silent = false) {
+/**
+ * `parts`: der Zug von vorn nach hinten. `silent`: Die Fahrt ist nur Hintergrund des
+ * Hauptmenüs und meldet nichts.
+ */
+export function createRide(world: World, parts: Part[], begin: RideBegin, silent = false) {
   const { app, units, wagons, consists, network, roots, sound, send } = world;
-  const order = { wagon: choice.wagon, count: choice.count, loaded: choice.loaded };
-  const train = buildTrain(choice.unit, order);
+  const resolved = resolveParts(parts, world);
+  /** Hier sitzt man. */
+  const lead = unitsOf(resolved)[0]!;
+  const train = buildTrainFrom(resolved);
   const massT = train.vehicles.reduce((sum, v) => sum + v.massKg, 0) / 1000;
-  const cabFile = world.cabs.find((c) => c.id === choice.unit.cab);
-  if (!cabFile) throw new Error(`Führerstand "${choice.unit.cab}" fehlt in content/cabs/`);
-  const looks = vehicleLooks(choice.unit, order);
+  const cabFile = world.cabs.find((c) => c.id === lead.cab);
+  if (!cabFile) throw new Error(`Führerstand "${lead.cab}" fehlt in content/cabs/`);
+  const looks = looksFrom(resolved);
   const looksOf = (id: string) => looksOfConsist(id, consists, units, wagons);
   const trainLengthM = lengthOf(looks);
 
@@ -99,7 +115,8 @@ export function createRide(world: World, choice: Choice, begin: RideBegin, silen
         back: begin.journey.back,
       });
     }
-  } else journey = createNetworkJourney(network, looksOf, trainLengthM, begin);
+  } else if ("turned" in begin) journey = begin.turned;
+  else journey = createNetworkJourney(network, looksOf, trainLengthM, begin);
   /** Ein Spielstand, der nur noch ungefähr wiederherzustellen war. */
   const moved = "journey" in begin && !saved;
 
@@ -118,7 +135,12 @@ export function createRide(world: World, choice: Choice, begin: RideBegin, silen
   const camera = createCamera();
   const listener = createListener(train);
   let views: NpcView[] = [];
-  let lastStation = "lastStation" in begin ? begin.lastStation : journey.startName;
+  let lastStation =
+    "lastStation" in begin
+      ? begin.lastStation
+      : "turned" in begin
+        ? begin.station
+        : journey.startName;
   // Am Start steht der Zug schon am Bahnsteig; dort gibt es keine Meldung.
   let reportedHalt: string | null = lastStation;
 
@@ -146,8 +168,7 @@ export function createRide(world: World, choice: Choice, begin: RideBegin, silen
         (all[i + 1]?.startM ?? Infinity) > simulation.state.positionM &&
         (!leg.target || g.startM < leg.target.positionM),
     );
-    const wagon = choice.unit.kind === "locomotive" ? choice.wagon : null;
-    const warning = climbWarning(choice.unit, wagon, choice.count, choice.loaded, grades);
+    const warning = climbWarning(resolved, grades);
     if (warning) say(warning, true, 10);
   };
 
@@ -173,14 +194,24 @@ export function createRide(world: World, choice: Choice, begin: RideBegin, silen
       return false;
     }
     const { name } = halt.station;
-    journey = journey.turned(name, simulation.ring, positionM);
+    const turned = journey.turned(name, simulation.ring, positionM);
+    const reversed = turnParts(parts);
+    if (!samePartsAs(parts, reversed)) {
+      // Der Zug ist jetzt anders gereiht, also auch Pult, Bild und Gewichtsverteilung.
+      world.reform(reversed, { turned, station: name });
+      return true;
+    }
+    journey = turned;
     ({ leg } = journey);
     simulation = simulate();
     showLeg();
     lastStation = reportedHalt = name;
-    say(`Gewendet: Jetzt geht es Richtung ${stationAfter(journey.network, name)}`, false, 6);
-    warnAboutClimb();
+    reportTurn();
     return true;
+  };
+  const reportTurn = () => {
+    say(`Gewendet: Jetzt geht es Richtung ${stationAfter(journey.network, lastStation)}`, false, 6);
+    warnAboutClimb();
   };
 
   const explainPantograph = (up: boolean) => {
@@ -201,7 +232,7 @@ export function createRide(world: World, choice: Choice, begin: RideBegin, silen
     roots.panel,
     cabFile,
     {
-      maxSpeedKmh: choice.unit.maxSpeedKmh.value,
+      maxSpeedKmh: lead.maxSpeedKmh.value,
       trainMaxKmh: traction.maxSpeedMps * 3.6,
       maxForceN: traction.startingForceN,
       maxBrakeForceN: Math.min(
@@ -326,11 +357,13 @@ export function createRide(world: World, choice: Choice, begin: RideBegin, silen
   let shownFrontM = simulation.state.positionM;
   if (moved) {
     say(`Die Strecke hat sich geändert. Weiter geht es in ${journey.startName}`, true, 8);
-  } else if (!saved) warnAboutClimb();
+  } else if ("turned" in begin) reportTurn();
+  else if (!saved) warnAboutClimb();
 
   return {
-    choice,
-    sound: choice.unit.sound,
+    parts,
+    wagonCount: factsOf(resolved).wagonCount,
+    sound: lead.sound,
     get lastStation() {
       return lastStation;
     },

@@ -1,0 +1,28 @@
+{
+  "id": "zacns-97",
+  "name": "Kesselwagen Zacns 97 m³",
+  "trainName": "Kesselwagenzug",
+  "kind": "wagon",
+  "category": "freight",
+  "cargo": "Benzin, Diesel und Heizöl",
+  "sources": {
+    "vtg": {
+      "title": "VTG: Mineralölkesselwagen Zacns M16.097D",
+      "url": "https://www.vtg.com/solutions/fleet/mineraloel-kesselwagen-hell/mineral-oil-rail-tank-car_zacns_m16097d",
+      "accessed": "2027-01-02"
+    }
+  },
+  "sprites": ["tank"],
+  "loadedSprites": ["tank"],
+  "lengthM": { "value": 16.2, "estimate": "Datenblatt nennt 12,95 m zwischen den äußeren Radsätzen; dazu rund 1,6 m je Ende angenommen" },
+  "emptyMassT": { "value": 22.9, "source": "vtg" },
+  "maxPayloadT": { "value": 67.1, "estimate": "Aus 4 × 22,5 t Radsatzlast laut Datenblatt minus Eigenmasse" },
+  "maxSpeedKmh": { "value": 100, "estimate": "Übliche Höchstgeschwindigkeit beladener Kesselwagen (Zeile S) angenommen" },
+  "rotatingMassFactor": { "value": 1.05, "estimate": "Wagen ohne Antrieb, nur Radsätze drehen sich" },
+  "rollingResistanceNPerKn": { "value": 1.4, "estimate": "Keine Quelle für dieses Fahrzeug; wie beim offenen Güterwagen angenommen" },
+  "airDragNPerMps2": { "value": 2, "estimate": "Keine Quelle gefunden; wie beim offenen Güterwagen angenommen" },
+  "pneumaticBrakeForceEmptyKn": { "value": 20, "estimate": "Keine Quelle gefunden; wie beim offenen Güterwagen angenommen" },
+  "pneumaticBrakeForceLoadedKn": { "value": 62, "estimate": "Keine Quelle gefunden; nach der Gesamtmasse angenommen" },
+  "brakeApplyS": { "value": 18, "estimate": "Langsame Güterzugbremsstellung angenommen" },
+  "brakeReleaseS": { "value": 40, "estimate": "Langsame Güterzugbremsstellung angenommen" }
+}

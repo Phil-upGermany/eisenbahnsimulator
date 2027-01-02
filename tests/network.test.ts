@@ -11,6 +11,7 @@ import { speedLimitAt } from "../src/sim/ahead";
 import { gradePermilleAt } from "../src/sim/forces";
 import { buildingPositionM, platformSpan } from "../src/data/stations";
 import { elevationAtM } from "../src/sim/track";
+import { factsOf, problemsOf, resolveParts } from "../src/data/formation";
 import { guideTexts } from "../src/ui/guide";
 import { pointAt, slice } from "../src/ui/mapGeometry";
 import { mirrorNetwork } from "../src/data/mirror";
@@ -296,6 +297,27 @@ describe("Gegenrichtung", () => {
     const at = (m: number) => j.ringTrains.map((_, i) => j.ringOffsets.get("rheinfurt")! + 1300 + (i === 0 ? m : 20000 + i));
     expect(j.isTrafficNear(at(frontM - 30), gone, frontM)).toBe(true);
     expect(j.isTrafficNear(at(frontM + 3000), gone, frontM)).toBe(false);
+  });
+});
+
+describe("Testfahrten mit zusammengestellten Zügen", () => {
+  const loco = { trainId: "vectron-193" };
+  const wagons = (wagonId: string, count: number) => ({ wagonId, count, loaded: true });
+  it.each([
+    ["20 Kohlewagen mit Schiebelok über die Steige", "Altenbrück Hbf", "Amstetten (Württ)", [loco, wagons("eaos-5334", 20), loco], false],
+    ["740 m langer gemischter Zug über die Talbahn", "Rheinfurt Hbf", "Teststadt Nord", [loco, loco, wagons("zacns-97", 20), wagons("laaers-4371", 5), wagons("falns-181", 15), loco], false],
+    ["740 m langer gemischter Zug zurück", "Teststadt Süd", "Rheinfurt Hbf", [loco, loco, wagons("zacns-97", 20), wagons("laaers-4371", 5), wagons("falns-181", 15), loco], true],
+  ] as const)("%s kommt ohne Zusammenstoß an", (_n, start, target, list, back) => {
+    const parts = [...list];
+    const catalog = { units: loadTrains(), wagons: loadWagons() };
+    expect(problemsOf(resolveParts(parts, catalog))).toEqual([]);
+    const { lengthM } = factsOf(resolveParts(parts, catalog));
+    const result = driveJourney(journey(start, target, lengthM, back), {
+      unitId: "vectron-193", wagonCount: 40, random: 0.99, parts,
+    });
+    expect(result.collisions).toEqual([]);
+    expect(result.events.filter((e) => e.startsWith("passedAtStop"))).toEqual([]);
+    expect(result.timeS).toBeLessThan(3000);
   });
 });
 

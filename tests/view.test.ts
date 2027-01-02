@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { readChoice, trainOptions, trainValue } from "../src/app/choice";
 import { createSimulation } from "../src/app/simulation";
-import { loadCabs, loadTracks, loadTrains, loadWagons } from "../src/data/load";
-import { buildCab, buildTrain, vehicleLooks } from "../src/data/toTrain";
+import { loadCabs, loadTracks, loadTrains } from "../src/data/load";
+import { buildCab, buildTrain } from "../src/data/toTrain";
 import { loadGraphics } from "../src/data/load";
 import {
   autoViewWidthM,
@@ -16,9 +15,6 @@ import {
 import { elevationAtM } from "../src/sim/track";
 
 const track = loadTracks().find((t) => t.id === "geislingen-amstetten")!;
-const units = loadTrains();
-const wagons = loadWagons();
-const choose = (query: string) => readChoice(new URLSearchParams(query), units, wagons);
 
 describe("Strecke", () => {
   it("steigt zwischen den Bahnhöfen um gut 110 m", () => {
@@ -28,7 +24,7 @@ describe("Strecke", () => {
   });
 
   it("hält den Zug am Gleisende an", () => {
-    const unit = choose("").unit;
+    const unit = loadTrains()[0]!;
     const cab = buildCab(loadCabs().find((c) => c.id === unit.cab)!);
     const simulation = createSimulation(buildTrain(unit), { ...track, signals: [] }, cab);
     simulation.command({ type: "set", lever: "drive", value: 1 });
@@ -43,35 +39,6 @@ describe("Zeichnungen", () => {
     const graphics = loadGraphics();
     for (const station of track.stations) {
       if (station.building) expect(graphics[station.building]).toMatch(/<svg[^>]+width="\d+"[^>]+height="\d+"/);
-    }
-  });
-});
-
-describe("Zugauswahl", () => {
-  it("hängt 40 Wagen an die Lok, aber keine an den Triebzug", () => {
-    expect(choose("zug=vectron-193&wagen=40").count).toBe(40);
-    expect(choose("zug=talent2-442-2&wagen=40").count).toBe(0);
-  });
-
-  it("bietet auch Doppelstockzug, Containerzug und ICE an, mit passender Wagenzahl", () => {
-    const labels = trainOptions(units, wagons).map((o) => o.label).join(" | ");
-    for (const name of ["Talent 2", "ICE 3", "Kohlezug", "Containerzug", "Doppelstockzug"]) {
-      expect(labels).toContain(name);
-    }
-    expect(choose("zug=vectron-193:sgns-60&wagen=40").count).toBe(40);
-    // 40 Doppelstockwagen gibt es nicht, dann gilt die übliche Zahl.
-    const doubleDeck = choose("zug=vectron-193:dbpza-780&wagen=40&ladung=beladen");
-    expect([doubleDeck.wagon.id, doubleDeck.count, doubleDeck.loaded]).toEqual(["dbpza-780", 5, true]);
-    expect(trainValue(doubleDeck, trainOptions(units, wagons))).toBe("vectron-193:dbpza-780");
-    expect(choose("zug=gibtsnicht").unit.id).toBe("talent2-442-2");
-  });
-
-  it("hat für jedes Fahrzeug der Physik genau ein Bild gleicher Länge", () => {
-    for (const { unit, wagon } of trainOptions(units, wagons)) {
-      const order = wagon ? { wagon, count: wagon.usualCount, loaded: true } : undefined;
-      expect(vehicleLooks(unit, order).map((l) => l.lengthM)).toEqual(
-        buildTrain(unit, order).vehicles.map((v) => v.lengthM),
-      );
     }
   });
 });
