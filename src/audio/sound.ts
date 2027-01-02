@@ -1,7 +1,7 @@
 /** Ton des Spiels: startet nach der ersten Bedienung und folgt dann der Fahrt. */
 import { soundLevels, type RideSound, type SoundProfile } from "./levels";
 import { createSoundGraph, type SoundGraph } from "./soundGraph";
-import type { SoundGroup, Volumes } from "./volumes";
+import { readVolumes, type SoundGroup, type Volumes } from "./volumes";
 
 /** Öfter neu zu rechnen hört man nicht. */
 const UPDATE_S = 0.05;
@@ -30,7 +30,9 @@ export interface SoundFrame extends RideSound {
   clacks: number;
 }
 
-export function createSound(profile: SoundProfile, volumes: Volumes) {
+export function createSound() {
+  let volumes = readVolumes(() => null);
+  let profile: SoundProfile | null = null;
   let running: { ctx: AudioContext; graph: SoundGraph } | null = null;
   let hornOn = false;
   let preview: { group: SoundGroup; restS: number } | null = null;
@@ -39,6 +41,7 @@ export function createSound(profile: SoundProfile, volumes: Volumes) {
   // Browser erlauben Ton erst, nachdem jemand geklickt, getippt oder eine Taste gedrückt hat.
   const gestures = ["pointerdown", "pointerup", "keydown"] as const;
   const unlock = () => {
+    if (!profile) return;
     if (!running) {
       const ctx = new AudioContext();
       running = { ctx, graph: createSoundGraph(ctx, profile) };
@@ -59,6 +62,14 @@ export function createSound(profile: SoundProfile, volumes: Volumes) {
   return {
     get isRunning() {
       return running?.ctx.state === "running";
+    },
+    /** Klang des eigenen Zuges; gilt ab sofort. */
+    setProfile(next: SoundProfile) {
+      if (next === profile) return;
+      profile = next;
+      if (!running) return;
+      running.graph.stop();
+      running.graph = createSoundGraph(running.ctx, next);
     },
     setVolumes(next: Volumes) {
       volumes = next;
@@ -81,7 +92,7 @@ export function createSound(profile: SoundProfile, volumes: Volumes) {
       ageS = 0;
       // Auch stumm lesen, sonst käme danach alles auf einmal.
       const ride = read(dtS);
-      if (!running) return;
+      if (!running || !profile) return;
       const { graph } = running;
       if (preview && (preview.restS -= dtS) <= 0) preview = null;
       if (muted && preview) {
@@ -98,3 +109,5 @@ export function createSound(profile: SoundProfile, volumes: Volumes) {
     },
   };
 }
+
+export type Sound = ReturnType<typeof createSound>;

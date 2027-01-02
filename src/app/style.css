@@ -198,16 +198,21 @@ button[aria-pressed="true"] { background: #1c6dd0; }
 .bahnhof .punkt { fill: #141a22; stroke: #fff; stroke-width: 2.5px; }
 .bahnhof.ziel .punkt { fill: #3aa0ff; }
 .bahnhof.ziel text { fill: #8fcbff; font-weight: 700; }
-.zug circle { fill: #ff6a55; stroke: #000; stroke-width: 1px; }
-.zug text { font-size: 10px; fill: #ffb3a7; text-anchor: middle; }
+.zug.fern { --farbe: var(--farbe-fern); }
+.zug.nah { --farbe: var(--farbe-nah); }
+.zug.gueter { --farbe: var(--farbe-gueter); }
+.zug circle { fill: var(--farbe); stroke: #000; stroke-width: 1px; }
+.zug text { font-size: 10px; fill: var(--farbe); text-anchor: middle; }
 .zug, .eigener { pointer-events: none; }
-.eigener circle { fill: #ffd23f; stroke: #000; stroke-width: 1.5px; }
-.eigener text { fill: #ffd23f; font-weight: 700; text-anchor: middle; }
+.eigener circle { fill: var(--farbe-eigen); stroke: #000; stroke-width: 1.5px; }
+.eigener text { fill: var(--farbe-eigen); font-weight: 700; text-anchor: middle; }
 
 #hinweis {
   position: fixed;
-  top: 116px;
-  left: 50%;
+  inset: 116px auto auto 50%;
+  margin: 0;
+  border: 0;
+  color: #fff;
   transform: translateX(-50%);
   width: max-content;
   max-width: 90vw;
@@ -218,10 +223,7 @@ button[aria-pressed="true"] { background: #1c6dd0; }
   font-size: 14px;
   pointer-events: none;
 }
-/* Meldungen bleiben auch über der Karte lesbar. */
-#hinweis { z-index: 3; }
 #hinweis.warnung { background: #8f1d13ee; }
-#steigungswarnung { color: #ffb09a; font-weight: 700; }
 
 /* ---------- Führerpult ---------- */
 #pult {
@@ -355,41 +357,85 @@ button[aria-pressed="true"] { background: #1c6dd0; }
 .tasten .schnellbremse { background: #8f1d13; font-size: 12px; }
 .tasten .schnellbremse[aria-pressed="true"] { background: #ff3b2a; }
 
-/* ---------- Menü ---------- */
-#menue, #rueckfrage {
+/* ---------- Menüs ---------- */
+#startbild { position: fixed; inset: 0; display: grid; place-items: center; z-index: 5; }
+/* Hinter dem Hauptmenü ist nur die Strecke zu sehen. */
+.titel :is(#pult, #leiste, #wegweiser, #knoepfe, #karte, #debug) { display: none; }
+
+dialog {
+  color-scheme: dark;
+  box-sizing: border-box;
+  width: min(600px, 94vw);
+  max-height: 94vh;
+  overflow: auto;
+  padding: 14px 18px;
   border: 1px solid #4a515e;
   border-radius: 10px;
   background: #1b1f26;
   color: #fff;
-}
-#menue::backdrop, #rueckfrage::backdrop { background: #0008; }
-#rueckfrage .unten { gap: 24px; }
-/* Gut sichtbar, wo man mit Gamepad oder Tastatur gerade steht. */
-dialog :focus { outline: 3px solid #ffd23f; outline-offset: 2px; }
-dialog select.waehlt { background: #1c6dd0; }
-#menue-ok { background: #1c6dd0 !important; }
-#menue {
-  max-width: min(560px, 92vw);
-  max-height: 90vh;
-  overflow: auto;
   touch-action: pan-y;
+  /* „Zurück“ und „Übernehmen“ bleiben beim Rollen sichtbar. */
+  scroll-padding-top: 64px;
 }
-#menue h2 { margin: 0 0 10px; }
-/* Übernehmen und Abbrechen bleiben beim Rollen sichtbar. */
-#menue { scroll-padding-top: 64px; }
-#menue .unten { position: sticky; top: -1em; padding: 8px 0; background: #1b1f26; z-index: 1; }
-#menue label { display: flex; align-items: center; gap: 8px; min-height: 44px; }
-#menue table { border-collapse: collapse; font-size: 12px; margin: 10px 0; }
-#menue th, #menue td { text-align: left; padding: 2px 10px 2px 0; }
+dialog::backdrop { background: #0008; }
+dialog :focus { outline: none; }
+/* Mit Gamepad oder Tastatur sieht man gut, wo man gerade steht. */
+.mit-tasten dialog :focus { outline: 3px solid #ffd23f; outline-offset: 2px; }
+dialog select.waehlt { background: #1c6dd0; }
+dialog h2 { margin: 0 0 8px; }
+dialog h3 { margin: 16px 0 8px; }
+dialog p:empty { display: none; }
+dialog button, dialog select { background: #39404c; }
+dialog button.haupt, dialog button[aria-pressed="true"] { background: #1c6dd0; }
+dialog :is(button, select):disabled { opacity: 0.45; }
+dialog small { display: block; font-size: 12px; opacity: 0.8; }
+dialog label { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+dialog table { border-collapse: collapse; font-size: 12px; margin: 10px 0; }
+dialog th, dialog td { text-align: left; padding: 2px 10px 2px 0; }
+.achtung { color: #ffb09a; font-weight: 700; }
+
+#titel {
+  width: min(380px, 80vw);
+  margin-left: max(5vw, env(safe-area-inset-left));
+  background: #141a22e0;
+}
+#titel::backdrop { background: linear-gradient(90deg, #000b, #0000 75%); }
+#titel h1 { margin: 0 0 12px; font-size: clamp(22px, 5vh, 34px); }
+#pause { width: min(440px, 92vw); }
+#laden { width: min(780px, 94vw); }
+#rueckfrage { width: auto; max-width: min(460px, 92vw); }
+
+.spalte { display: grid; gap: 8px; }
+.spalte > button { text-align: left; }
+.spalte button { padding-block: 4px; }
+.paar { display: flex; gap: 8px; max-width: 100%; }
+.spalte .paar > * { flex: 1; min-width: 0; }
+
 .auswahl, .unten { display: flex; flex-wrap: wrap; gap: 8px; }
 .unten { justify-content: space-between; margin-bottom: 10px; }
-.auswahl select, .unten button, #messen { background: #39404c; }
-.auswahl select:disabled { opacity: 0.4; }
-#menue section button, .reiter button { background: #39404c; }
-#menue button[aria-pressed="true"] { background: #1c6dd0; }
-#menue button:disabled { opacity: 0.4; }
+:is(#neu, #laden, #einstellungen) .unten {
+  position: sticky;
+  top: -14px;
+  padding: 8px 0;
+  background: #1b1f26;
+  z-index: 1;
+}
 .reiter { margin-bottom: 10px; }
-#menue h3 { margin: 16px 0 8px; }
+
+.staende { display: grid; gap: 6px; }
+.stand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: #262c36;
+}
+.stand.leer { opacity: 0.5; padding-block: 4px; }
+.stand .nr { min-width: 1.4em; text-align: right; opacity: 0.7; }
+.stand .text { flex: 1 1 260px; min-width: 0; }
+
 .regler {
   display: grid;
   grid-template-columns: auto 1fr 3.2em;
@@ -400,11 +446,10 @@ dialog select.waehlt { background: #1c6dd0; }
 .regler output { text-align: right; }
 #radio { display: grid; gap: 8px; justify-items: start; }
 #radio p { margin: 0; }
-#radio p:empty { display: none; }
 .sender { display: flex; flex-wrap: wrap; gap: 6px 10px; }
+.sender .paar { gap: 2px; }
 .sender button { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.paar { display: flex; gap: 2px; max-width: 100%; }
-input[type="search"] {
+textarea, input[type="search"], input[type="text"] {
   min-height: 44px;
   box-sizing: border-box;
   padding: 0 10px;
@@ -413,7 +458,9 @@ input[type="search"] {
   background: #0c0e11;
   color: #fff;
   font: inherit;
+  user-select: text;
 }
+textarea { width: 100%; padding: 8px 10px; font: 12px ui-monospace, monospace; word-break: break-all; }
 
 /* Niedrige Bildschirme (Handy quer): flaches Pult, Tasten neben den Anzeigen. */
 @media (max-height: 460px) {
@@ -432,6 +479,9 @@ input[type="search"] {
   .balken { grid-template-columns: 1fr auto; gap: 1px 6px; font-size: 11px; }
   .balken .bahn { grid-column: 1 / -1; grid-row: 2; height: 6px; }
   .balken strong { grid-column: 2; grid-row: 1; }
+  #titel { width: min(460px, 80vw); }
+  #titel .spalte { grid-template-columns: 1fr 1fr; }
+  #titel #fortfahren { grid-column: 1 / -1; }
   #leiste { top: 52px; }
   #karte { top: 54px; height: calc(100vh - 58px - 148px); padding: 2px 8px; }
   #wegweiser { left: 244px; right: 382px; font-size: 11px; }

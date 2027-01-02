@@ -105,7 +105,30 @@ const movingOn = (track: TrackFile, looksOf: LooksOf): MovingTrain[] =>
     };
   });
 
+/** Setzt eine gespeicherte Reise fort. Wirft, wenn sie nicht mehr zum Netz passt. */
+export const resumeJourney = (
+  base: Network,
+  looksOf: LooksOf,
+  trainLengthM: number,
+  journey: SavedJourney,
+  frontM: number,
+) =>
+  createNetworkJourney(base, looksOf, trainLengthM, {
+    station: journey.startName,
+    target: journey.target?.name ?? null,
+    back: journey.back,
+    saved: { journey, frontM },
+  });
+
 export const lengthOf = (looks: VehicleLook[]) => looks.reduce((sum, l) => sum + l.lengthM, 0);
+
+/** Der Fahrweg eines Spielstands. Mit denselben Nummern heißen auch alle Signale gleich. */
+export interface SavedJourney {
+  back: boolean;
+  startName: string;
+  placed: { sectionId: string; no: number; startM: number }[];
+  target: { name: string; positionM: number } | null;
+}
 
 export interface JourneyStart {
   station: string;
@@ -120,6 +143,28 @@ export interface JourneyStart {
     behindId: string | undefined;
     ringM: number[];
   };
+  /** Aus einem Spielstand: der Fahrweg von damals und die Lage der Zugspitze darauf. */
+  saved?: { journey: SavedJourney; frontM: number };
+}
+
+/** Passt ein gespeicherter Fahrweg noch zum Netz? Strecken können sich inzwischen geändert haben. */
+function restorePlaced(network: Network, { placed }: SavedJourney, frontM: number): Placed[] {
+  const restored = placed.map(({ sectionId, no, startM }): Placed => {
+    const section = network.sections.get(sectionId);
+    if (!section) throw new Error(`Abschnitt "${sectionId}" gibt es nicht mehr`);
+    return { section, no, startM };
+  });
+  restored.forEach((place, i) => {
+    const following = restored[i + 1];
+    if (!following) return;
+    const leads = place.section.next.some((n) => n.to === following.section.id);
+    if (!leads || Math.abs(placedEndM(place) - following.startM) > 0.01) {
+      throw new Error(`Abschnitt "${place.section.id}" hat sich geändert`);
+    }
+  });
+  const [first, last] = [restored[0]!, restored[restored.length - 1]!];
+  if (frontM < first.startM || frontM > placedEndM(last)) throw new Error("Zug neben der Strecke");
+  return restored;
 }
 
 export function createNetworkJourney(
@@ -172,7 +217,7 @@ export function createNetworkJourney(
   );
   let windows: RingWindow[] = [];
   let targetStation = find(begin.target) ?? null;
-  let leg: Leg;
+  let leg!: Leg;
 
   /** Kulisse der Abschnitte; je Streckendatei nur einmal ausgewürfelt. */
   const sceneryOn = (place: Placed): Standing[] => {
@@ -258,9 +303,14 @@ export function createNetworkJourney(
     leg = build(targetM);
   }
 
-  const startFrontM = begin.turned?.frontM ?? start.station.positionM;
-  if (targetStation?.station === start.station) targetStation = null;
-  plan(startFrontM, 0);
+  const startFrontM = begin.saved?.frontM ?? begin.turned?.frontM ?? start.station.positionM;
+  if (begin.saved) {
+    placed = restorePlaced(network, begin.saved.journey, startFrontM);
+    leg = build(targetStation ? begin.saved.journey.target!.positionM : null);
+  } else {
+    if (targetStation?.station === start.station) targetStation = null;
+    plan(startFrontM, 0);
+  }
 
   const ringViews = (ringM: number[], frontM: number): NpcView[] =>
     ringM.map((m, i) => {
@@ -286,6 +336,15 @@ export function createNetworkJourney(
         startM: startFrontM,
         ring: { line: ring.line, trains: ringTrains },
         crossings: leg.crossings,
+      };
+    },
+    /** Für den Spielstand. */
+    snapshot(): SavedJourney {
+      return {
+        back,
+        startName: start.station.name,
+        placed: placed.map(({ section, no, startM: at }) => ({ sectionId: section.id, no, startM: at })),
+        target: leg.target && { name: leg.target.name, positionM: leg.target.positionM },
       };
     },
     /** Wählt ein neues Ziel; `null` = ohne Ziel weiterfahren. */
@@ -358,10 +417,15 @@ export function createNetworkJourney(
       return {
         own: spotOn(frontM),
         trains: [
-          ...ringM.map((m, i) => ({ ...ringTrains[i]!, spot: spotOnRing(m) })),
+          ...ringM.map((m, i) => ({
+            ...ringTrains[i]!,
+            consist: network.file.trains[i]!.consist,
+            spot: spotOnRing(m),
+          })),
           ...leg.npcs.map(({ id, name }, i) => ({
             id,
             name,
+            consist: leg.track.npcTrains[i]!.consist,
             spot: npcs[i]!.visible ? spotOn(npcs[i]!.frontM) : null,
           })),
         ],

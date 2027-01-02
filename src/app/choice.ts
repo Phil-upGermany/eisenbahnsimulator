@@ -39,6 +39,10 @@ export const trainValue = (
   options: TrainOption[],
 ) => options.find((o) => o.unit === unit && (o.wagon === null || o.wagon === wagon))!.value;
 
+/** Kurzer Name eines zusammengestellten Zuges, z. B. „Kohlezug mit Vectron, 20 Wagen“. */
+export const trainLabel = ({ unit, wagon, count }: Choice) =>
+  unit.kind === "multipleUnit" ? unit.name : `${wagon.trainName} mit ${unit.name}, ${count} Wagen`;
+
 /** Wählbare Wagenzahl, die dem Wunsch entspricht, sonst die übliche. */
 export const wagonCount = (wagon: WagonFile, wanted: number) =>
   wagon.counts.includes(wanted) ? wanted : wagon.usualCount;

@@ -1,4 +1,7 @@
-/** Signale am Gleis. Einheiten im Bild: Meter. */
+/**
+ * Signale am Gleis, Einheiten im Bild: Meter. Mast und Lampen sind getrennt, denn nur die
+ * Lampen liegen über allem; den Mast darf ein Zug verdecken.
+ */
 import type { Graphics } from "pixi.js";
 
 const DARK = 0x1d2025;
@@ -7,24 +10,32 @@ const RED = 0xff3b2a;
 const GREEN = 0x39e07a;
 const YELLOW = 0xffc21a;
 
-/** Hauptsignal: oben Grün, unten Rot, mit weiß-rot-weißem Mastschild. */
-export function drawMain(g: Graphics, stop: boolean) {
+/** Mast des Hauptsignals mit weiß-rot-weißem Mastschild. */
+export function drawMainMast(g: Graphics) {
   g.rect(-0.12, -5.4, 0.24, 5.4).fill(0x8d939b);
   g.rect(-0.3, -2.6, 0.6, 1.2).fill(0xffffff);
   g.rect(-0.3, -2.2, 0.6, 0.4).fill(0xc41e24);
+}
+
+/** Hauptsignal: oben Grün, unten Rot. */
+export function drawMainLamps(g: Graphics, stop: boolean) {
   g.roundRect(-0.6, -7.4, 1.2, 2.1, 0.3).fill(DARK);
   g.circle(0, -6.8, 0.36).fill(stop ? OFF : GREEN);
   g.circle(0, -5.9, 0.36).fill(stop ? RED : OFF);
 }
 
-/** Vorsignal: Tafel mit zwei schrägen Lichtern, darunter die Kreuztafel. */
-export function drawDistant(g: Graphics, stop: boolean) {
+/** Mast des Vorsignals mit der Kreuztafel. */
+export function drawDistantMast(g: Graphics) {
   g.rect(-0.1, -3.6, 0.2, 3.6).fill(0x8d939b);
+  g.rect(-0.5, -2.6, 1, 1.4).fill(0xffffff);
+  g.moveTo(-0.5, -2.6).lineTo(0.5, -1.2).moveTo(0.5, -2.6).lineTo(-0.5, -1.2);
+  g.stroke({ width: 0.18, color: DARK });
+}
+
+/** Vorsignal: Tafel mit zwei schrägen Lichtern. */
+export function drawDistantLamps(g: Graphics, stop: boolean) {
   g.roundRect(-0.8, -5.1, 1.6, 1.6, 0.25).fill(DARK);
   const colour = stop ? YELLOW : GREEN;
   g.circle(-0.35, -3.95, 0.3).fill(colour);
   g.circle(0.35, -4.65, 0.3).fill(colour);
-  g.rect(-0.5, -2.6, 1, 1.4).fill(0xffffff);
-  g.moveTo(-0.5, -2.6).lineTo(0.5, -1.2).moveTo(0.5, -2.6).lineTo(-0.5, -1.2);
-  g.stroke({ width: 0.18, color: DARK });
 }

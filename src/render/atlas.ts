@@ -106,7 +106,8 @@ export function createAtlas(
   const canvas = document.createElement("canvas");
   canvas.width = ATLAS_WIDTH;
   canvas.height = y + shelf;
-  const ctx = canvas.getContext("2d")!;
+  // Für die Fensterscheiben werden Bildpunkte zurückgelesen.
+  const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
 
   const source = new CanvasSource({ resource: canvas, scaleMode: "nearest" });
   const textures = new Map<string, Texture>();
@@ -126,10 +127,17 @@ export function createAtlas(
   });
   source.update();
 
-  return (key: string): Texture => {
-    const texture = textures.get(key);
-    if (!texture) throw new Error(`Keine Grafik für "${key}"`);
-    return texture;
+  return {
+    get(key: string): Texture {
+      const texture = textures.get(key);
+      if (!texture) throw new Error(`Keine Grafik für "${key}"`);
+      return texture;
+    },
+    /** Gibt den Speicher frei. PixiJS behält Verweise auf `source`, deshalb kein `destroy`. */
+    release() {
+      source.unload();
+      canvas.width = canvas.height = 1;
+    },
   };
 }
 

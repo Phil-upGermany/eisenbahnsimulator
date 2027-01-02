@@ -1,6 +1,7 @@
 {
   "id": "regio-doppelstock",
   "name": "Regionalexpress",
+  "kind": "nah",
   "sources": {},
   "vehicles": [
     {

@@ -15,9 +15,12 @@ export interface Spot {
   positionM: number;
 }
 
+/** Bestimmt die Farbe eines Zuges, siehe `kind` in `content/consists/`. */
+export type TrainKind = "fern" | "nah" | "gueter";
+
 export interface MapState {
   own: Spot;
-  trains: { id: string; name: string; spot: Spot | null }[];
+  trains: { id: string; name: string; consist: string; spot: Spot | null }[];
   /** Weg bis zum Ziel, abschnittsweise; in der Gegenrichtung ist `toM` der kleinere Wert. */
   route: { sectionId: string; fromM: number; toM: number }[];
   target: string | null;
@@ -47,6 +50,7 @@ export function createMapView(
   stations: ({ name: string } & Spot)[],
   onChoose: (station: string) => void,
   onTurn: () => void,
+  kindOf: (consist: string) => TrainKind,
 ) {
   const byId = new Map(sections.map((s) => [s.id, s]));
   const place = ({ sectionId, positionM }: Spot): MapPoint => {
@@ -169,12 +173,12 @@ export function createMapView(
         group.classList.toggle("ziel", station.name === target);
       }
       const seen = new Set<string>();
-      for (const { id, name, spot: at } of trains) {
+      for (const { id, name, consist, spot: at } of trains) {
         if (!at) continue;
         seen.add(id);
         let mark = trainMarks.get(id);
         if (!mark) {
-          const group = svg("g", "zug", trainLayer);
+          const group = svg("g", `zug ${kindOf(consist)}`, trainLayer);
           mark = { group, dot: svg("circle", "", group), text: svg("text", "", group) };
           mark.text.textContent = name.replace(/^eine? /, "");
           trainMarks.set(id, mark);

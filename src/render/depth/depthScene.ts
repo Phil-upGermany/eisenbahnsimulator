@@ -28,7 +28,7 @@ import { createBackground } from "../background";
 import { cameraCentreM } from "../camera";
 import { SCENERY, type SceneryName } from "../pixelArt/scenery";
 import { isMirrored, VEHICLE_HEIGHT_M } from "../pixelArt/vehicles";
-import { drawDistant, drawMain } from "../signalView";
+import { drawDistantLamps, drawDistantMast, drawMainLamps, drawMainMast } from "../signalView";
 import { createStationSigns } from "../stationSigns";
 import { textureFromSvg } from "../svg";
 import { buildingPositionM, platformSpan } from "../../data/stations";
@@ -63,6 +63,8 @@ const BELOW_RAIL = 0.1;
 const TILT = 0.8;
 /** Der Fahrdraht hängt an Masten hinter dem eigenen Gleis, vor einem Bahnsteig dort. */
 const CATENARY_DEPTH_M = 1.7;
+/** Gerade so weit hinten, dass der eigene Zug die Masten seiner Signale verdeckt. */
+const MAST_DEPTH_M = 0.1;
 /** Wie schnell etwas beim Vorbeifahren der Kamera verschwindet (je Sekunde). */
 const FADE_PER_S = 3;
 /** So steil fällt der Hang hinter der Bodenkante ab; Züge versinken dahinter. */
@@ -106,32 +108,37 @@ const overlap = (a: Span, b: Span): Span => ({
   toM: Math.min(a.toM, b.toM),
 });
 
-/** Bilder und Hintergrund, die beim Wechsel des Fahrwegs erhalten bleiben. */
-export interface SceneKit {
-  atlas: Atlas;
+/** Gebäude und Hintergrund, die es nur einmal gibt, egal welcher Zug fährt. */
+export interface SceneStage {
   buildings: Map<string, Texture>;
   background: ReturnType<typeof createBackground>;
 }
 
-export async function createSceneKit(
-  looks: VehicleLook[],
-  otherTrains: VehicleLook[],
-  graphics: Record<string, string>,
-): Promise<SceneKit> {
+/** Dazu die Bilder der Züge einer Fahrt; sie bleiben beim Wechsel des Fahrwegs erhalten. */
+export interface SceneKit extends SceneStage {
+  atlas: Atlas;
+}
+
+export async function createSceneStage(graphics: Record<string, string>): Promise<SceneStage> {
   const buildings = await Promise.all(
     Object.entries(graphics).map(async ([name, svg]) => [name, await textureFromSvg(svg)] as const),
   );
-  return {
-    atlas: createAtlas(
-      [...looks, ...otherTrains],
-      otherTrains,
-      looks,
-      Object.keys(SCENERY) as SceneryName[],
-    ),
-    buildings: new Map(buildings),
-    background: createBackground(),
-  };
+  return { buildings: new Map(buildings), background: createBackground() };
 }
+
+export const createSceneKit = (
+  stage: SceneStage,
+  looks: VehicleLook[],
+  otherTrains: VehicleLook[],
+): SceneKit => ({
+  ...stage,
+  atlas: createAtlas(
+    [...looks, ...otherTrains],
+    otherTrains,
+    looks,
+    Object.keys(SCENERY) as SceneryName[],
+  ),
+});
 
 export interface SceneContent {
   track: TrackFile;
@@ -166,7 +173,7 @@ export function createDepthScene(
   function createTrain(vehicles: VehicleLook[], depthAt: DepthAt, own: boolean, glass: boolean) {
     const cars = vehicles.map((look) => {
       const keys = { solid: lookKey(look), seeThrough: glass ? glassKey(look) : lookKey(look) };
-      const strip = createStripMesh(atlas(keys.solid), look.lengthM, VEHICLE_HEIGHT_M);
+      const strip = createStripMesh(atlas.get(keys.solid), look.lengthM, VEHICLE_HEIGHT_M);
       if (!own) strip.mesh.tint = OTHER_TRAIN_TINT;
       let leftM = 0;
       let rightM = 0;
@@ -210,7 +217,7 @@ export function createDepthScene(
           // Durch die Fenster sieht man nur bei Zügen, die vor dem eigenen stehen.
           const key = z > 0 ? keys.seeThrough : keys.solid;
           const facing = toLeft ? turnedKey(key, look) : key;
-          const texture = atlas(own ? pantographKey(facing, look, pantograph) : facing);
+          const texture = atlas.get(own ? pantographKey(facing, look, pantograph) : facing);
           if (strip.mesh.texture !== texture) strip.mesh.texture = texture;
         },
       };
@@ -236,7 +243,7 @@ export function createDepthScene(
   const movingTrains = moving.map((m) => createTrain(m.looks, m.depthAt, false, m.comesInFront));
 
   for (const { name, positionM, depthM } of scenery) {
-    const sprite = new Sprite(atlas(name));
+    const sprite = new Sprite(atlas.get(name));
     sprite.anchor.set(0.5, 1);
     const half = SCENERY[name].widthM / 2;
     add({
@@ -342,7 +349,8 @@ export function createDepthScene(
   for (const side of track.sideTracks) {
     for (const { positionM, stop } of side.signals) {
       const g = new Graphics();
-      drawMain(g, stop);
+      drawMainMast(g);
+      drawMainLamps(g, stop);
       // Rechts neben seinem Gleis, also etwas davor.
       const depthM = sideDepthM(side, positionM) - 1.2;
       add({
@@ -412,7 +420,7 @@ export function createDepthScene(
   const rails = createTracksView();
   const signalLayer = new Container();
   const signs = createStationSigns(track);
-  // Von hinten nach vorn; die Signale liegen immer obenauf.
+  // Von hinten nach vorn; die Lampen der Signale liegen immer obenauf.
   view.addChild(background.view, ground, rails.view, world, signalLayer, signs.view);
 
   const bridges = zonesOf(track)
@@ -420,14 +428,28 @@ export function createDepthScene(
     .map((z) => z.span);
 
   const signals = track.signals.map((signal) => {
-    const place = (positionM: number) => {
+    const place = (positionM: number, drawMast: (g: Graphics) => void) => {
       const g = new Graphics();
       signalLayer.addChild(g);
+      const mast = new Graphics();
+      drawMast(mast);
+      add({
+        view: mast,
+        depthM: MAST_DEPTH_M,
+        fromM: positionM - 1,
+        toM: positionM + 1,
+        draw(project) {
+          const p = project(positionM, 0, 0);
+          mast.position.set(p.x, p.y);
+          mast.scale.set(p.size);
+        },
+      });
       return { g, positionM };
     };
     return {
-      main: place(signal.positionM),
-      distant: signal.distantPositionM === null ? null : place(signal.distantPositionM),
+      main: place(signal.positionM, drawMainMast),
+      distant:
+        signal.distantPositionM === null ? null : place(signal.distantPositionM, drawDistantMast),
       drawn: undefined as boolean | undefined,
     };
   });
@@ -543,8 +565,8 @@ export function createDepthScene(
         const redraw = signal.drawn !== stop;
         signal.drawn = stop;
         for (const [part, draw] of [
-          [signal.main, drawMain],
-          [signal.distant, drawDistant],
+          [signal.main, drawMainLamps],
+          [signal.distant, drawDistantLamps],
         ] as const) {
           if (!part) continue;
           if (redraw) draw(part.g.clear(), stop);

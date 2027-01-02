@@ -7,9 +7,23 @@ import {
   STANDSTILL_MPS,
   type CabCommand,
   type CabSpec,
+  type CabState,
 } from "../sim/cab";
-import { createSignalStates, passedAtStop, stepSignals, type Signal } from "../sim/signals";
-import { createNpcStates, hasPassed, stepNpcs, type NpcSpec, type NpcView } from "../sim/npc";
+import {
+  createSignalStates,
+  passedAtStop,
+  stepSignals,
+  type Signal,
+  type SignalState,
+} from "../sim/signals";
+import {
+  createNpcStates,
+  hasPassed,
+  stepNpcs,
+  type NpcSpec,
+  type NpcState,
+  type NpcView,
+} from "../sim/npc";
 import {
   createRingStates,
   isZoneBusy,
@@ -17,12 +31,13 @@ import {
   wrap,
   type RingLine,
   type RingTrain,
+  type RingTrainState,
   type RingZone,
 } from "../sim/ring";
 import { createFixedStepper } from "../sim/fixedStep";
 import { hasPower, stepPantograph } from "../sim/pantograph";
 import { createTrainState, stepTrain } from "../sim/step";
-import type { StepResult, Train } from "../sim/types";
+import type { StepResult, Train, TrainState } from "../sim/types";
 
 /** Meldung der Strecke an die Oberfläche. */
 export interface SimEvent {
@@ -47,7 +62,22 @@ export interface RideRoute {
   crossings: Map<string, Crossing>;
 }
 
+/** Alles, was sich während der Fahrt ändert, für den Spielstand. */
+export interface SavedRide {
+  train: TrainState;
+  cab: CabState;
+  pantograph: number;
+  /** Nach Kennung. */
+  signals: Record<string, SignalState>;
+  npcs: Record<string, NpcState>;
+  ring: Record<string, RingTrainState>;
+  /** Wer gerade eine Kreuzung mit dem Gegengleis belegt. */
+  locks: string[];
+}
+
 export interface RideOptions {
+  /** Setzt eine gespeicherte Fahrt fort; `startM` ist dann ohne Bedeutung. */
+  saved?: SavedRide;
   /** Lage der Zugspitze am Anfang, sonst am ersten Bahnhof. */
   startM?: number;
   ring?: { line: RingLine; trains: RingTrain[] };
@@ -78,22 +108,42 @@ export function createSimulation(
   cab: CabSpec,
   random: () => number = Math.random,
   firstNpcs: NpcSpec[] = [],
-  { startM = firstTrack.stations[0]!.positionM, ring, crossings = new Map() }: RideOptions = {},
+  {
+    saved,
+    startM = saved?.train.positionM ?? firstTrack.stations[0]!.positionM,
+    ring,
+    crossings = new Map(),
+  }: RideOptions = {},
 ) {
   let route: RideRoute = { track: firstTrack, npcs: firstNpcs, crossings };
-  let npcStates = freshNpcs(route.npcs, startM);
+  let npcStates = freshNpcs(route.npcs, startM).map(
+    (fresh, i) => saved?.npcs[route.npcs[i]!.id] ?? fresh,
+  );
   let previousNpcs = npcStates;
-  let signalStates = freshSignals(route.track.signals, startM, random);
-  let ringStates = createRingStates(ring?.trains ?? []);
+  let signalStates = freshSignals(route.track.signals, startM, random).map(
+    (fresh, i) => saved?.signals[route.track.signals[i]!.id] ?? fresh,
+  );
+  let ringStates = createRingStates(ring?.trains ?? []).map(
+    (fresh, i) => saved?.ring[ring!.trains[i]!.id] ?? fresh,
+  );
   let previousRing = ringStates;
   /** Wer welche Kreuzung mit dem Gegengleis belegt. */
-  const locks = new Map<string, RingZone>();
+  const locks = new Map<string, RingZone>(
+    (saved?.locks ?? []).flatMap((owner) => {
+      const crossing = route.crossings.get(owner);
+      return crossing ? [[owner, crossing.zone] as const] : [];
+    }),
+  );
   let events: SimEvent[] = [];
   const lengthM = train.vehicles.reduce((sum, v) => sum + v.lengthM, 0);
-  let cabState = createCabState();
-  let pantograph = 1;
+  let cabState = saved?.cab ?? createCabState();
+  let pantograph = saved?.pantograph ?? 1;
+  const fresh = createTrainState(train, startM);
   let current: StepResult = {
-    ...createTrainState(train, startM),
+    ...fresh,
+    ...saved?.train,
+    // Wagen ohne gespeicherten Wert gelten als gelöst.
+    brakeLevels: fresh.brakeLevels.map((level, i) => saved?.train.brakeLevels[i] ?? level),
     accelerationMps2: 0,
     tractiveForceN: 0,
     brakeForceN: 0,
@@ -200,6 +250,21 @@ export function createSimulation(
   });
 
   return {
+    /** Für den Spielstand. */
+    snapshot(): SavedRide {
+      const { positionM, speedMps, brakeDemands, brakeLevels, drawnJ, recoveredJ } = current;
+      const byId = <T>(list: { id: string }[], states: T[]) =>
+        Object.fromEntries(list.map(({ id }, i) => [id, states[i]!]));
+      return {
+        train: { positionM, speedMps, brakeDemands, brakeLevels, drawnJ, recoveredJ },
+        cab: cabState,
+        pantograph,
+        signals: byId(route.track.signals, signalStates),
+        npcs: byId(route.npcs, npcStates),
+        ring: byId(ring?.trains ?? [], ringStates),
+        locks: [...locks.keys()],
+      };
+    },
     command(command: CabCommand) {
       cabState = applyCommand(cab, cabState, command, current.speedMps);
     },

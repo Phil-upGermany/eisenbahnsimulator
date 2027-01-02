@@ -1,6 +1,7 @@
 {
   "id": "containerzug",
   "name": "Containerzug",
+  "kind": "gueter",
   "sources": {},
   "vehicles": [
     {

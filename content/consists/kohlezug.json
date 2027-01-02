@@ -1,6 +1,7 @@
 {
   "id": "kohlezug",
   "name": "Kohlezug",
+  "kind": "gueter",
   "sources": {},
   "vehicles": [
     {

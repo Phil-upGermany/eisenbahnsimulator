@@ -28,6 +28,7 @@ export function createSoundGraph(ctx: BaseAudioContext, profile: SoundProfile) {
   const samples = noise.getChannelData(0);
   for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
 
+  const sources: AudioScheduledSourceNode[] = [];
   const glide = (param: AudioParam, value: number, seconds = GLIDE_S) =>
     param.setTargetAtTime(value, ctx.currentTime, seconds);
 
@@ -45,6 +46,7 @@ export function createSoundGraph(ctx: BaseAudioContext, profile: SoundProfile) {
     const source = new AudioBufferSourceNode(ctx, { buffer: noise, loop: true, playbackRate: rate });
     source.connect(filter).connect(gain);
     source.start(0, Math.random() * 2);
+    sources.push(source);
     return (tone: Tone) => {
       glide(gain.gain, tone.gain);
       glide(filter.frequency, tone.hz);
@@ -60,6 +62,7 @@ export function createSoundGraph(ctx: BaseAudioContext, profile: SoundProfile) {
       const oscillator = new OscillatorNode(ctx, { type });
       oscillator.connect(new GainNode(ctx, { gain: share })).connect(filter);
       oscillator.start();
+      sources.push(oscillator);
       return { oscillator, multiple };
     });
     return (tone: Tone, seconds = GLIDE_S) => {
@@ -94,6 +97,11 @@ export function createSoundGraph(ctx: BaseAudioContext, profile: SoundProfile) {
   }
 
   return {
+    /** Beendet alles; danach ist diese Klangerzeugung unbrauchbar. */
+    stop() {
+      for (const source of sources) source.stop();
+      limiter.disconnect();
+    },
     setVolumes(volumes: Volumes, muted: boolean) {
       glide(master.gain, muted ? 0 : loudness(volumes.gesamt) * HEADROOM);
       for (const name of SOUND_GROUPS) glide(groups[name].gain, loudness(volumes[name]));

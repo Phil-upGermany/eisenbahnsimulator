@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Eisenbahnsimulator</title>
 </head>
-<body>
+<body class="titel">
   <div id="spiel"></div>
-  <pre id="debug">Lädt …</pre>
+  <pre id="debug"></pre>
   <div id="knoepfe">
     <div id="zoom">
       <button type="button" data-zoom="zoomIn" aria-label="Hineinzoomen">+</button>
@@ -22,30 +22,138 @@
   <div id="leiste"></div>
   <div id="pult"></div>
   <section id="karte" aria-label="Karte" hidden></section>
-  <div id="hinweis" role="status" hidden></div>
-  <dialog id="menue">
-    <h2>Menü</h2>
+
+  <dialog id="titel" aria-label="Hauptmenü">
+    <h1>Eisenbahn&shy;simulator</h1>
+    <div class="spalte">
+      <button id="fortfahren" type="button" class="haupt">Fortfahren<small></small></button>
+      <button id="neu-auf" type="button">Neues Spiel</button>
+      <button id="laden-auf" type="button">Spiel laden</button>
+      <button type="button" disabled>Fahrschule<small>kommt noch</small></button>
+      <button id="titel-einstellungen" type="button">Einstellungen</button>
+      <button id="titel-vollbild" type="button">Vollbild</button>
+    </div>
+  </dialog>
+
+  <dialog id="neu" aria-label="Neues Spiel">
+    <h2>Neues Spiel</h2>
     <div class="unten">
-      <button id="menue-abbrechen" type="button">Abbrechen</button>
-      <button id="menue-ok" type="button">Übernehmen</button>
+      <button id="neu-zurueck" type="button">Zurück</button>
+      <button id="losfahren" type="button" class="haupt">Losfahren</button>
+    </div>
+    <p id="neu-voll" class="achtung">Alle zehn Plätze sind belegt. Lösche zuerst unter „Spiel laden“ einen Spielstand.</p>
+    <div class="auswahl">
+      <input id="neu-name" type="text" aria-label="Name des Spielstands" autocomplete="off">
+      <select aria-label="Spielmodus">
+        <option>Arcade: alles frei und kostenlos</option>
+        <option disabled>Karriere (kommt noch)</option>
+      </select>
+      <select aria-label="Karte">
+        <option>Karte: Ring mit fünf Städten</option>
+        <option disabled>Karte: Eurasien (kommt noch)</option>
+      </select>
+    </div>
+    <h3>Strecke</h3>
+    <div class="auswahl">
+      <select id="start" aria-label="Start"></select>
+      <select id="richtung" aria-label="Fahrtrichtung"></select>
+      <select id="ziel" aria-label="Ziel"></select>
+    </div>
+    <h3>Zug</h3>
+    <div class="auswahl">
+      <select id="zug" aria-label="Zug"></select>
+      <select id="wagen" aria-label="Anzahl Wagen"></select>
+      <select id="ladung" aria-label="Ladung"></select>
+    </div>
+    <p id="steigungswarnung" class="achtung" hidden></p>
+  </dialog>
+
+  <dialog id="laden" aria-label="Spiel laden">
+    <h2>Spiel laden</h2>
+    <div class="unten">
+      <button data-teil="zurueck" type="button">Zurück</button>
+      <button data-teil="einfuegen" type="button">Von anderem Gerät einfügen</button>
+    </div>
+    <div data-teil="liste" class="staende"></div>
+  </dialog>
+
+  <dialog id="weitergeben" aria-label="Spielstand weitergeben">
+    <h2>Spielstand weitergeben</h2>
+    <p>Dieser Code enthält den ganzen Spielstand. Kopiere ihn auf das andere Gerät, zum Beispiel per
+      Nachricht an dich selbst, oder nimm die Datei.</p>
+    <textarea data-teil="code" readonly rows="5" aria-label="Code"></textarea>
+    <p data-teil="meldung" role="status"></p>
+    <div class="unten">
+      <button data-teil="zurueck" type="button">Zurück</button>
+      <button data-teil="datei" type="button">Als Datei sichern</button>
+      <button data-teil="kopieren" type="button" class="haupt">Code kopieren</button>
+    </div>
+  </dialog>
+
+  <dialog id="einfuegen" aria-label="Spielstand einfügen">
+    <h2>Spielstand einfügen</h2>
+    <p>Füge den Code vom anderen Gerät ein oder wähle die Datei. Er kommt auf den ersten freien Platz.</p>
+    <textarea data-teil="code" rows="5" aria-label="Code" placeholder="EBS1:…"></textarea>
+    <div class="auswahl">
+      <button data-teil="zwischenablage" type="button">Aus der Zwischenablage</button>
+      <input data-teil="datei" type="file" accept=".txt,text/plain" aria-label="Datei wählen">
+    </div>
+    <p data-teil="meldung" role="status" class="achtung"></p>
+    <div class="unten">
+      <button data-teil="zurueck" type="button">Zurück</button>
+      <button data-teil="uebernehmen" type="button" class="haupt">Einfügen</button>
+    </div>
+  </dialog>
+
+  <dialog id="pause" aria-label="Pause">
+    <h2>Pause</h2>
+    <p id="pause-info"></p>
+    <div class="spalte">
+      <button id="weiterfahren" type="button" class="haupt">Weiterfahren</button>
+      <div class="paar">
+        <button id="speichern" type="button">Speichern</button>
+        <button id="neu-speichern" type="button">Als neuer Spielstand</button>
+      </div>
+      <div class="paar">
+        <select id="pause-ziel" aria-label="Ziel"></select>
+        <button id="wenden" type="button">⇄ Wenden</button>
+      </div>
+      <button id="pause-einstellungen" type="button">Einstellungen</button>
+      <button id="zum-hauptmenue" type="button">Speichern und zum Hauptmenü</button>
+    </div>
+  </dialog>
+
+  <dialog id="einstellungen" aria-label="Einstellungen">
+    <h2>Einstellungen</h2>
+    <div class="unten">
+      <button id="einstellungen-zurueck" type="button">Zurück</button>
+      <button id="einstellungen-ok" type="button" class="haupt">Übernehmen</button>
     </div>
     <div class="auswahl reiter">
-      <button type="button" data-tab="fahrt">Fahrt</button>
+      <button type="button" data-tab="spiel">Spiel</button>
       <button type="button" data-tab="bild">Bild</button>
       <button type="button" data-tab="ton">Ton</button>
       <button type="button" data-tab="steuerung">Steuerung</button>
     </div>
-    <section data-page="fahrt">
+    <section data-page="spiel">
       <div class="auswahl">
-        <select id="start" aria-label="Start"></select>
-        <select id="richtung" aria-label="Fahrtrichtung"></select>
-        <select id="ziel" aria-label="Ziel"></select>
-        <select id="zug" aria-label="Zug"></select>
-        <select id="wagen" aria-label="Anzahl Wagen"></select>
-        <select id="ladung" aria-label="Ladung"></select>
+        <select id="autospeichern" aria-label="Automatisch speichern">
+          <option value="2">Automatisch speichern: alle 2 min</option>
+          <option value="">Automatisch speichern: alle 5 min</option>
+          <option value="10">Automatisch speichern: alle 10 min</option>
+          <option value="30">Automatisch speichern: alle 30 min</option>
+          <option value="aus">Automatisch speichern: aus</option>
+        </select>
       </div>
-      <p id="steigungswarnung" hidden></p>
-      <p>Start, Richtung, Zug oder Wagen zu ändern startet die Fahrt neu. Ein neues Ziel gilt sofort.</p>
+      <p>Gespeichert wird auch, wenn du zum Hauptmenü gehst, und solange das automatische Speichern an
+        ist, beim Wechsel in eine andere App oder einen anderen Tab.</p>
+      <h3>Farben auf der Karte</h3>
+      <div class="auswahl">
+        <select id="farbe-eigen" data-name="Dein Zug" aria-label="Farbe: dein Zug"></select>
+        <select id="farbe-fern" data-name="Fernzüge" aria-label="Farbe: Fernzüge"></select>
+        <select id="farbe-nah" data-name="Nahverkehr" aria-label="Farbe: Nahverkehr"></select>
+        <select id="farbe-gueter" data-name="Güterzüge" aria-label="Farbe: Güterzüge"></select>
+      </div>
     </section>
     <section data-page="bild">
       <div class="auswahl">
@@ -62,7 +170,7 @@
         </select>
       </div>
       <p>Mehr Bilder, als dein Bildschirm zeigt, gibt es auch bei „offen“ nicht. Die Grafik zu ändern
-        startet die Fahrt neu. <span id="grafik-aktiv"></span></p>
+        lädt das Spiel neu; eine laufende Fahrt wird vorher gespeichert. <span id="grafik-aktiv"></span></p>
       <label><input id="zeige-leiste" type="checkbox"> Streckenleiste anzeigen</label>
       <label><input id="zeige-wegweiser" type="checkbox"> Wegweiser anzeigen</label>
       <label><input id="zeige-debug" type="checkbox"> Messwerte (FPS) anzeigen</label>
@@ -110,13 +218,17 @@
         B (○) geht zurück.</p>
     </section>
   </dialog>
-  <dialog id="rueckfrage">
-    <p>Änderungen verwerfen?</p>
+
+  <dialog id="rueckfrage" aria-label="Rückfrage">
+    <p></p>
     <div class="unten">
-      <button id="weiter-bearbeiten" type="button">Zurück</button>
-      <button id="verwerfen" type="button">Verwerfen</button>
+      <button type="button"></button>
+      <button type="button"></button>
     </div>
   </dialog>
+
+  <div id="hinweis" role="status" popover="manual" hidden></div>
+  <div id="startbild">Lädt …</div>
   <div id="querformat">Bitte dreh dein Gerät ins Querformat.</div>
   <script type="module" src="/src/app/main.ts"></script>
 </body>

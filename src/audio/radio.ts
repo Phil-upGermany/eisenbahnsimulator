@@ -9,12 +9,11 @@ interface Hooks {
   say: (text: string) => void;
 }
 
-export function createRadio(choice: RadioChoice, volume: number, { onChange, save, say }: Hooks) {
+export function createRadio(choice: RadioChoice, { onChange, save, say }: Hooks) {
   let { stations, index } = choice;
   let isOn = false;
   const player = new Audio();
   player.preload = "none";
-  player.volume = loudness(volume);
 
   const current = (): RadioStation | undefined => stations[index];
 

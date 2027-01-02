@@ -1,6 +1,7 @@
 {
   "id": "regio-talent",
   "name": "Regionalbahn",
+  "kind": "nah",
   "sources": {},
   "vehicles": [
     {

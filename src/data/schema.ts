@@ -406,6 +406,8 @@ export type WagonFile = z.infer<typeof wagonSchema>;
  */
 export const consistSchema = z.strictObject({
   ...common,
+  /** Fernverkehr, Nahverkehr oder Güterzug; bestimmt die Farbe auf der Karte. */
+  kind: z.enum(["fern", "nah", "gueter"]),
   vehicles: z
     .array(
       z.union([

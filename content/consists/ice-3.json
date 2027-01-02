@@ -1,6 +1,7 @@
 {
   "id": "ice-3",
   "name": "ICE",
+  "kind": "fern",
   "sources": {},
   "vehicles": [
     {

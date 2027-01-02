@@ -1,6 +1,7 @@
 {
   "id": "leerzug",
   "name": "Güterzug",
+  "kind": "gueter",
   "sources": {},
   "vehicles": [
     {

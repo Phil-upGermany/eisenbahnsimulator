@@ -86,7 +86,8 @@ Danach: zehn Speicherplätze mit Export/Import, einfachere Entspannt-Modi.
     anlegen; vorhandene Fahrzeuge (noch im Code) später umziehen
 - [x] 6 Einstellungen, Renderer-Umschalter, 60-FPS-Messung (am Gerät noch nicht bestätigt)
   - Format mit Version in `src/storage/settings.ts`, IndexedDB in `src/storage/db.ts`.
-    Gespeichert wird erst bei „Übernehmen“; Angaben in der Adresse gehen vor
+    Gespeichert wird erst bei „Übernehmen“; Angaben in der Adresse gehen vor. Nur die Zug- und
+    Streckenwahl merkt sich das Spiel beim Start eines neuen Spiels
   - Messung im Menü (20 s, `src/app/fpsTest.ts`). Die Schwellen (mindestens 58 FPS,
     höchstens 1 % der Bilder über 20 ms) sind selbst festgelegt
 - [x] Erste Version vollständig und am PC und Handy getestet (2026-12-30: PC 165 FPS, Handy 121 FPS)
@@ -150,7 +151,7 @@ Danach: zehn Speicherplätze mit Export/Import, einfachere Entspannt-Modi.
 Nach jeder Etappe testet der Nutzer. Was noch fehlt, steht im Menü als „kommt noch“. Danach
 kommen nur noch Karten, Züge, Wagen und Missionen dazu.
 
-- [ ] **Etappe 0: Controller, Bildrate, Stromabnehmer, Ton, Radio** (noch nicht vom Nutzer bewertet)
+- [ ] **Etappe 0: Controller, Bildrate, Stromabnehmer, Ton, Radio** (gebaut, noch nicht vom Nutzer bewertet)
   - Controller-Belegung vom Nutzer vorgegeben, angelehnt an TSW (`src/input/gamepad.ts`); im Menü
     gilt eine eigene. Direkte Bremse, Horn und Radio an/aus hat Claude ergänzt
   - Stromabnehmer (`src/sim/pantograph.ts`): ohne ihn kein Antrieb und keine elektrische Bremse.
@@ -161,7 +162,21 @@ kommen nur noch Karten, Züge, Wagen und Missionen dazu.
   - Radio: keine Sender im Spiel hinterlegt. Der Nutzer sucht sie in radio-browser.info oder gibt
     eine https-Adresse ein. SomaFM ist gesperrt, weil es das Einbinden verbietet
   - Die Bildrate begrenzt `src/app/frameLimit.ts`, nicht PixiJS (dessen `maxFPS` rundet ab)
-- [ ] Etappe 1: Hauptmenü, zehn Spielstände, Auto-Speichern, Einstellungen, Signalmasten verdecken nichts
+- [ ] **Etappe 1: Hauptmenü, zehn Spielstände, Auto-Speichern, Einstellungen** (gebaut, noch nicht vom
+      Nutzer bewertet)
+  - Eine Fahrt ist ein eigenes Modul (`src/app/ride.ts`) und wird ohne Neuladen der Seite ersetzt;
+    Vollbild, Ton und Radio bleiben. Nur ein Wechsel zwischen WebGPU und WebGL lädt neu
+  - Hinter dem Hauptmenü läuft eine stumme Fahrt als Hintergrund
+  - Menüs sind ein Stapel von Bildschirmen (`src/ui/dialogs.ts`), dort sitzt auch die
+    Gamepad-Bedienung. Neue Bildschirme nur dort öffnen
+  - Spielstand-Format mit Version in `src/storage/saves.ts`: bei Änderungen Version erhöhen und alte
+    Stände umwandeln. Gespeichert wird der Fahrweg als Liste der Abschnitte mit ihren Nummern; passt
+    er nicht mehr zum Netz, geht es am letzten Bahnhof weiter
+  - Ein leerer Platz hat keinen Eintrag. Weitergeben geht als Textcode (`EBS1:…`) oder Datei
+  - `?sofort=1` in der Adresse startet ohne Hauptmenü und ohne einen Platz zu belegen
+  - Masten der eigenen Signale liegen hinter dem eigenen Zug, nur die Lampen liegen über allem
+  - Art der Züge (`kind` in `content/consists/`: fern, nah, gueter) bestimmt die Farbe auf der Karte
+    und ist für den Vorrang in Etappe 3 gedacht
 - [ ] Etappe 2: Zugbaukasten mit Vorschau, neue Wagenarten, mehrere Loks (nur vorn und hinten),
       Höchstlänge (Güterzug 740 m) mit Warnung bei zu kurzen Bahnsteigen
 - [ ] Etappe 3: Fahrdienstleiter, Überholgleise, Vorrang (ICE, dann Regional- und S-Bahn, dann

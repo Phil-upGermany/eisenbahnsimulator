@@ -1,15 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { createFpsTest, describeResult, MEASURE_S, WARMUP_S } from "../src/app/fpsTest";
-import { effectiveParams, parseSettings, toStored } from "../src/storage/settings";
-import { applySettings } from "../src/ui/settings";
+import { applySettings, effectiveParams, parseSettings, toStored } from "../src/storage/settings";
 
 const href = "https://example.test/spiel/?zug=vectron-193&leiste=aus";
 
 describe("Menü übernehmen", () => {
   const values = { zug: "vectron-193", wagen: "10", leiste: "" };
 
-  it("lädt nur neu, wenn sich Zug oder Grafik ändern", () => {
-    expect(applySettings(href, values, ["wagen"], true).reload).toBe(true);
+  it("lädt nur neu, wenn sich die Grafik ändert", () => {
+    expect(applySettings(href, values, ["renderer"], true).reload).toBe(true);
     expect(applySettings(href, values, ["leiste"], true).reload).toBe(false);
   });
 

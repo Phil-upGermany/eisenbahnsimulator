@@ -1,14 +1,17 @@
 /**
- * Einstellungen und Radiosender in IndexedDB. Ist der Speicher nicht nutzbar (z. B. privates
+ * Einstellungen, Radiosender und Spielstände in IndexedDB. Ist der Speicher nicht nutzbar (z. B. privates
  * Fenster), läuft das Spiel mit Standardwerten weiter.
  */
 import { parseRadio, toStoredRadio, type RadioChoice } from "../data/radioStations";
+import { parseSave, SLOT_COUNT, type Save, type Slots } from "./saves";
 import { parseSettings, toStored, type Values } from "./settings";
 
 const DATABASE = "eisenbahnsimulator";
 const STORE = "einstellungen";
 const KEY = "aktuell";
 const RADIO_KEY = "radio";
+/** Ein leerer Platz hat keinen Eintrag; Gelöschtes kann so nicht wieder auftauchen. */
+const slotKey = (slot: number) => `spielstand-${slot}`;
 /** Länger darf das Speichern den Start nicht aufhalten. */
 const TIMEOUT_MS = 2000;
 
@@ -77,5 +80,39 @@ export async function saveRadio(choice: RadioChoice): Promise<void> {
     await run("readwrite", (store) => store.put(toStoredRadio(choice), RADIO_KEY));
   } catch {
     // siehe oben
+  }
+}
+
+export async function loadSlots(): Promise<Slots> {
+  const empty: Slots = Array.from({ length: SLOT_COUNT }, () => null);
+  try {
+    return await withTimeout(
+      Promise.all(
+        empty.map(async (_, i) => parseSave(await run("readonly", (store) => store.get(slotKey(i))))),
+      ),
+    );
+  } catch {
+    return empty;
+  }
+}
+
+/** Ergebnis `false`: nicht gespeichert. */
+export async function saveSlot(slot: number, save: Save): Promise<boolean> {
+  try {
+    await withTimeout(run("readwrite", (store) => store.put(save, slotKey(slot))));
+    // Bittet den Browser, die Daten bei knappem Speicher nicht von selbst zu löschen.
+    void navigator.storage?.persist?.().catch(() => {});
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function deleteSlot(slot: number): Promise<boolean> {
+  try {
+    await withTimeout(run("readwrite", (store) => store.delete(slotKey(slot))));
+    return true;
+  } catch {
+    return false;
   }
 }
