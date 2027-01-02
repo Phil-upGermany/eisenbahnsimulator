@@ -42,10 +42,15 @@
   "sideTracks": [
     {
       "id": "gegengleis",
-      "path": [ { "positionM": 0, "depthM": 5 }, { "positionM": 2400, "depthM": 5 } ],
-      "signals": [ { "positionM": 40, "stop": false }, { "positionM": 1500, "stop": false } ]
+      "path": [ { "positionM": 0, "depthM": 5 }, { "positionM": 2400, "depthM": 5 } ]
     }
   ],
+  "back": {
+    "route": [ "gegengleis" ],
+    "signals": [
+      { "id": "block-auwald-west", "name": "Blocksignal Auwald", "trackNo": 1, "positionM": 1250, "distantPositionM": 2250, "behaviour": { "type": "random", "chance": 0.33, "minWaitS": 8, "maxWaitS": 15 }, "estimate": "Für die Gegenrichtung festgelegt" }
+    ]
+  },
   "scenery": [
     { "kind": "house", "positionM": 30, "depthM": -16 },
     { "kind": "bush", "positionM": 134, "depthM": -15 },

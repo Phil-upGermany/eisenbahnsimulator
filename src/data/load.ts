@@ -1,18 +1,14 @@
 import { parseCab, parseConsist, parseNetwork, parseTrack, parseTraction, parseWagon } from "./parse";
+import { withOpposingSignals } from "./mirror";
 
 const trackFiles = import.meta.glob("../../content/tracks/*.json", {
   eager: true,
   import: "default",
 });
 
-/** Diese Strecke gilt, solange nichts anderes gewählt ist. */
-const DEFAULT_TRACK = "geislingen-amstetten";
-
-/** Alle Strecken, die Standardstrecke zuerst. */
+/** Alle Streckendateien; gefahren wird auf dem Netz, das sie verbindet. */
 export const loadTracks = () =>
-  Object.entries(trackFiles)
-    .map(([file, data]) => parseTrack(file, data))
-    .sort((a, b) => Number(b.id === DEFAULT_TRACK) - Number(a.id === DEFAULT_TRACK));
+  Object.entries(trackFiles).map(([file, data]) => withOpposingSignals(parseTrack(file, data)));
 
 const networkFiles = import.meta.glob("../../content/networks/*.json", {
   eager: true,
@@ -33,11 +29,16 @@ const wagonFiles = import.meta.glob("../../content/wagons/*.json", {
   import: "default",
 });
 
+/** Diese Fahrzeuge gelten, solange nichts anderes gewählt ist. */
+const DEFAULT_IDS = ["talent2-442-2", "eaos-5334"];
+const defaultFirst = <T extends { id: string }>(list: T[]) =>
+  list.sort((a, b) => Number(DEFAULT_IDS.includes(b.id)) - Number(DEFAULT_IDS.includes(a.id)));
+
 export const loadTrains = () =>
-  Object.entries(trainFiles).map(([file, data]) => parseTraction(file, data));
+  defaultFirst(Object.entries(trainFiles).map(([file, data]) => parseTraction(file, data)));
 
 export const loadWagons = () =>
-  Object.entries(wagonFiles).map(([file, data]) => parseWagon(file, data));
+  defaultFirst(Object.entries(wagonFiles).map(([file, data]) => parseWagon(file, data)));
 
 const consistFiles = import.meta.glob("../../content/consists/*.json", {
   eager: true,

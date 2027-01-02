@@ -62,7 +62,7 @@
     {
       "id": "talmuehle-2",
       "path": [ { "positionM": 1650, "depthM": 0 }, { "positionM": 1720, "depthM": -5.5 }, { "positionM": 2200, "depthM": -5.5 }, { "positionM": 2270, "depthM": 0 } ],
-      "parked": [ { "consist": "leerzug", "frontM": 1960 } ],
+      "parked": [ { "consist": "leerzug", "frontM": 2110 } ],
       "signals": [ { "positionM": 2150, "stop": true } ]
     },
     {
@@ -72,8 +72,25 @@
     {
       "id": "gegengleis",
       "path": [ { "positionM": 3370, "depthM": -135 }, { "positionM": 3620, "depthM": -57 }, { "positionM": 4000, "depthM": 5 } ]
+    },
+    {
+      "id": "verbindung-sued",
+      "path": [ { "positionM": 0, "depthM": 5 }, { "positionM": 130, "depthM": 0 } ]
+    },
+    {
+      "id": "verbindung-nord",
+      "path": [ { "positionM": 3870, "depthM": 0 }, { "positionM": 4000, "depthM": 5 } ]
     }
   ],
+  "back": {
+    "route": [ "verbindung-nord", "haupt", "verbindung-sued" ],
+    "opposite": [ "ringgleis-ab", "ringgleis-an" ],
+    "signals": [
+      { "id": "einfahrt-talmuehle-nord", "name": "Einfahrt Talmühle", "trackNo": 1, "positionM": 2420, "distantPositionM": 3220, "behaviour": { "type": "random", "chance": 0.33, "minWaitS": 8, "maxWaitS": 12 }, "estimate": "Für die Gegenrichtung festgelegt" },
+      { "id": "ausfahrt-talmuehle-sued", "name": "Ausfahrt Talmühle", "trackNo": 1, "positionM": 1858, "distantPositionM": 2350, "behaviour": { "type": "random", "chance": 1, "minWaitS": 6, "maxWaitS": 10 }, "estimate": "Für die Gegenrichtung festgelegt" },
+      { "id": "einfahrt-rheinfurter-kurve", "name": "Einmündung Waldtal", "trackNo": 1, "positionM": 480, "distantPositionM": 1480, "behaviour": { "type": "junction" }, "estimate": "Für die Gegenrichtung festgelegt" }
+    ]
+  },
   "scenery": [
     { "kind": "fir", "positionM": 30, "depthM": -12 },
     { "kind": "tree", "positionM": 89, "depthM": -18 },

@@ -14,8 +14,8 @@ export const SETTING_NAMES = [
   "leiste",
   "wegweiser",
   "fps",
-  "strecke",
   "start",
+  "richtung",
   "ziel",
 ] as const;
 

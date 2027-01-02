@@ -1,0 +1,62 @@
+{
+  "id": "ice3-403",
+  "name": "ICE 3 (BR 403, achtteilig)",
+  "kind": "multipleUnit",
+  "cab": "ice3-403",
+  "sources": {
+    "wiki403": {
+      "title": "Wikipedia: DB-Baureihe 403 (1997)",
+      "url": "https://de.wikipedia.org/wiki/DB-Baureihe_403_(1997)",
+      "accessed": "2027-01-02"
+    },
+    "wikiIce3": {
+      "title": "Wikipedia: ICE 3",
+      "url": "https://de.wikipedia.org/wiki/ICE_3",
+      "accessed": "2027-01-02"
+    }
+  },
+  "carLengthsM": [
+    { "value": 25.835, "source": "wiki403" },
+    { "value": 24.775, "source": "wiki403" },
+    { "value": 24.775, "source": "wiki403" },
+    { "value": 24.775, "source": "wiki403" },
+    { "value": 24.775, "source": "wiki403" },
+    { "value": 24.775, "source": "wiki403" },
+    { "value": 24.775, "source": "wiki403" },
+    { "value": 25.835, "source": "wiki403" }
+  ],
+  "carSprites": ["iceHead", "iceCar", "iceCar", "iceCar", "iceCar", "iceCar", "iceCar", "iceTail"],
+  "emptyMassT": { "value": 409, "source": "wiki403" },
+  "drivenMassT": {
+    "value": 205,
+    "estimate": "Vier von acht Wagen angetrieben (16 von 32 Radsätzen, wikiIce3), also etwa die halbe Zugmasse"
+  },
+  "continuousPowerKw": { "value": 8000, "source": "wiki403" },
+  "maxPowerKw": { "value": 8000, "source": "wiki403" },
+  "startingTractiveEffortKn": { "value": 300, "source": "wiki403" },
+  "maxSpeedKmh": { "value": 330, "source": "wiki403" },
+  "electricBrakeForceKn": {
+    "value": 200,
+    "estimate": "Keine Quelle gefunden; rund zwei Drittel der Anfahrzugkraft angenommen. Die Wirbelstrombremse ist nicht nachgebildet"
+  },
+  "rotatingMassFactor": {
+    "value": 1.1,
+    "estimate": "Triebzug; Wikibooks Fahrdynamik nennt allgemein 1,1 bis 1,5"
+  },
+  "rollingResistanceNPerKn": {
+    "value": 1.5,
+    "estimate": "Keine Quelle für dieses Fahrzeug; üblicher Größenbereich angenommen"
+  },
+  "airDragNPerMps2": {
+    "value": 7.5,
+    "estimate": "Keine Quelle gefunden; so gewählt, dass bei 300 km/h rund 50 kN Luftwiderstand entstehen"
+  },
+  "electricBrakePowerKw": { "value": 8200, "source": "wikiIce3" },
+  "pneumaticBrakeForceKn": { "value": 300, "source": "wikiIce3" },
+  "brakeApplyS": { "value": 3, "estimate": "Keine Quelle gefunden; wie beim Talent 2 angenommen" },
+  "brakeReleaseS": { "value": 3, "estimate": "Keine Quelle gefunden; wie beim Talent 2 angenommen" },
+  "brakeSignalSpeedMps": { "value": 10000, "estimate": "Elektrisch angesteuert angenommen, wirkt praktisch gleichzeitig" },
+  "supplyVoltageKv": { "value": 15, "source": "wiki403" },
+  "drivetrainEfficiency": { "value": 0.85, "estimate": "Keine Quelle gefunden; angenommen" },
+  "auxiliaryPowerKw": { "value": 300, "estimate": "Keine Quelle gefunden; für acht klimatisierte Wagen angenommen" }
+}

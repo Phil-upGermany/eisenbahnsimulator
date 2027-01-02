@@ -7,7 +7,7 @@ import { canClimb, maxWagons, steepestPermille } from "../src/sim/climb";
 import { createSignalStates, stepSignals } from "../src/sim/signals";
 import { describeHalt, haltAt } from "../src/sim/stations";
 
-const track = loadTracks()[0]!;
+const track = loadTracks().find((t) => t.id === "geislingen-amstetten")!;
 const unit = (id: string) => loadTrains().find((t) => t.id === id)!;
 const eaos = loadWagons()[0]!;
 const talent = unit("talent2-442-2");

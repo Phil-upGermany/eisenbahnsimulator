@@ -71,8 +71,7 @@
   "sideTracks": [
     {
       "id": "gegengleis",
-      "path": [ { "positionM": -1300, "depthM": 5 }, { "positionM": -1090, "depthM": 5 }, { "positionM": -1000, "depthM": 8 }, { "positionM": 860, "depthM": 8 }, { "positionM": 960, "depthM": 5 }, { "positionM": 4180, "depthM": 5 }, { "positionM": 4280, "depthM": 8 }, { "positionM": 4640, "depthM": 8 }, { "positionM": 4740, "depthM": 5 }, { "positionM": 7480, "depthM": 5 }, { "positionM": 7580, "depthM": 8 }, { "positionM": 8880, "depthM": 8 }, { "positionM": 8980, "depthM": 5 }, { "positionM": 9400, "depthM": 5 } ],
-      "signals": [ { "positionM": 60, "stop": true }, { "positionM": 3400, "stop": false }, { "positionM": 4520, "stop": true }, { "positionM": 7250, "stop": false }, { "positionM": 8230, "stop": true } ]
+      "path": [ { "positionM": -1300, "depthM": 5 }, { "positionM": -1090, "depthM": 5 }, { "positionM": -1000, "depthM": 8 }, { "positionM": 860, "depthM": 8 }, { "positionM": 960, "depthM": 5 }, { "positionM": 4180, "depthM": 5 }, { "positionM": 4280, "depthM": 8 }, { "positionM": 4640, "depthM": 8 }, { "positionM": 4740, "depthM": 5 }, { "positionM": 7480, "depthM": 5 }, { "positionM": 7580, "depthM": 8 }, { "positionM": 8880, "depthM": 8 }, { "positionM": 8980, "depthM": 5 }, { "positionM": 9400, "depthM": 5 } ]
     },
     {
       "id": "rheinfurt-3",
@@ -94,13 +93,13 @@
     {
       "id": "rheinfurt-11",
       "path": [ { "positionM": -900, "depthM": 0 }, { "positionM": -830, "depthM": -5 }, { "positionM": 400, "depthM": -5 }, { "positionM": 470, "depthM": 0 } ],
-      "parked": [ { "consist": "regio-talent", "frontM": -120 } ],
+      "parked": [ { "consist": "regio-talent", "frontM": 300 } ],
       "signals": [ { "positionM": 330, "stop": true } ]
     },
     {
       "id": "rheinfurt-12",
       "path": [ { "positionM": -820, "depthM": -5 }, { "positionM": -750, "depthM": -9.5 }, { "positionM": 280, "depthM": -9.5 }, { "positionM": 350, "depthM": -5 } ],
-      "parked": [ { "consist": "containerzug", "frontM": -230 } ],
+      "parked": [ { "consist": "containerzug", "frontM": 240 } ],
       "signals": [ { "positionM": 250, "stop": true } ]
     },
     {
@@ -185,25 +184,43 @@
     {
       "id": "altenbrueck-12",
       "path": [ { "positionM": 7640, "depthM": -5 }, { "positionM": 7710, "depthM": -9.5 }, { "positionM": 8540, "depthM": -9.5 }, { "positionM": 8610, "depthM": -5 } ],
-      "parked": [ { "consist": "kohlezug", "frontM": 8000 } ],
+      "parked": [ { "consist": "kohlezug", "frontM": 8420 } ],
       "signals": [ { "positionM": 8240, "stop": true } ]
     },
     {
       "id": "gueterring",
       "path": [ { "positionM": 7150, "depthM": -135 }, { "positionM": 7380, "depthM": -60 }, { "positionM": 7720, "depthM": -14 }, { "positionM": 8520, "depthM": -14 }, { "positionM": 8850, "depthM": -60 }, { "positionM": 9090, "depthM": -135 } ],
       "parked": [ { "consist": "containerzug", "frontM": 8420 } ]
+    },
+    {
+      "id": "verbindung-talbahn",
+      "path": [ { "positionM": 6430, "depthM": 5 }, { "positionM": 6450, "depthM": 5.19 }, { "positionM": 6470, "depthM": 5.82 }, { "positionM": 6490, "depthM": 7.01 }, { "positionM": 6510, "depthM": 8.85 }, { "positionM": 6530, "depthM": 11.46 }, { "positionM": 6540, "depthM": 13.07 }, { "positionM": 6550, "depthM": 14.92 }, { "positionM": 6560, "depthM": 17.02 } ]
     }
   ],
+  "back": {
+    "route": [ "gegengleis" ],
+    "signals": [
+      { "id": "einfahrt-altenbrueck-ost", "name": "Einfahrt Altenbrück", "trackNo": 1, "positionM": 9050, "distantPositionM": 10050, "behaviour": { "type": "random", "chance": 0.5, "minWaitS": 6, "maxWaitS": 12 }, "estimate": "Für die Gegenrichtung festgelegt" },
+      { "id": "ausfahrt-altenbrueck-west", "name": "Ausfahrt Altenbrück", "trackNo": 1, "positionM": 7868, "distantPositionM": 8700, "behaviour": { "type": "random", "chance": 1, "minWaitS": 8, "maxWaitS": 12 }, "estimate": "Für die Gegenrichtung festgelegt" },
+      { "id": "abzweig-hafen-ost", "name": "Abzweig Hafen", "trackNo": 1, "positionM": 6600, "distantPositionM": 7480, "behaviour": { "type": "train", "trainId": "container-vom-hafen", "clearM": 6420 }, "estimate": "Für die Gegenrichtung festgelegt" },
+      { "id": "ausfahrt-waldtal-west", "name": "Ausfahrt Waldtal", "trackNo": 1, "positionM": 4338, "distantPositionM": 5100, "behaviour": { "type": "random", "chance": 1, "minWaitS": 10, "maxWaitS": 14 }, "estimate": "Für die Gegenrichtung festgelegt" },
+      { "id": "abzweig-feldmark-ost", "name": "Abzweig Feldmark", "trackNo": 1, "positionM": 3530, "distantPositionM": 4230, "behaviour": { "type": "train", "trainId": "ice-von-sueden", "clearM": 3340 }, "estimate": "Für die Gegenrichtung festgelegt" },
+      { "id": "einfahrt-rheinfurt-ost", "name": "Einfahrt Rheinfurt", "trackNo": 1, "positionM": 900, "distantPositionM": 1900, "behaviour": { "type": "random", "chance": 0.5, "minWaitS": 6, "maxWaitS": 12 }, "estimate": "Für die Gegenrichtung festgelegt" },
+      { "id": "ausfahrt-rheinfurt-west", "name": "Ausfahrt Rheinfurt", "trackNo": 1, "positionM": -332, "distantPositionM": 480, "behaviour": { "type": "random", "chance": 1, "minWaitS": 6, "maxWaitS": 10 }, "estimate": "Für die Gegenrichtung festgelegt" }
+    ],
+    "npcTrains": [
+      { "id": "re-nach-osten", "name": "Regionalexpress", "consist": "regio-doppelstock", "route": [ "ostbahn" ], "startM": 7960, "endM": 7150, "speedKmh": 70, "triggerM": 7900, "delayS": 5, "waiting": true },
+      { "id": "container-vom-hafen", "name": "ein Containerzug", "consist": "containerzug", "route": [ "bergbahn", "haupt", "hafenbahn" ], "startM": 7180, "endM": 5490, "speedKmh": 80, "triggerM": 6870 },
+      { "id": "ice-von-sueden", "name": "ein ICE", "consist": "ice-3", "route": [ "suedbahn", "haupt", "nordbahn" ], "startM": 4120, "endM": 3100, "speedKmh": 90, "triggerM": 3700 },
+      { "id": "s-bahn-nach-westen", "name": "Regionalbahn", "consist": "regio-talent", "route": [ "westbahn" ], "startM": -290, "endM": -1030, "speedKmh": 80, "triggerM": -250, "delayS": 5, "waiting": true }
+    ]
+  },
   "npcTrains": [
     { "id": "s-bahn-west", "name": "Regionalbahn", "consist": "regio-talent", "route": [ "westbahn" ], "startM": 40, "endM": 800, "speedKmh": 80, "triggerM": -100, "delayS": 5, "waiting": true },
     { "id": "gueter-hafen", "name": "Kohlezug", "consist": "kohlezug", "route": [ "hafenbahn-sued" ], "startM": 215, "endM": 800, "speedKmh": 50, "triggerM": 20, "delayS": 0, "waiting": true },
-    { "id": "re-gegen", "name": "Regionalexpress", "consist": "regio-doppelstock", "route": [ "gegengleis" ], "startM": 2500, "endM": -1300, "speedKmh": 120, "triggerM": 750 },
-    { "id": "container-gegen", "name": "Containerzug", "consist": "containerzug", "route": [ "gegengleis" ], "startM": 5300, "endM": 2200, "speedKmh": 90, "triggerM": 4380 },
-    { "id": "ice-gegen", "name": "ICE", "consist": "ice-3", "route": [ "gegengleis" ], "startM": 8900, "endM": 4000, "speedKmh": 120, "triggerM": 6300 },
     { "id": "ice-quer", "name": "ein ICE", "consist": "ice-3", "route": [ "nordbahn", "haupt", "suedbahn" ], "startM": 2760, "endM": 3820, "speedKmh": 90, "triggerM": 3130 },
     { "id": "container-hafen", "name": "ein Containerzug", "consist": "containerzug", "route": [ "hafenbahn", "haupt", "bergbahn" ], "startM": 5490, "endM": 6900, "speedKmh": 100, "triggerM": 5650 },
-    { "id": "re-ost", "name": "Regionalexpress", "consist": "regio-doppelstock", "route": [ "ostbahn" ], "startM": 7150, "endM": 9100, "speedKmh": 70, "triggerM": 7300 },
-    { "id": "ice-altenbrueck", "name": "ICE", "consist": "ice-3", "route": [ "altenbrueck-3", "gegengleis" ], "startM": 7960, "endM": 6400, "speedKmh": 80, "triggerM": 7560, "waiting": true }
+    { "id": "re-ost", "name": "Regionalexpress", "consist": "regio-doppelstock", "route": [ "ostbahn" ], "startM": 7150, "endM": 9100, "speedKmh": 70, "triggerM": 7300 }
   ],
   "scenery": [
     { "kind": "house", "positionM": -1270, "depthM": -16 },

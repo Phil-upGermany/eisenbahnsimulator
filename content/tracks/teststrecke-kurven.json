@@ -27,8 +27,7 @@
   "sideTracks": [
     {
       "id": "gegengleis",
-      "path": [ { "positionM": -700, "depthM": 5 }, { "positionM": -480, "depthM": 5 }, { "positionM": -400, "depthM": 8 }, { "positionM": 130, "depthM": 8 }, { "positionM": 210, "depthM": 5 }, { "positionM": 1560, "depthM": 5 }, { "positionM": 1640, "depthM": 8 }, { "positionM": 2080, "depthM": 8 }, { "positionM": 2160, "depthM": 5 }, { "positionM": 2400, "depthM": 5 } ],
-      "signals": [ { "positionM": 60, "stop": true }, { "positionM": 1340, "stop": false }, { "positionM": 2040, "stop": true } ]
+      "path": [ { "positionM": -700, "depthM": 5 }, { "positionM": -480, "depthM": 5 }, { "positionM": -400, "depthM": 8 }, { "positionM": 130, "depthM": 8 }, { "positionM": 210, "depthM": 5 }, { "positionM": 1560, "depthM": 5 }, { "positionM": 1640, "depthM": 8 }, { "positionM": 2080, "depthM": 8 }, { "positionM": 2160, "depthM": 5 }, { "positionM": 2400, "depthM": 5 } ]
     },
     {
       "id": "links-sued",
@@ -39,7 +38,7 @@
     {
       "id": "rechts-sued",
       "path": [ { "positionM": -480, "depthM": 0 }, { "positionM": -410, "depthM": -8 }, { "positionM": 150, "depthM": -8 }, { "positionM": 210, "depthM": 0 } ],
-      "parked": [ { "consist": "regio-talent", "frontM": 58 } ],
+      "parked": [ { "consist": "regio-talent", "frontM": 85 } ],
       "signals": [ { "positionM": 120, "stop": true } ]
     },
     {
@@ -61,9 +60,18 @@
     {
       "id": "rechts-nord-2",
       "path": [ { "positionM": 1700, "depthM": -7 }, { "positionM": 1750, "depthM": -13 }, { "positionM": 2130, "depthM": -13 }, { "positionM": 2180, "depthM": -7 } ],
-      "parked": [ { "consist": "regio-talent", "frontM": 1850 } ]
+      "parked": [ { "consist": "regio-talent", "frontM": 2105 } ]
     }
   ],
+  "back": {
+    "route": [ "gegengleis" ],
+    "signals": [
+      { "id": "einfahrt-nord-west", "name": "Einfahrt Teststadt Nord", "trackNo": 1, "positionM": 2340, "distantPositionM": 3340, "behaviour": { "type": "random", "chance": 0.33, "minWaitS": 8, "maxWaitS": 15 }, "estimate": "Für die Gegenrichtung festgelegt" },
+      { "id": "ausfahrt-nord-ost", "name": "Ausfahrt Teststadt Nord", "trackNo": 1, "positionM": 1798, "distantPositionM": 2250, "behaviour": { "type": "random", "chance": 1, "minWaitS": 6, "maxWaitS": 10 }, "estimate": "Für die Gegenrichtung festgelegt" },
+      { "id": "block-mitte-ost", "name": "Blocksignal Mitte", "trackNo": 1, "positionM": 1000, "distantPositionM": 1640, "behaviour": { "type": "random", "chance": 0.33, "minWaitS": 8, "maxWaitS": 15 }, "estimate": "Für die Gegenrichtung festgelegt" },
+      { "id": "ausfahrt-sued-ost", "name": "Ausfahrt Teststadt Süd", "trackNo": 1, "positionM": -202, "distantPositionM": 560, "behaviour": { "type": "random", "chance": 1, "minWaitS": 6, "maxWaitS": 10 }, "estimate": "Für die Gegenrichtung festgelegt" }
+    ]
+  },
   "groundDepthM": 34,
   "zones": [
     { "startM": -700, "kind": "feld" },

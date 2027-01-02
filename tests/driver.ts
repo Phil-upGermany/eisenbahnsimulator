@@ -1,4 +1,5 @@
 /** Testfahrer: fährt einen Fahrweg in der Simulation nach Signalen und Tempolimits ab. */
+import type { NetworkJourney } from "../src/app/journey";
 import { createSimulation, type RideOptions } from "../src/app/simulation";
 import type { TrackFile } from "../src/data/schema";
 import type { DepthAt } from "../src/data/sideTracks";
@@ -89,3 +90,28 @@ export function drive(options: {
   }
   return { timeS, events, collisions: [...collisions], waitedAt: [...waitedAt], met: [...met] };
 }
+
+/** Fährt eine Reise bis zu ihrem Ziel, mit allen fremden Zügen. */
+export const driveJourney = (
+  j: NetworkJourney,
+  train: { unitId: string; wagonCount: number; random: number },
+) =>
+  drive({
+    ...train,
+    loaded: true,
+    track: j.leg.track,
+    npcs: j.leg.npcs,
+    npcDepths: j.leg.moving.map((m) => m.depthAt),
+    goalM: j.leg.target!.positionM,
+    ride: j.options,
+    others: {
+      list: j.ringTrains.map((t, i) => ({
+        id: t.id,
+        lengthM: t.lengthM,
+        direction: -1,
+        depthAt: j.leg.moving[j.leg.npcs.length + i]!.depthAt,
+      })),
+      views: j.ringViews,
+    },
+    limitS: 3600,
+  });

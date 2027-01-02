@@ -10,6 +10,7 @@ export const SPRITE_NAMES = [
   "iceCar",
   "iceTail",
   "doubleDecker",
+  "containerEmpty",
   "containerRed",
   "containerBlue",
   "containerMixed",

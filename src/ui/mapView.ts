@@ -18,7 +18,7 @@ export interface Spot {
 export interface MapState {
   own: Spot;
   trains: { id: string; name: string; spot: Spot | null }[];
-  /** Weg bis zum Ziel, abschnittsweise. */
+  /** Weg bis zum Ziel, abschnittsweise; in der Gegenrichtung ist `toM` der kleinere Wert. */
   route: { sectionId: string; fromM: number; toM: number }[];
   target: string | null;
 }
@@ -46,6 +46,7 @@ export function createMapView(
   sections: MapSection[],
   stations: ({ name: string } & Spot)[],
   onChoose: (station: string) => void,
+  onTurn: () => void,
 ) {
   const byId = new Map(sections.map((s) => [s.id, s]));
   const place = ({ sectionId, positionM }: Spot): MapPoint => {
@@ -60,9 +61,14 @@ export function createMapView(
     bottom: Math.max(...all.map((p) => p[1])),
   };
 
-  const title = make("p", "titel", "Karte: Bahnhof antippen, um ihn als Ziel zu wählen");
+  const title = make("p", "titel", "Bahnhof antippen, um ihn als Ziel zu wählen");
+  const turn = make("button", "wenden", "⇄ Wenden");
+  turn.type = "button";
+  turn.addEventListener("click", onTurn);
+  const head = make("div", "kartenkopf");
+  head.append(title, turn);
   const frame = make("div", "kartenbild");
-  root.replaceChildren(title, frame);
+  root.replaceChildren(head, frame);
   const picture = svg("svg", "", frame);
   const points = (line: MapPoint[]) => line.map((p) => p.join(",")).join(" ");
   const lines = sections.map((s) => ({ map: s.map, line: svg("polyline", "strecke", picture) }));
@@ -154,7 +160,8 @@ export function createMapView(
           route.flatMap(({ sectionId, fromM, toM }) => {
             const s = byId.get(sectionId)!;
             const part = (x: number) => Math.min(Math.max((x - s.fromM) / (s.toM - s.fromM), 0), 1);
-            return slice(s.map, part(fromM), part(toM)).map(toScreen);
+            const line = slice(s.map, part(Math.min(fromM, toM)), part(Math.max(fromM, toM)));
+            return (fromM > toM ? line.reverse() : line).map(toScreen);
           }),
         ),
       );

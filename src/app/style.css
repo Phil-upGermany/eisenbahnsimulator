@@ -125,6 +125,15 @@ button[aria-pressed="true"] { background: #1c6dd0; }
   color: #ffd23f;
 }
 .ende { position: absolute; right: 0; bottom: 6px; opacity: 0.8; }
+#leiste.gespiegelt { flex-direction: row-reverse; }
+.gespiegelt .selbst {
+  left: auto;
+  right: -2px;
+  border-left: 7px solid transparent;
+  border-right: 12px solid #ffd23f;
+}
+.gespiegelt .selbst::after { left: 0; }
+.gespiegelt .ende { right: auto; left: 0; }
 
 /* ---------- Wegweiser: oben zwischen Messwerten und Knöpfen ---------- */
 #wegweiser {
@@ -163,6 +172,13 @@ button[aria-pressed="true"] { background: #1c6dd0; }
   border-radius: 10px;
   background: #141a22e8;
   z-index: 2;
+}
+.kartenkopf .wenden {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: #39404c;
+  font-size: 13px;
 }
 #karte .titel { margin: 0; font-size: 12px; text-align: center; color: #cfd4dc; }
 .kartenbild { flex: 1; min-height: 0; }

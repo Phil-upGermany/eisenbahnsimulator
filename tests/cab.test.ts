@@ -11,7 +11,7 @@ const cab = (id: string) => buildCab(loadCabs().find((c) => c.id === id)!);
 const vectron = cab("vectron-193");
 const talentCab = cab("talent2-442");
 const talent = buildTrain(loadTrains().find((t) => t.id === "talent2-442-2")!);
-const track = loadTracks()[0]!;
+const track = loadTracks().find((t) => t.id === "geislingen-amstetten")!;
 
 const run = (spec: CabSpec, commands: CabCommand[], speedMps = 0) =>
   commands.reduce((s, c) => applyCommand(spec, s, c, speedMps), createCabState());

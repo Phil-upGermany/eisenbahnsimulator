@@ -21,7 +21,8 @@ import {
   type Ctx,
 } from "./parts";
 
-export function electricLoco(ctx: Ctx, w: number, h: number) {
+/** `turned`: Die Lok fährt nach links, also gehört das weiße Licht dorthin. */
+export function electricLoco(ctx: Ctx, w: number, h: number, turned = false) {
   const middle = w / 2;
   // Trafo und Behälter zwischen den Drehgestellen
   box(ctx, DARK, middle - 38, h - 18, 76, 11);
@@ -73,7 +74,7 @@ export function electricLoco(ctx: Ctx, w: number, h: number) {
     ctx.stroke();
     // Vorn weißes, hinten rotes Licht
     box(ctx, DARK, w - 16, 46, 8, 5);
-    box(ctx, front ? "#fff3b0" : "#ff4b3e", w - 14, 47, 6, 3);
+    box(ctx, front !== turned ? "#fff3b0" : "#ff4b3e", w - 14, 47, 6, 3);
     buffer(ctx, w, h - 23);
     bogie(ctx, middle + 76, h, 24, 10);
   });
@@ -173,6 +174,7 @@ function containerWagon(ctx: Ctx, w: number, h: number, load: [feet: number, pai
   });
 }
 
+export const containerEmpty = (ctx: Ctx, w: number, h: number) => containerWagon(ctx, w, h, []);
 export const containerRed = (ctx: Ctx, w: number, h: number) =>
   containerWagon(ctx, w, h, [[40, CONTAINER_RED], [20, CONTAINER_GREY]]);
 export const containerBlue = (ctx: Ctx, w: number, h: number) =>

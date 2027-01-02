@@ -2,6 +2,7 @@
 import type { Graphics } from "pixi.js";
 import type { TrackFile, ZoneKind } from "../../data/schema";
 import { sideDepthM, sideSpan, type Span } from "../../data/sideTracks";
+import { buildingPositionM } from "../../data/stations";
 import { SCENERY, type SceneryName } from "../pixelArt/scenery";
 import type { Project } from "./projection";
 
@@ -140,9 +141,6 @@ function isTaken(track: TrackFile, { name, positionM, depthM }: Standing): boole
   );
 }
 
-export const buildingPositionM = (station: TrackFile["stations"][number]) =>
-  station.positionM - station.platformLengthM * 0.25;
-
 /** So weit vor der hinteren Bodenkante steht, was ein verschwindendes Gleis verdeckt. */
 const COVER_BEFORE_EDGE_M = 5;
 /** So weit hinter der Kante ist ein Zug ganz versunken. */
@@ -184,6 +182,24 @@ export function coverScenery(track: TrackFile): Standing[] {
       positionM: comesOutAtEnd ? toM - widthM / 2 - i * stepM : fromM + widthM / 2 + i * stepM,
       depthM: depthM - (inTown ? 0 : (i % 2) * 0.4),
     }));
+  });
+}
+
+/**
+ * Nimmt Bäume und Häuser weg, die irgendwann vor einem Signal zu sehen wären. Was vorn
+ * steht, wandert beim Vorbeifahren schneller durchs Bild: je näher, desto weiter reicht es.
+ */
+export function keepSignalsFree(
+  standing: Standing[],
+  signals: TrackFile["signals"],
+): Standing[] {
+  const at = signals.flatMap((s) =>
+    s.distantPositionM === null ? [s.positionM] : [s.positionM, s.distantPositionM],
+  );
+  return standing.filter(({ name, positionM, depthM }) => {
+    if (depthM >= 0) return true;
+    const reachM = -depthM * 0.75 + SCENERY[name].widthM / 2 + 3;
+    return at.every((x) => Math.abs(x - positionM) > reachM);
   });
 }
 

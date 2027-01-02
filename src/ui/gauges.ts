@@ -42,8 +42,10 @@ function createSpeedometer(maxKmh: number, trainMaxKmh: number) {
   view.setAttribute("viewBox", "-60 -60 120 120");
   view.setAttribute("class", "tacho");
   shape(view, "circle", { r: 58, class: "blatt" });
-  for (let kmh = 0; kmh <= top; kmh += 10) {
-    const major = kmh % 40 === 0;
+  // Bei sehr schnellen Zügen nur halb so viele Striche, sonst wird es zu eng.
+  const tickKmh = top > 200 ? 20 : 10;
+  for (let kmh = 0; kmh <= top; kmh += tickKmh) {
+    const major = kmh % (4 * tickKmh) === 0;
     shape(view, "line", {
       y1: -55,
       y2: major ? -46 : -50,

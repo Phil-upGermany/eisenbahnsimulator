@@ -3,40 +3,46 @@ import { createNetworkJourney } from "../src/app/journey";
 import { createSimulation } from "../src/app/simulation";
 import { loadCabs, loadNetworks, loadTracks, loadTrains, loadWagons } from "../src/data/load";
 import { buildCab, buildTrain } from "../src/data/toTrain";
-import { buildNetwork, gradesBetween, networkStations, trackOf } from "../src/data/route";
+import { buildNetwork, gradesBetween, networkStations, stationAfter, trackOf } from "../src/data/route";
 import { sideDepthM, sideSpan } from "../src/data/sideTracks";
 import { steepestPermille } from "../src/sim/climb";
 import { createRingStates, isZoneBusy, stepRing, wrap } from "../src/sim/ring";
+import { speedLimitAt } from "../src/sim/ahead";
+import { gradePermilleAt } from "../src/sim/forces";
+import { buildingPositionM, platformSpan } from "../src/data/stations";
 import { elevationAtM } from "../src/sim/track";
 import { guideTexts } from "../src/ui/guide";
 import { pointAt, slice } from "../src/ui/mapGeometry";
-import { drive, looksOf } from "./driver";
+import { mirrorNetwork } from "../src/data/mirror";
+import { driveJourney, looksOf } from "./driver";
 
 const network = buildNetwork(loadNetworks()[0]!, loadTracks());
 const { file } = network;
-const journey = (start: string, target: string, trainLengthM = 80) =>
-  createNetworkJourney(network, looksOf, trainLengthM, start, target);
+const mirrored = mirrorNetwork(network);
+const bothWays = [["Hinrichtung", network, false], ["Gegenrichtung", mirrored, true]] as const;
+const journey = (station: string, target: string, trainLengthM = 80, back = false) =>
+  createNetworkJourney(network, looksOf, trainLengthM, { station, target, back });
 const ids = (j: ReturnType<typeof journey>) => j.placed.map((p) => p.section.id);
 const names = networkStations(network).map((s) => s.station.name);
 
 describe("Netz", () => {
-  it("schließt den Ring auf gleicher Höhe, auch über die Abkürzung", () => {
+  it.each(bothWays)("schließt den Ring auf gleicher Höhe, auch über die Abkürzung (%s)", (_n, net) => {
     const rise = (id: string) => {
-      const section = network.sections.get(id)!;
-      const { grades } = trackOf(network, section);
+      const section = net.sections.get(id)!;
+      const { grades } = trackOf(net, section);
       return elevationAtM(grades, section.toM) - elevationAtM(grades, section.fromM);
     };
     const sum = (list: string[]) => list.reduce((total, id) => total + rise(id), 0);
-    expect(sum(file.ring)).toBeCloseTo(0, 1);
+    expect(sum(net.file.ring)).toBeCloseTo(0, 1);
     expect(rise("talbahn")).toBeCloseTo(sum(["altenbrueck", "ost", "steige", "nord"]), 1);
   });
 
-  it("lässt an den Grenzen kein Gleis enden, außer an echten Abzweigen", () => {
-    for (const section of file.sections) {
-      const track = trackOf(network, section);
+  it.each(bothWays)("lässt an den Grenzen kein Gleis enden, außer an echten Abzweigen (%s)", (_n, net) => {
+    for (const section of net.file.sections) {
+      const track = trackOf(net, section);
       for (const { to } of section.next) {
-        const next = network.sections.get(to)!;
-        const others = trackOf(network, next).sideTracks;
+        const next = net.sections.get(to)!;
+        const others = trackOf(net, next).sideTracks;
         const reaching = track.sideTracks.filter((s) => {
           const span = sideSpan(s);
           return span.fromM < section.toM && span.toM >= section.toM;
@@ -59,11 +65,11 @@ describe("Netz", () => {
     }
   });
 
-  it("findet von jedem Bahnhof einen Weg zu jedem anderen, ohne Sprung im Fahrweg", () => {
+  it.each(bothWays)("findet von jedem Bahnhof einen Weg zu jedem anderen, ohne Sprung im Fahrweg (%s)", (_n, _net, back) => {
     for (const start of names) {
       for (const target of names) {
         if (start === target) continue;
-        const { leg, placed } = journey(start, target);
+        const { leg, placed } = journey(start, target, 80, back);
         const station = leg.track.stations.find((s) => s.positionM === leg.target!.positionM);
         expect(station?.name, `${start} → ${target}`).toBe(target);
         for (const list of [leg.track.grades, leg.track.speedLimits, leg.track.zones]) {
@@ -71,11 +77,18 @@ describe("Netz", () => {
             expect(list[i]!.startM).toBeGreaterThan(list[i - 1]!.startM);
           }
         }
+        // Das Gleis der Ringzüge läuft durch, ohne zur Seite zu springen.
+        const opposite = leg.moving[leg.moving.length - 1]!.depthAt;
+        const ownM = leg.track.stations[0]!.positionM;
+        for (let x = ownM; x < leg.target!.positionM; x += 5) {
+          if (opposite(x) < -100) continue;
+          expect(Math.abs(opposite(x + 1) - opposite(x)), `Gegengleis bei ${x} m`).toBeLessThan(0.6);
+        }
         expect(leg.track.endM - leg.target!.positionM).toBeGreaterThan(5000);
         expect(placed.length).toBeLessThan(14);
       }
     }
-  });
+  }, 30_000);
 
   it("fährt nach Teststadt über die Talbahn, nach Geislingen über die Steige-Seite", () => {
     expect(ids(journey("Rheinfurt Hbf", "Teststadt Nord")).slice(1, 4)).toEqual([
@@ -153,9 +166,10 @@ describe("Gegenverkehr auf dem Ring", () => {
 });
 
 describe("Start mitten im Netz", () => {
-  it("lässt Signale und Züge in Ruhe, die schon hinter einem liegen", () => {
+  it.each(bothWays)("lässt Signale und Züge in Ruhe, die schon hinter einem liegen (%s)", (_n, _net, back) => {
     for (const start of names) {
-      const { leg, options } = journey(start, "Rheinfurt Hbf");
+      const target = names.find((n) => n !== start)!;
+      const { leg, options } = journey(start, target, 80, back);
       const cab = buildCab(loadCabs()[0]!);
       const train = buildTrain(loadTrains()[0]!, { wagon: loadWagons()[0]!, count: 0, loaded: false });
       const simulation = createSimulation(train, leg.track, cab, () => 0, leg.npcs, options);
@@ -168,42 +182,129 @@ describe("Start mitten im Netz", () => {
   });
 });
 
+describe("Gegenrichtung", () => {
+  it("zeigt denselben Ort: gleiche Abstände zwischen allen Gleisen, Gebäuden und Bahnsteigen", () => {
+    for (const section of file.sections) {
+      const track = trackOf(network, section);
+      const back = trackOf(mirrored, mirrored.sections.get(section.id)!);
+      // Tiefe des bisherigen Hauptgleises, gesehen vom neuen eigenen
+      const mains = back.sideTracks.filter((s) =>
+        track.back!.route.includes("haupt") ? s.id === "hauptgleis" : s.id === "gegengleis",
+      );
+      const mainM = (x: number) => {
+        const side = mains.find((s) => -x >= sideSpan(s).fromM && -x <= sideSpan(s).toM);
+        return side ? sideDepthM(side, -x) : 0;
+      };
+      const kept = back.sideTracks.filter((s) => !mains.includes(s));
+      const shown = track.sideTracks.filter((s) => !track.back!.route.includes(s.id));
+      expect(kept.length).toBe(shown.length);
+      shown.forEach((side, i) => {
+        const { fromM, toM } = sideSpan(side);
+        for (let x = fromM; x <= toM; x += 7) {
+          expect(sideDepthM(kept[i]!, -x) - mainM(x), `${side.id} bei ${x}`).toBeCloseTo(sideDepthM(side, x), 0);
+        }
+      });
+      track.stations.forEach((station) => {
+        const other = back.stations.find((s) => s.name === station.name)!;
+        const x = buildingPositionM(station);
+        expect(buildingPositionM(other)).toBeCloseTo(-x);
+        expect(other.buildingDepthM - mainM(x)).toBeCloseTo(station.buildingDepthM);
+        expect(platformSpan(other).startM).toBeCloseTo(-platformSpan(station).endM);
+      });
+      for (const x of [section.fromM + 50, (section.fromM + section.toM) / 2, section.toM - 50]) {
+        expect(speedLimitAt(back.speedLimits, -x)).toBe(speedLimitAt(track.speedLimits, x));
+        expect(gradePermilleAt(back.grades, -x)).toBeCloseTo(-gradePermilleAt(track.grades, x));
+      }
+    }
+  });
+
+  it("heißt nach dem nächsten Bahnhof und führt auf kurzem Weg zurück", () => {
+    expect(stationAfter(network, "Rheinfurt Hbf")).toBe("Waldtal");
+    expect(stationAfter(mirrored, "Rheinfurt Hbf")).toBe("Teststadt Nord");
+    expect(stationAfter(mirrored, "Altenbrück Hbf")).toBe("Waldtal");
+    const j = journey("Teststadt Süd", "Talmühle", 80, true);
+    expect(ids(j).slice(0, 2)).toEqual(["teststadt", "talbahn"]);
+    expect(j.leg.turns[0]).toMatchObject({ turn: "right", label: "Talbahn" });
+    // Bergab wird bergauf: nach Amstetten sind es jetzt 21 ‰.
+    expect(steepestPermille(gradesBetween(mirrored, "Teststadt Süd", "Amstetten (Württ)"))).toBe(21);
+  });
+
+  it("zeigt auf der Karte die Lage in den Streckendateien", () => {
+    const j = journey("Teststadt Süd", "Talmühle", 80, true);
+    const ringM = j.ringTrains.map((t) => t.startM);
+    const hidden = j.leg.npcs.map(() => ({ visible: false, frontM: 0 }));
+    const state = j.mapState(ringM, hidden, j.options.startM!);
+    expect(state.own).toEqual({ sectionId: "teststadt", positionM: -190 });
+    expect(state.route).toEqual([
+      { sectionId: "teststadt", fromM: -190, toM: -700 },
+      { sectionId: "talbahn", fromM: 4000, toM: 1870 },
+    ]);
+    const seen = state.trains.filter((t) => t.spot).map((t) => [t.id, t.spot]);
+    expect(seen).toEqual(file.trains.map((t) => [t.id, { sectionId: t.section, positionM: t.startM }]));
+  });
+
+  it("wendet am Bahnsteig, ohne den Zug oder die Ringzüge auf der Karte zu versetzen", () => {
+    const lengthM = 600;
+    const first = journey("Altenbrück Hbf", "Geislingen (Steige)", lengthM);
+    const frontM = first.options.startM!;
+    const ringM = first.ringTrains.map((t) => t.startM);
+    const hidden = (j: typeof first) => j.leg.npcs.map(() => ({ visible: false, frontM: 0 }));
+    const second = first.turned("Altenbrück Hbf", ringM, frontM);
+    expect(second.back).toBe(true);
+    expect(second.leg.target?.name).toBe("Geislingen (Steige)");
+    // Die neue Spitze steht, wo vorher der Schluss war.
+    const turnedM = second.options.startM!;
+    expect(second.mapState(ringM, hidden(second), turnedM).own).toEqual(
+      first.mapState(ringM, hidden(first), frontM - lengthM).own,
+    );
+    // Ringzüge belegen dasselbe Stück, nur mit der Spitze am anderen Ende.
+    const turnedRing = second.options.ring!.trains.map((t) => t.startM);
+    const before = first.mapState(ringM, hidden(first), frontM).trains;
+    second.ringTrains.forEach((train, i) => {
+      const rear = second.mapState(
+        turnedRing.map((m) => wrap(m + train.lengthM, second.ringLengthM)), hidden(second), turnedM,
+      ).trains[i]!.spot!;
+      expect(rear.sectionId).toBe(before[i]!.spot!.sectionId);
+      expect(rear.positionM).toBeCloseTo(before[i]!.spot!.positionM);
+    });
+    const third = second.turned("Altenbrück Hbf", turnedRing, turnedM);
+    expect(third.back).toBe(false);
+    expect(third.options.startM).toBeCloseTo(frontM);
+  });
+
+  it("wendet nicht, solange ein anderer Zug danebensteht", () => {
+    const j = journey("Rheinfurt Hbf", "Waldtal");
+    const frontM = j.options.startM!;
+    const gone = j.leg.npcs.map(() => ({ visible: false, frontM: 0 }));
+    const at = (m: number) => j.ringTrains.map((_, i) => j.ringOffsets.get("rheinfurt")! + 1300 + (i === 0 ? m : 20000 + i));
+    expect(j.isTrafficNear(at(frontM - 30), gone, frontM)).toBe(true);
+    expect(j.isTrafficNear(at(frontM + 3000), gone, frontM)).toBe(false);
+  });
+});
+
 describe("Testfahrten im Netz", () => {
   it.each([
-    ["über die Talbahn, 40 beladene Wagen", "Rheinfurt Hbf", "Teststadt Nord", "vectron-193", 40, 0.99, "einfahrt-dreieck@2"],
-    ["über die Steige, Talent 2", "Rheinfurt Hbf", "Amstetten (Württ)", "talent2-442-2", 0, 0, "abzweig-talbahn@1"],
-    ["von Amstetten nach Rheinfurt", "Amstetten (Württ)", "Rheinfurt Hbf", "talent2-442-2", 0, 0.5, "einfahrt-rheinfurt@4"],
-  ] as const)("kommt %s ohne Zusammenstoß an", (_n, start, target, unitId, wagonCount, random, passed) => {
-    const lengthM = unitId === "vectron-193" ? 19 + wagonCount * 15.74 : 73;
-    const j = journey(start, target, lengthM);
-    const { leg } = j;
-    const signal = leg.track.signals.find((s) => s.id === passed)!;
-    expect(signal, passed).toBeDefined();
-    const result = drive({
-      unitId,
-      wagonCount,
-      loaded: true,
-      random,
-      track: leg.track,
-      npcs: leg.npcs,
-      npcDepths: leg.moving.map((m) => m.depthAt),
-      goalM: leg.target!.positionM,
-      ride: j.options,
-      others: {
-        list: j.ringTrains.map((t, i) => ({
-          id: t.id,
-          lengthM: t.lengthM,
-          direction: -1,
-          depthAt: leg.moving[leg.npcs.length + i]!.depthAt,
-        })),
-        views: j.ringViews,
-      },
-      limitS: 3600,
-    });
+    ["Kohlezug über die Talbahn", "Rheinfurt Hbf", "Teststadt Nord", "vectron-193", 40, 0.99, false],
+    ["Talent 2 über die Steige", "Rheinfurt Hbf", "Amstetten (Württ)", "talent2-442-2", 0, 0, false],
+    ["Talent 2 von Amstetten nach Rheinfurt", "Amstetten (Württ)", "Rheinfurt Hbf", "talent2-442-2", 0, 0.5, false],
+    ["Talent 2 zurück nach Rheinfurt", "Altenbrück Hbf", "Rheinfurt Hbf", "talent2-442-2", 0, 0, true],
+    ["ICE zurück über die Steige", "Teststadt Süd", "Altenbrück Hbf", "ice3-403", 0, 0.5, true],
+    ["Kohlezug zurück über die Talbahn", "Teststadt Süd", "Rheinfurt Hbf", "vectron-193", 40, 0.99, true],
+  ] as const)("%s kommt ohne Zusammenstoß an", (_n, start, target, unitId, wagonCount, random, back) => {
+    const unit = loadTrains().find((u) => u.id === unitId)!;
+    const order = { wagon: loadWagons()[0]!, count: wagonCount, loaded: true };
+    const lengthM = buildTrain(unit, order).vehicles.reduce((sum, v) => sum + v.lengthM, 0);
+    const result = driveJourney(journey(start, target, lengthM, back), { unitId, wagonCount, random });
     expect(result.collisions).toEqual([]);
     expect(result.events.filter((e) => e.startsWith("passedAtStop"))).toEqual([]);
     expect(result.timeS).toBeLessThan(3000);
     expect(result.met.some((id) => id.startsWith("ring-"))).toBe(true);
+    // Vor den Abzweigen zwischen Rheinfurt und Altenbrück muss man wirklich warten.
+    if (random === 0) {
+      const junctions = back ? ["abzweig-hafen-ost@1", "abzweig-feldmark-ost@2"] : ["abzweig-feldmark@1", "abzweig-hafen@1"];
+      expect(result.waitedAt).toEqual(expect.arrayContaining(junctions));
+      expect(result.events).toEqual(expect.arrayContaining(junctions.map((id) => `trainAhead ${id}`)));
+    }
   }, 30_000);
 });
 
@@ -212,6 +313,20 @@ describe("Karte und Wegweiser", () => {
     for (const section of file.sections) {
       for (const { to } of section.next) {
         expect(network.sections.get(to)!.map[0], `${section.id} → ${to}`).toEqual(section.map[section.map.length - 1]);
+      }
+    }
+  });
+
+  it("zweigt auf der Karte nie nach hinten ab, auch nicht in der Gegenrichtung", () => {
+    for (const [, net] of bothWays) {
+      for (const { id, map, next } of net.file.sections) {
+        const [a, b] = map.slice(-2);
+        for (const { to } of next) {
+          const [c, d] = net.sections.get(to)!.map;
+          const turn = Math.atan2(d![1] - c![1], d![0] - c![0]) - Math.atan2(b![1] - a![1], b![0] - a![0]);
+          const degrees = Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn))) * (180 / Math.PI);
+          expect(degrees, `${id} → ${to}`).toBeLessThan(50);
+        }
       }
     }
   });
@@ -251,6 +366,6 @@ describe("Karte und Wegweiser", () => {
     ).toEqual(["✓ Nach Talmühle · 12,3 km", "↰ Talbahn 1,2 km", "Signal Abzweig Hafen 800 m (rot)"]);
     const [passed] = guideTexts({ target: { name: "Talmühle", distanceM: -110 }, turn: null, signal: null });
     expect(passed).toBe("Talmühle überfahren: 110 m zurück");
-    expect(guideTexts({ target: undefined, turn: null, signal: null })).toEqual(["", "", "kein Signal voraus"]);
+    expect(guideTexts({ target: null, turn: null, signal: null })[2]).toBe("kein Signal voraus");
   });
 });

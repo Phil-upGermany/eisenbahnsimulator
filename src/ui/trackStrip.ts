@@ -13,6 +13,8 @@ export interface StripData {
   limitKmh: number | null;
   /** Nächster Haltepunkt, falls er weiter weg ist, als die Leiste reicht. */
   farStation: { name: string; distanceM: number } | null;
+  /** Der Zug fährt im Bild nach links, also läuft auch die Leiste dorthin. */
+  flipped: boolean;
 }
 
 export function formatDistance(distanceM: number): string {
@@ -60,17 +62,20 @@ export function createTrackStrip(root: HTMLElement) {
   }
 
   return {
-    update({ items, rangeM, limitKmh, farStation }: StripData) {
+    update({ items, rangeM, limitKmh, farStation, flipped }: StripData) {
+      root.classList.toggle("gespiegelt", flipped);
       setEnd(formatDistance(Math.round(rangeM / 100) * 100));
       setLimit(limitKmh === null ? "–" : String(limitKmh));
       items.forEach((item, i) => {
-        const left = ((item.distanceM / rangeM) * 100).toFixed(1);
+        const part = item.distanceM / rangeM;
+        const left = ((flipped ? 1 - part : part) * 100).toFixed(1);
         marker(i)(
           `${item.kind}|${left}|${item.label}|${formatDistance(item.distanceM)}|${item.aspect ?? ""}`,
         );
       });
       for (let i = items.length; i < setters.length; i++) setters[i]!("");
-      setFar(farStation ? `${farStation.name} ${formatDistance(farStation.distanceM)} ▸` : "");
+      const next = farStation && `${farStation.name} ${formatDistance(farStation.distanceM)}`;
+      setFar(next ? (flipped ? `◂ ${next}` : `${next} ▸`) : "");
     },
   };
 }

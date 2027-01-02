@@ -5,6 +5,7 @@
  */
 import type { NetworkFile, TrackFile } from "./schema";
 import { MAIN_TRACK, sideDepthM, sideSpan, type SideTrack } from "./sideTracks";
+import { buildingPositionM } from "./stations";
 
 export type Section = NetworkFile["sections"][number];
 export type Station = TrackFile["stations"][number];
@@ -34,6 +35,14 @@ export function buildNetwork(file: NetworkFile, tracks: TrackFile[]): Network {
     need("Streckennamen", section.track, byId);
     for (const { to } of section.next) need("Abschnitt", to, sections);
     for (const { section: other } of section.shared) need("Abschnitt", other, sections);
+  }
+  const edges = (key: "next" | "back") =>
+    file.sections.flatMap((s) =>
+      s[key].map(({ to }) => (key === "next" ? `${s.id} → ${to}` : `${to} → ${s.id}`)),
+    );
+  const backEdges = edges("back");
+  if (backEdges.length > 0 && edges("next").sort().join() !== backEdges.sort().join()) {
+    throw new Error(`Netz "${file.id}": 'back' passt nicht zu 'next'`);
   }
   for (const id of file.ring) need("Abschnitt", id, sections);
   for (const { section } of file.trains) need("Abschnitt", section, sections);
@@ -201,11 +210,17 @@ export function composeTrack(network: Network, placed: Placed[], startStation: s
         .map((x) => ({ ...x, startM: x.startM + move, endM: x.endM + move }));
     track.platforms.push(...shifted(data.platforms));
     track.walls.push(...shifted(data.walls));
-    for (const list of ["scenery", "stations"] as const) {
-      const moved = data[list]
-        .filter((x) => within(section, x.positionM))
-        .map((x) => ({ ...x, positionM: x.positionM + move }));
-      (track[list] as typeof moved).push(...moved);
+    for (const thing of data.scenery) {
+      if (!within(section, thing.positionM)) continue;
+      track.scenery.push({ ...thing, positionM: thing.positionM + move });
+    }
+    for (const station of data.stations) {
+      if (!within(section, station.positionM)) continue;
+      track.stations.push({
+        ...station,
+        positionM: station.positionM + move,
+        buildingPositionM: buildingPositionM(station) + move,
+      });
     }
 
     for (const signal of data.signals) {
@@ -241,11 +256,13 @@ export function composeTrack(network: Network, placed: Placed[], startStation: s
         .map((s) => ({ ...s, positionM: s.positionM + move }));
       const [start] = path;
       // Endet an der Grenze ein Gleis in derselben Tiefe, ist es dasselbe.
-      const before = track.sideTracks.find((other) => {
+      const isOpposite = side.id === file.oppositeTrack;
+      const meeting = track.sideTracks.filter((other) => {
         const end = other.path[other.path.length - 1]!;
         return end.positionM === start!.positionM && Math.abs(end.depthM - start!.depthM) < 0.01;
       });
-      const isOpposite = side.id === file.oppositeTrack;
+      // Wo mehrere zusammenlaufen, geht nur das Gegengleis als Gegengleis weiter.
+      const before = meeting.find((other) => oppositeIds.includes(other.id) === isOpposite);
       if (before) {
         before.path.push(...path.slice(1));
         before.parked.push(...parked);
@@ -259,9 +276,11 @@ export function composeTrack(network: Network, placed: Placed[], startStation: s
       track.sideTracks.push({ id, path, parked, signals });
     }
 
-    // Kreist der Gegenverkehr dauerhaft, entfallen die ausgelösten Züge auf diesem Gleis.
+    // Kreist der Gegenverkehr dauerhaft, entfallen die ausgelösten Züge auf diesem Gleis;
+    // wer es nur kreuzt, fährt weiterhin.
     for (const npc of data.npcTrains) {
-      if (!within(section, npc.triggerM) || npc.route.includes(file.oppositeTrack)) continue;
+      const ends = [npc.route[0], npc.route[npc.route.length - 1]];
+      if (!within(section, npc.triggerM) || ends.includes(file.oppositeTrack)) continue;
       const branch = section.next.find((n) => n.to === following?.section.id)?.via;
       const route = npc.route.map((id) => {
         if (id === MAIN_TRACK || id === branch) return MAIN_TRACK;
@@ -292,6 +311,22 @@ export function composeTrack(network: Network, placed: Placed[], startStation: s
       : s,
   );
   return { track, oppositeIds };
+}
+
+/** Der nächste Bahnhof auf der Hauptrichtung, z. B. als Name der Fahrtrichtung. */
+export function stationAfter(network: Network, name: string): string {
+  const stations = networkStations(network);
+  const here = stations.find((s) => s.station.name === name) ?? stations[0]!;
+  let { section } = here;
+  let afterM = here.station.positionM;
+  for (;;) {
+    const ahead = stations
+      .filter((s) => s.section === section && s.station.positionM > afterM)
+      .sort((a, b) => a.station.positionM - b.station.positionM)[0];
+    if (ahead) return ahead.station.name;
+    section = network.sections.get(section.next[0]!.to)!;
+    afterM = -Infinity;
+  }
 }
 
 /** Neigungen auf dem kürzesten Weg zwischen zwei Bahnhöfen, z. B. für die Steigungswarnung. */

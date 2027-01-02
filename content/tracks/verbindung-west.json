@@ -44,8 +44,7 @@
   "sideTracks": [
     {
       "id": "gegengleis",
-      "path": [ { "positionM": 0, "depthM": 5 }, { "positionM": 3000, "depthM": 5 } ],
-      "signals": [ { "positionM": 2840, "stop": true } ]
+      "path": [ { "positionM": 0, "depthM": 5 }, { "positionM": 3000, "depthM": 5 } ]
     },
     {
       "id": "werk-west",
@@ -53,6 +52,12 @@
       "parked": [ { "consist": "containerzug", "frontM": 1400 } ]
     }
   ],
+  "back": {
+    "route": [ "gegengleis" ],
+    "signals": [
+      { "id": "block-auen", "name": "Blocksignal Auen", "trackNo": 1, "positionM": 1100, "distantPositionM": 2100, "behaviour": { "type": "random", "chance": 0.33, "minWaitS": 8, "maxWaitS": 15 }, "estimate": "Für die Gegenrichtung festgelegt" }
+    ]
+  },
   "scenery": [
     { "kind": "bush", "positionM": 30, "depthM": -9 },
     { "kind": "tree", "positionM": 194, "depthM": -18 },

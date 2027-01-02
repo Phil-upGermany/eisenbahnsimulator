@@ -1,0 +1,28 @@
+{
+  "id": "sgns-60",
+  "name": "Containertragwagen Sgns 60'",
+  "trainName": "Containerzug",
+  "kind": "wagon",
+  "sources": {
+    "vtg": {
+      "title": "VTG: Datenblatt Containerwagen Sgns(s) 60'",
+      "url": "https://www.vtg.de/fileadmin/VTG/Dokumente/waggon_datenblaetter/Containerwagen-Sgns_s_60.pdf",
+      "accessed": "2027-01-02"
+    }
+  },
+  "sprites": ["containerEmpty"],
+  "loadedSprites": ["containerRed", "containerMixed", "containerBlue", "containerRed", "containerBlue", "containerMixed", "containerBlue"],
+  "counts": [5, 10, 20, 30, 40],
+  "usualCount": 20,
+  "lengthM": { "value": 19.64, "source": "vtg" },
+  "emptyMassT": { "value": 20, "source": "vtg" },
+  "maxPayloadT": { "value": 70, "source": "vtg" },
+  "maxSpeedKmh": { "value": 120, "source": "vtg" },
+  "rotatingMassFactor": { "value": 1.05, "estimate": "Wagen ohne Antrieb, nur Radsätze drehen sich" },
+  "rollingResistanceNPerKn": { "value": 1.4, "estimate": "Keine Quelle für dieses Fahrzeug; wie beim offenen Güterwagen angenommen" },
+  "airDragNPerMps2": { "value": 2.8, "estimate": "Keine Quelle gefunden; etwas mehr als beim offenen Güterwagen, weil Lücken zwischen den Containern Wirbel bilden" },
+  "pneumaticBrakeForceEmptyKn": { "value": 20, "estimate": "Keine Quelle gefunden; wie beim offenen Güterwagen angenommen" },
+  "pneumaticBrakeForceLoadedKn": { "value": 65, "estimate": "Keine Quelle gefunden; nach der höheren Gesamtmasse angenommen" },
+  "brakeApplyS": { "value": 18, "estimate": "Langsame Güterzugbremsstellung angenommen" },
+  "brakeReleaseS": { "value": 40, "estimate": "Langsame Güterzugbremsstellung angenommen" }
+}

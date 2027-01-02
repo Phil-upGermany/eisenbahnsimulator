@@ -1,6 +1,6 @@
 import { Texture } from "pixi.js";
 import { describe, expect, it } from "vitest";
-import { loadConsists, loadTracks, loadTrains, loadWagons } from "../src/data/load";
+import { loadConsists, loadNetworks, loadTracks, loadTrains, loadWagons } from "../src/data/load";
 import { looksOfConsist } from "../src/data/toTrain";
 import { MAX_VIEW_M } from "../src/render/camera";
 import { routeDepth, sideDepthM, sideSpan } from "../src/data/sideTracks";
@@ -11,6 +11,10 @@ import {
   type Curve,
   type ViewSetup,
 } from "../src/render/depth/projection";
+import { createNetworkJourney } from "../src/app/journey";
+import { mirrorTrack } from "../src/data/mirror";
+import { buildNetwork } from "../src/data/route";
+import { looksOf } from "./driver";
 import { coverScenery } from "../src/render/depth/landscape";
 import { createStripMesh } from "../src/render/depth/stripMesh";
 import { npcDirection } from "../src/sim/npc";
@@ -165,9 +169,11 @@ describe("Durchzoomen", () => {
   });
 });
 
-const deepTracks = loadTracks().filter((t) => t.sideTracks.length > 0);
+const tracks = loadTracks();
 
-describe.each(deepTracks.map((t) => [t.name, t] as const))("%s", (_name, track) => {
+describe.each(
+  tracks.flatMap((t) => [[t.name, t] as const, [`${t.name} (Gegenrichtung)`, mirrorTrack(t)] as const]),
+)("%s", (_name, track) => {
   it("nennt nur vorhandene Züge", () => {
     const [units, wagons] = [loadTrains(), loadWagons()];
     const consists = loadConsists();
@@ -186,6 +192,22 @@ describe.each(deepTracks.map((t) => [t.name, t] as const))("%s", (_name, track) 
       const [lowM, highM] = [Math.min(npc.startM, npc.endM), Math.max(npc.startM, npc.endM)];
       for (let x = lowM - 300; x < highM + 300; x++) {
         expect(Math.abs(depth(x + 1) - depth(x)), `${npc.id} bei ${x} m`).toBeLessThan(0.6);
+      }
+    }
+  });
+
+  it("stellt keinen Zug vor einen, der am Bahnsteig hält", () => {
+    const [units, wagons, consists] = [loadTrains(), loadWagons(), loadConsists()];
+    for (const { name, positionM } of track.stations) {
+      for (const side of track.sideTracks) {
+        for (const { consist, frontM, facing } of side.parked) {
+          if (sideDepthM(side, frontM) > 0) continue;
+          const lengthM = looksOfConsist(consist, consists, units, wagons).reduce((sum, l) => sum + l.lengthM, 0);
+          const ends = [frontM, frontM - facing * lengthM];
+          // So viel Platz braucht ein Talent 2.
+          const inFront = Math.max(...ends) > positionM - 75 && Math.min(...ends) < positionM;
+          expect(inFront, `${consist} auf ${side.id} vor ${name}`).toBe(false);
+        }
       }
     }
   });
@@ -236,36 +258,46 @@ describe.each(deepTracks.map((t) => [t.name, t] as const))("%s", (_name, track) 
     }
   });
 
-  it("hat nie einen Baum oder ein Haus vor einem Signal", () => {
+});
+
+describe("Signale", () => {
+  const network = buildNetwork(loadNetworks()[0]!, tracks);
+  // Zusammen führen diese Fahrten in beiden Richtungen über alle Strecken.
+  const rides = [
+    ["Rheinfurt Hbf", "Teststadt Nord", false],
+    ["Altenbrück Hbf", "Teststadt Süd", false],
+    ["Teststadt Nord", "Talmühle", true],
+    ["Teststadt Süd", "Altenbrück Hbf", true],
+  ] as const;
+
+  it.each(rides)("verdeckt nie ein Baum oder Haus: %s – %s", (station, target, back) => {
+    const { leg } = createNetworkJourney(network, looksOf, 80, { station, target, back });
+    const { track } = leg;
     const signals = track.signals.flatMap((s) =>
       s.distantPositionM === null ? [s.positionM] : [s.positionM, s.distantPositionM],
     );
-    const things = track.scenery.filter((t) => t.depthM < 0);
     const covered = new Set<string>();
-    for (const curves of [[], track.curves]) {
-      for (let view = 34; view <= MAX_VIEW_M; view = Math.ceil(view * 1.08)) {
-        const standing = things.filter((t) => view >= passViewM(t.depthM));
-        // Alle Kamerastellungen, in denen ein Signal im Bild ist.
-        for (let centreM = track.startM; centreM <= track.endM; centreM += 1) {
-          // Weiter als das reicht das Bild auch in der stärksten Kurve nicht (Größe mindestens 45 %).
-          if (!signals.some((s) => Math.abs(s - centreM) < view * 1.2)) continue;
-          const { project, visibleSpan } = createProjection({
-            ...setup,
-            centreM,
-            viewWidthM: view,
-            scale: setup.screenW / view,
-            curves,
-            grades: track.grades,
-          });
-          const span = visibleSpan(0);
-          for (const signalM of signals) {
+    for (const signalM of signals) {
+      if (signalM > leg.target!.positionM + 100) continue;
+      // Was weiter weg steht, kommt auch bei größter Sicht nicht davor.
+      const near = leg.scenery.filter((t) => t.depthM < 0 && Math.abs(t.positionM - signalM) < 90);
+      if (near.length === 0) continue;
+      for (const curves of [[], track.curves]) {
+        for (let view = 34; view <= MAX_VIEW_M; view = Math.ceil(view * 1.12)) {
+          const shown = near.filter((t) => view >= passViewM(t.depthM));
+          const reachM = view * 1.2;
+          for (let centreM = signalM - reachM; centreM <= signalM + reachM; centreM += Math.max(view / 60, 1)) {
+            const { project, visibleSpan } = createProjection({
+              ...setup, centreM, viewWidthM: view, scale: setup.screenW / view, curves, grades: track.grades,
+            });
+            const span = visibleSpan(0);
             if (signalM < span.fromM || signalM > span.toM) continue;
             const signal = project(signalM, 0, 0);
-            for (const thing of standing) {
+            for (const thing of shown) {
               const p = project(thing.positionM, thing.depthM, 0);
-              const gap = (SCENERY[thing.kind].widthM / 2) * p.size + 0.8 * signal.size;
+              const gap = (SCENERY[thing.name].widthM / 2) * p.size + 0.8 * signal.size;
               if (Math.abs(p.x - signal.x) < gap) {
-                covered.add(`${thing.kind} bei ${thing.positionM} m vor Signal ${signalM}`);
+                covered.add(`${thing.name} bei ${thing.positionM} m vor Signal ${signalM}`);
               }
             }
           }
@@ -275,4 +307,23 @@ describe.each(deepTracks.map((t) => [t.name, t] as const))("%s", (_name, track) 
     expect([...covered]).toEqual([]);
     // Auf dem GitHub-Rechner dauert das deutlich länger als am PC.
   }, 30_000);
+
+  it("stehen in beiden Richtungen noch Bäume im Vordergrund", () => {
+    for (const [station, target, back] of rides) {
+      const { scenery } = createNetworkJourney(network, looksOf, 80, { station, target, back }).leg;
+      expect(scenery.filter((t) => t.depthM < 0).length).toBeGreaterThan(50);
+    }
+  });
+});
+
+describe("Gegenrichtung im Bild", () => {
+  it("zeigt alles seitenverkehrt, aber gleich groß und gleich hoch", () => {
+    const view = { ...setup, curves: [left] };
+    for (const [x, depthM] of [[-30, 0], [20, 8], [45, -12]] as const) {
+      const normal = createProjection(view).project(x, depthM, 2);
+      const flipped = createProjection({ ...view, flipped: true }).project(x, depthM, 2);
+      expect(flipped.x).toBeCloseTo(setup.screenW - normal.x);
+      expect([flipped.y, flipped.size]).toEqual([normal.y, normal.size]);
+    }
+  });
 });

@@ -50,13 +50,12 @@
   "sideTracks": [
     {
       "id": "gegengleis",
-      "path": [ { "positionM": -900, "depthM": 5 }, { "positionM": -400, "depthM": 5 }, { "positionM": -300, "depthM": 8 }, { "positionM": 120, "depthM": 8 }, { "positionM": 220, "depthM": 5 }, { "positionM": 5600, "depthM": 5 }, { "positionM": 5700, "depthM": 8 }, { "positionM": 6120, "depthM": 8 }, { "positionM": 6220, "depthM": 5 }, { "positionM": 7200, "depthM": 5 } ],
-      "signals": [ { "positionM": 60, "stop": true }, { "positionM": 5560, "stop": false }, { "positionM": 6040, "stop": true } ]
+      "path": [ { "positionM": -900, "depthM": 5 }, { "positionM": -400, "depthM": 5 }, { "positionM": -300, "depthM": 8 }, { "positionM": 120, "depthM": 8 }, { "positionM": 220, "depthM": 5 }, { "positionM": 5600, "depthM": 5 }, { "positionM": 5700, "depthM": 8 }, { "positionM": 6120, "depthM": 8 }, { "positionM": 6220, "depthM": 5 }, { "positionM": 7200, "depthM": 5 } ]
     },
     {
       "id": "geislingen-3",
       "path": [ { "positionM": -720, "depthM": 0 }, { "positionM": -650, "depthM": -5.5 }, { "positionM": 130, "depthM": -5.5 }, { "positionM": 200, "depthM": 0 } ],
-      "parked": [ { "consist": "kohlezug", "frontM": -40 } ],
+      "parked": [ { "consist": "kohlezug", "frontM": -230 } ],
       "signals": [ { "positionM": 60, "stop": true } ]
     },
     {
@@ -66,9 +65,18 @@
       "signals": [ { "positionM": 6020, "stop": true } ]
     }
   ],
+  "back": {
+    "route": [ "gegengleis" ],
+    "signals": [
+      { "id": "einfahrt-amstetten-nord", "name": "Einfahrt Amstetten", "trackNo": 1, "positionM": 6500, "distantPositionM": 7500, "behaviour": { "type": "random", "chance": 0.33, "minWaitS": 8, "maxWaitS": 15 }, "estimate": "Für die Gegenrichtung festgelegt" },
+      { "id": "ausfahrt-amstetten-sued", "name": "Ausfahrt Amstetten", "trackNo": 1, "positionM": 5788, "distantPositionM": 6400, "behaviour": { "type": "random", "chance": 1, "minWaitS": 8, "maxWaitS": 12 }, "estimate": "Für die Gegenrichtung festgelegt" },
+      { "id": "block-steige-talwaerts", "name": "Blocksignal Steige", "trackNo": 1, "positionM": 2700, "distantPositionM": 3700, "behaviour": { "type": "random", "chance": 0.33, "minWaitS": 15, "maxWaitS": 25 }, "estimate": "Für die Gegenrichtung festgelegt" },
+      { "id": "einfahrt-geislingen-nord", "name": "Einfahrt Geislingen", "trackNo": 1, "positionM": 650, "distantPositionM": 1650, "behaviour": { "type": "random", "chance": 0.33, "minWaitS": 8, "maxWaitS": 15 }, "estimate": "Für die Gegenrichtung festgelegt" },
+      { "id": "ausfahrt-geislingen-sued", "name": "Ausfahrt Geislingen", "trackNo": 1, "positionM": -212, "distantPositionM": 560, "behaviour": { "type": "random", "chance": 1, "minWaitS": 8, "maxWaitS": 12 }, "estimate": "Für die Gegenrichtung festgelegt" }
+    ]
+  },
   "npcTrains": [
-    { "id": "re-abwaerts", "name": "Regionalexpress", "consist": "regio-doppelstock", "route": [ "gegengleis" ], "startM": 2600, "endM": -900, "speedKmh": 70, "triggerM": 300 },
-    { "id": "ice-abwaerts", "name": "ICE", "consist": "ice-3", "route": [ "gegengleis" ], "startM": 6900, "endM": 2000, "speedKmh": 70, "triggerM": 3100 }
+
   ],
   "scenery": [
     { "kind": "house", "positionM": -870, "depthM": -16 },

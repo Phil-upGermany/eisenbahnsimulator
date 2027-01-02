@@ -1,8 +1,10 @@
 /**
- * Die Reise: worauf gerade gefahren wird und wohin. Auf einer einzelnen Strecke steht das
- * von Anfang an fest; im Netz entsteht der Fahrweg aus Start und Ziel und wächst mit.
+ * Die Reise: worauf gerade gefahren wird und wohin. Der Fahrweg entsteht aus Start,
+ * Richtung und Ziel und wächst mit. In der Gegenrichtung fährt man auf dem gespiegelten
+ * Netz; nach außen (Karte, Bahnhöfe) zählen immer die Lagen der Streckendateien.
  */
 import type { TrackFile } from "../data/schema";
+import { mirrorNetwork } from "../data/mirror";
 import {
   buildRing,
   meetingSpan,
@@ -24,15 +26,21 @@ import {
   turnsOf,
   type Network,
   type Placed,
+  type Section,
   type Turn,
 } from "../data/route";
 import { routeDepth, sideDepthM, sideSpan, type DepthAt } from "../data/sideTracks";
 import { buildNpcs } from "../data/toTrain";
 import type { VehicleLook } from "../data/toTrain";
 import type { MovingTrain, ParkedTrain } from "../render/depth/depthScene";
-import { coverScenery, randomScenery, type Standing } from "../render/depth/landscape";
+import {
+  coverScenery,
+  keepSignalsFree,
+  randomScenery,
+  type Standing,
+} from "../render/depth/landscape";
 import { npcDirection, type NpcView } from "../sim/npc";
-import type { RingTrain } from "../sim/ring";
+import { wrap, type RingTrain } from "../sim/ring";
 import type { MapState, Spot } from "../ui/mapView";
 import type { Crossing, RideOptions, RideRoute } from "./simulation";
 
@@ -46,6 +54,8 @@ export interface Leg extends RideRoute {
   moving: MovingTrain[];
   turns: Turn[];
   target: { name: string; positionM: number } | null;
+  /** Der Zug fährt im Bild nach links (Gegenrichtung). */
+  flipped: boolean;
 }
 
 /** Hinter dem Ziel ist mindestens so viel Strecke schon gebaut. */
@@ -54,19 +64,32 @@ const BEYOND_TARGET_M = 8000;
 const EXTEND_BEFORE_M = 4000;
 /** So viel Strecke hinter dem Zug bleibt erhalten. */
 const KEEP_BEHIND_M = 2500;
-/** Näher vor einer Weiche lässt sie sich nicht mehr umstellen. */
-export const SWITCH_LOCK_M = 700;
+/** Näher vor einer Weiche lässt sie sich nicht mehr umstellen; im Stand geht es länger. */
+const SWITCH_LOCK_M = { moving: 700, standing: 150 };
+/** So nah am eigenen Zug darf beim Wenden kein anderer sein. */
+const TURN_CLEARANCE_M = 100;
 
-/** Feste und zufällige Kulisse einer Streckendatei. */
-const decorate = (track: TrackFile): Standing[] => [
+/**
+ * Feste und zufällige Kulisse einer Strecke. Gewürfelt wird immer in der Hauptrichtung,
+ * damit jeder Ort in beiden Richtungen gleich aussieht.
+ */
+const fixedScenery = (track: TrackFile): TrackFile["scenery"] => [
+  ...track.scenery,
+  ...randomScenery(track).map(({ name, ...at }) => ({ kind: name, ...at })),
+];
+const standing = (track: TrackFile): Standing[] => [
   ...track.scenery.map(({ kind, positionM, depthM }) => ({ name: kind, positionM, depthM })),
-  ...randomScenery(track),
   ...coverScenery(track),
 ];
 
 const parkedOn = (track: TrackFile, looksOf: LooksOf): ParkedTrain[] =>
   track.sideTracks.flatMap((side) =>
-    side.parked.map((p) => ({ side, frontM: p.frontM, looks: looksOf(p.consist) })),
+    side.parked.map((p) => ({
+      side,
+      frontM: p.frontM,
+      direction: p.facing,
+      looks: looksOf(p.consist),
+    })),
   );
 
 const movingOn = (track: TrackFile, looksOf: LooksOf): MovingTrain[] =>
@@ -82,32 +105,45 @@ const movingOn = (track: TrackFile, looksOf: LooksOf): MovingTrain[] =>
     };
   });
 
-/** Fahrt auf einer einzelnen Strecke, ohne Ziel und ohne Weichen. */
-export function trackLeg(track: TrackFile, looksOf: LooksOf): Leg {
-  return {
-    track,
-    npcs: buildNpcs(track, looksOf),
-    crossings: new Map(),
-    scenery: decorate(track),
-    parked: parkedOn(track, looksOf),
-    moving: movingOn(track, looksOf),
-    turns: [],
-    target: null,
+export const lengthOf = (looks: VehicleLook[]) => looks.reduce((sum, l) => sum + l.lengthM, 0);
+
+export interface JourneyStart {
+  station: string;
+  target: string | null;
+  /** Gegenrichtung: entgegen der Zählung der Streckendateien. */
+  back: boolean;
+  /** Nach dem Wenden: genaue Lage statt des Haltepunkts, gezählt in der neuen Richtung. */
+  turned?: {
+    sectionId: string;
+    frontM: number;
+    /** Abschnitt dahinter, falls der Zug noch hineinreicht. */
+    behindId: string | undefined;
+    ringM: number[];
   };
 }
 
-export const lengthOf = (looks: VehicleLook[]) => looks.reduce((sum, l) => sum + l.lengthM, 0);
-
 export function createNetworkJourney(
-  network: Network,
+  base: Network,
   looksOf: LooksOf,
   trainLengthM: number,
-  startName: string,
-  targetName: string,
+  begin: JourneyStart,
 ) {
+  const { back } = begin;
+  const dressed: Network = {
+    ...base,
+    tracks: new Map(
+      [...base.tracks].map(([id, t]) => [id, { ...t, scenery: fixedScenery(t) }]),
+    ),
+  };
+  const network = back ? mirrorNetwork(dressed) : dressed;
+  /** Lage in der Streckendatei, aus der Lage in Fahrtrichtung. */
+  const fileM = (positionM: number) => (back ? -positionM : positionM) || 0;
   const stations = networkStations(network);
-  const find = (name: string) => stations.find((s) => s.station.name === name);
-  const start = find(startName) ?? find(network.file.start)!;
+  const find = (name: string | null) => stations.find((s) => s.station.name === name);
+  const start = find(begin.station) ?? find(network.file.start)!;
+  const startSection = begin.turned
+    ? network.sections.get(begin.turned.sectionId)!
+    : start.section;
   const ring = buildRing(network);
   const ringLooks = network.file.trains.map((t) => looksOf(t.consist));
   const ringTrains = network.file.trains.map(
@@ -117,27 +153,32 @@ export function createNetworkJourney(
       lengthM: lengthOf(ringLooks[i]!),
       maxSpeedMps: t.maxSpeedKmh / 3.6,
       stopS: t.stopS,
-      startM: ring.offsets.get(t.section)! + t.startM - network.sections.get(t.section)!.fromM,
+      startM:
+        begin.turned?.ringM[i] ??
+        ring.offsets.get(t.section)! + t.startM - network.sections.get(t.section)!.fromM,
     }),
   );
   const decorated = new Map<string, Standing[]>();
+  const leadsTo = (id: string) => (s: Section) => s.next.some((n) => n.to === id);
 
   // Hinter dem Start liegt der Abschnitt, aus dem man gekommen wäre.
-  const before = network.file.sections.find((s) => s.next.some((n) => n.to === start.section.id))!;
-  const startM = start.section.fromM;
+  const before =
+    network.sections.get(begin.turned?.behindId ?? "") ??
+    network.file.sections.find(leadsTo(startSection.id))!;
+  const startM = startSection.fromM;
   let placed: Placed[] = append(
     [{ section: before, no: 0, startM: startM - sectionLengthM(before) }],
-    [start.section],
+    [startSection],
   );
   let windows: RingWindow[] = [];
-  let targetStation = find(targetName) ?? null;
+  let targetStation = find(begin.target) ?? null;
   let leg: Leg;
 
   /** Kulisse der Abschnitte; je Streckendatei nur einmal ausgewürfelt. */
   const sceneryOn = (place: Placed): Standing[] => {
     const { section } = place;
     const track = trackOf(network, section);
-    if (!decorated.has(track.id)) decorated.set(track.id, decorate(track));
+    if (!decorated.has(track.id)) decorated.set(track.id, standing(track));
     return decorated
       .get(track.id)!
       .filter((s) => s.positionM >= section.fromM && s.positionM < section.toM)
@@ -173,7 +214,8 @@ export function createNetworkJourney(
       track,
       npcs,
       crossings,
-      scenery: placed.flatMap(sceneryOn),
+      scenery: keepSignalsFree(placed.flatMap(sceneryOn), track.signals),
+      flipped: back,
       parked: parkedOn(track, looksOf),
       moving: [
         ...moving,
@@ -193,9 +235,9 @@ export function createNetworkJourney(
   }
 
   /** Legt den Weg ab der Zugspitze neu; was schon befahren oder verschlossen ist, bleibt. */
-  function plan(frontM: number) {
+  function plan(frontM: number, lockM: number = SWITCH_LOCK_M.moving) {
     const here = placedAt(placed, frontM);
-    const lockedM = placedEndM(here) - frontM < SWITCH_LOCK_M ? placedEndM(here) : frontM;
+    const lockedM = placedEndM(here) - frontM < lockM ? placedEndM(here) : frontM;
     const kept = placed.filter(
       (p) => p.startM <= lockedM && placedEndM(p) > frontM - trainLengthM - KEEP_BEHIND_M,
     );
@@ -216,13 +258,19 @@ export function createNetworkJourney(
     leg = build(targetM);
   }
 
-  const startFrontM = placed[1]!.startM + start.station.positionM - start.section.fromM;
+  const startFrontM = begin.turned?.frontM ?? start.station.positionM;
   if (targetStation?.station === start.station) targetStation = null;
-  plan(startFrontM);
+  plan(startFrontM, 0);
+
+  const ringViews = (ringM: number[], frontM: number): NpcView[] =>
+    ringM.map((m, i) => {
+      const at = ringToRoute(windows, ring.line.lengthM, m, ringTrains[i]!.lengthM, frontM);
+      return { visible: at !== null, frontM: at ?? 0 };
+    });
 
   return {
     network,
-    stations,
+    back,
     ringTrains,
     ringLengthM: ring.line.lengthM,
     ringOffsets: ring.offsets,
@@ -241,9 +289,41 @@ export function createNetworkJourney(
       };
     },
     /** Wählt ein neues Ziel; `null` = ohne Ziel weiterfahren. */
-    setTarget(name: string | null, frontM: number) {
-      targetStation = name === null ? null : (find(name) ?? null);
-      plan(frontM);
+    setTarget(name: string | null, frontM: number, isStanding = false) {
+      targetStation = find(name) ?? null;
+      plan(frontM, isStanding ? SWITCH_LOCK_M.standing : SWITCH_LOCK_M.moving);
+    },
+    /** Ist gerade ein anderer Zug neben dem eigenen? Dann kann man nicht wenden. */
+    isTrafficNear(ringM: number[], npcs: NpcView[], frontM: number): boolean {
+      const lengths = [...leg.npcs, ...ringTrains].map((t) => t.lengthM);
+      const directions = leg.moving.map((m) => m.direction);
+      return [...npcs, ...ringViews(ringM, frontM)].some(({ visible, frontM: at }, i) => {
+        const rearM = at - directions[i]! * lengths[i]!;
+        return (
+          visible &&
+          Math.max(at, rearM) > frontM - trainLengthM - TURN_CLEARANCE_M &&
+          Math.min(at, rearM) < frontM + TURN_CLEARANCE_M
+        );
+      });
+    },
+    /**
+     * Dieselbe Reise in die andere Richtung: Wo das Zugende stand, ist jetzt die Spitze.
+     * Die Züge auf dem Ring bleiben, wo sie sind, und fahren ebenfalls anders herum.
+     */
+    turned(station: string, ringM: number[], frontM: number) {
+      const rear = placedAt(placed, frontM - trainLengthM);
+      const front = placedAt(placed, frontM);
+      return createNetworkJourney(base, looksOf, trainLengthM, {
+        station,
+        target: leg.target?.name ?? null,
+        back: !back,
+        turned: {
+          sectionId: rear.section.id,
+          frontM: -(frontM - trainLengthM - rear.startM + rear.section.fromM),
+          behindId: front === rear ? undefined : placed[placed.indexOf(rear) + 1]!.section.id,
+          ringM: ringM.map((m, i) => wrap(-(m + ringTrains[i]!.lengthM), ring.line.lengthM)),
+        },
+      });
     },
     /** Verlängert den Fahrweg, wenn sein Ende näher kommt. */
     extendIfNeeded(frontM: number): boolean {
@@ -262,13 +342,17 @@ export function createNetworkJourney(
         const here = placedAt(placed, positionM);
         return {
           sectionId: here.section.id,
-          positionM: positionM - here.startM + here.section.fromM,
+          positionM: fileM(positionM - here.startM + here.section.fromM),
         };
       };
       const spotOnRing = (m: number): Spot => {
         const ids = network.file.ring;
         const id = ids.filter((s) => ring.offsets.get(s)! <= m).pop() ?? ids[0]!;
-        return { sectionId: id, positionM: m - ring.offsets.get(id)! + network.sections.get(id)!.fromM };
+        const inSectionM = m - ring.offsets.get(id)!;
+        return {
+          sectionId: id,
+          positionM: fileM(inSectionM + network.sections.get(id)!.fromM),
+        };
       };
       const goalM = leg.target?.positionM ?? frontM;
       return {
@@ -285,19 +369,14 @@ export function createNetworkJourney(
           .filter((p) => p.startM < goalM && placedEndM(p) > frontM)
           .map((p) => ({
             sectionId: p.section.id,
-            fromM: Math.max(frontM, p.startM) - p.startM + p.section.fromM,
-            toM: Math.min(goalM, placedEndM(p)) - p.startM + p.section.fromM,
+            fromM: fileM(Math.max(frontM, p.startM) - p.startM + p.section.fromM),
+            toM: fileM(Math.min(goalM, placedEndM(p)) - p.startM + p.section.fromM),
           })),
         target: leg.target?.name ?? null,
       };
     },
     /** Lage der Ringzüge auf dem Fahrweg. */
-    ringViews(ringM: number[], frontM: number): NpcView[] {
-      return ringM.map((m, i) => {
-        const at = ringToRoute(windows, ring.line.lengthM, m, ringTrains[i]!.lengthM, frontM);
-        return { visible: at !== null, frontM: at ?? 0 };
-      });
-    },
+    ringViews,
   };
 }
 

@@ -53,14 +53,23 @@
   "sideTracks": [
     {
       "id": "gegengleis",
-      "path": [ { "positionM": 0, "depthM": 5 }, { "positionM": 6200, "depthM": 5 } ],
-      "signals": [ { "positionM": 2550, "stop": false }, { "positionM": 5700, "stop": false } ]
+      "path": [ { "positionM": 0, "depthM": 5 }, { "positionM": 6200, "depthM": 5 } ]
     },
     {
       "id": "talbahn",
       "path": [ { "positionM": 5860, "depthM": 75 }, { "positionM": 6200, "depthM": 0 } ]
+    },
+    {
+      "id": "verbindung-talbahn",
+      "path": [ { "positionM": 6070, "depthM": 24.51 }, { "positionM": 6080, "depthM": 21.52 }, { "positionM": 6090, "depthM": 18.79 }, { "positionM": 6100, "depthM": 16.32 }, { "positionM": 6120, "depthM": 12.15 }, { "positionM": 6140, "depthM": 8.97 }, { "positionM": 6160, "depthM": 6.74 }, { "positionM": 6180, "depthM": 5.43 }, { "positionM": 6200, "depthM": 5 } ]
     }
   ],
+  "back": {
+    "route": [ "gegengleis" ],
+    "signals": [
+      { "id": "block-aufstieg", "name": "Blocksignal Aufstieg", "trackNo": 1, "positionM": 3300, "distantPositionM": 4300, "behaviour": { "type": "random", "chance": 0.33, "minWaitS": 8, "maxWaitS": 15 }, "estimate": "Für die Gegenrichtung festgelegt" }
+    ]
+  },
   "scenery": [
     { "kind": "bush", "positionM": 30, "depthM": -9 },
     { "kind": "tree", "positionM": 194, "depthM": -18 },

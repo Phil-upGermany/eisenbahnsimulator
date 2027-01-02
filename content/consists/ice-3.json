@@ -1,35 +1,10 @@
 {
   "id": "ice-3",
   "name": "ICE",
-  "sources": {
-    "wikipedia": {
-      "title": "Wikipedia: ICE 3 (Baureihe 403/406)",
-      "url": "https://de.wikipedia.org/wiki/ICE_3",
-      "accessed": "2026-12-31"
-    }
-  },
+  "sources": {},
   "vehicles": [
     {
-      "sprite": "iceHead",
-      "lengthM": {
-        "value": 25.835,
-        "source": "wikipedia"
-      }
-    },
-    {
-      "sprite": "iceCar",
-      "lengthM": {
-        "value": 24.775,
-        "source": "wikipedia"
-      },
-      "count": 6
-    },
-    {
-      "sprite": "iceTail",
-      "lengthM": {
-        "value": 25.835,
-        "source": "wikipedia"
-      }
+      "trainId": "ice3-403"
     }
   ]
 }

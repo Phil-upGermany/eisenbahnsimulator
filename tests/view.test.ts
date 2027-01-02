@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readChoice } from "../src/app/choice";
+import { readChoice, trainOptions, trainValue } from "../src/app/choice";
 import { createSimulation } from "../src/app/simulation";
 import { loadCabs, loadTracks, loadTrains, loadWagons } from "../src/data/load";
 import { buildCab, buildTrain, vehicleLooks } from "../src/data/toTrain";
@@ -15,7 +15,7 @@ import {
 } from "../src/render/camera";
 import { elevationAtM } from "../src/sim/track";
 
-const track = loadTracks()[0]!;
+const track = loadTracks().find((t) => t.id === "geislingen-amstetten")!;
 const units = loadTrains();
 const wagons = loadWagons();
 const choose = (query: string) => readChoice(new URLSearchParams(query), units, wagons);
@@ -53,12 +53,26 @@ describe("Zugauswahl", () => {
     expect(choose("zug=talent2-442-2&wagen=40").count).toBe(0);
   });
 
+  it("bietet auch Doppelstockzug, Containerzug und ICE an, mit passender Wagenzahl", () => {
+    const labels = trainOptions(units, wagons).map((o) => o.label).join(" | ");
+    for (const name of ["Talent 2", "ICE 3", "Kohlezug", "Containerzug", "Doppelstockzug"]) {
+      expect(labels).toContain(name);
+    }
+    expect(choose("zug=vectron-193:sgns-60&wagen=40").count).toBe(40);
+    // 40 Doppelstockwagen gibt es nicht, dann gilt die übliche Zahl.
+    const doubleDeck = choose("zug=vectron-193:dbpza-780&wagen=40&ladung=beladen");
+    expect([doubleDeck.wagon.id, doubleDeck.count, doubleDeck.loaded]).toEqual(["dbpza-780", 5, true]);
+    expect(trainValue(doubleDeck, trainOptions(units, wagons))).toBe("vectron-193:dbpza-780");
+    expect(choose("zug=gibtsnicht").unit.id).toBe("talent2-442-2");
+  });
+
   it("hat für jedes Fahrzeug der Physik genau ein Bild gleicher Länge", () => {
-    const { unit, wagon } = choose("zug=vectron-193");
-    const order = { wagon, count: 40, loaded: true };
-    expect(vehicleLooks(unit, order).map((l) => l.lengthM)).toEqual(
-      buildTrain(unit, order).vehicles.map((v) => v.lengthM),
-    );
+    for (const { unit, wagon } of trainOptions(units, wagons)) {
+      const order = wagon ? { wagon, count: wagon.usualCount, loaded: true } : undefined;
+      expect(vehicleLooks(unit, order).map((l) => l.lengthM)).toEqual(
+        buildTrain(unit, order).vehicles.map((v) => v.lengthM),
+      );
+    }
   });
 });
 

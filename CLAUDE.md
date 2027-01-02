@@ -90,8 +90,7 @@ Danach: zehn Speicherplätze mit Export/Import, einfachere Entspannt-Modi.
   - Messung im Menü (20 s, `src/app/fpsTest.ts`). Die Schwellen (mindestens 58 FPS,
     höchstens 1 % der Bilder über 20 ms) sind selbst festgelegt
 - [x] Erste Version vollständig und am PC und Handy getestet (2026-12-30: PC 165 FPS, Handy 121 FPS)
-- [ ] **Ausbau 1: Prototyp Kurven und Vordergrund** (Teststrecke im Menü wählbar, noch nicht
-      vom Nutzer bewertet). Danach: erfundener Demo-Bahnhof, Weichen, Sound, andere Züge, NPCs
+- [x] **Ausbau 1: Kurven und Vordergrund** (vom Nutzer angenommen)
   - `src/render/depth/` zeichnet alle Strecken (die alte flache Darstellung ist entfernt)
   - Kurven (Wunsch des Nutzers): Gleise bleiben waagerecht, zum Bildrand hin wird in
     Linkskurven alles kleiner, in Rechtskurven größer. Nur noch eine Stärke (früher
@@ -101,7 +100,7 @@ Danach: zehn Speicherplätze mit Export/Import, einfachere Entspannt-Modi.
     Darstellung vom Nutzer bestätigt (2026-12-31)
 - [x] **Ausbau 2: Demo-Strecke** „Rheinfurt – Altenbrück“ (rund 8 km, erfunden). Nutzertest am PC
       (2026-12-31): 165 FPS auch mit 40 Wagen, WebGL ebenso (0,0 % über 20 ms, höchstens 6 ms).
-      Handy noch nicht gemessen
+      Die Strecke ist jetzt Teil des Netzes und nicht mehr einzeln wählbar
   - Wagen sind starr: gezeichnet wird gerade zwischen beiden Wagenenden, Knicke nur an Kupplungen
   - Kein offenes Gleisende im Bild (Test in `tests/depth.test.ts`): vorn bis Tiefe −135 führen,
     hinten stellt `coverScenery` selbst Hügel oder Häuser davor, sonst kommt ein Prellbock
@@ -111,26 +110,42 @@ Danach: zehn Speicherplätze mit Export/Import, einfachere Entspannt-Modi.
   - Signal mit `behaviour` `train` sperrt, bis der fremde Zug `clearM` passiert hat; die
     Kamera schaut solange nach vorn. Überfährt man es trotzdem, fahren die Züge ineinander
   - Landschaft je Zone in `src/render/depth/landscape.ts`, Gebäude in `pixelArt/buildings.ts`
-  - `tests/demoRide.test.ts` fährt die Strecke ab: kommt an, keine Züge auf demselben Fleck
+  - `tests/driver.ts` ist ein Testfahrer; `tests/network.test.ts` lässt ihn in beiden Richtungen
+    fahren: kommt an, keine Züge auf demselben Fleck
   - Stilvorbild für Züge ist ein Bild des Nutzers (DB-Farben, viele Details): Vectron und
     Güterwagen danach neu gezeichnet (`pixelArt/freight.ts`), statt Logo steht „193“ an der Lok
   - Stärke der Kurven, Kameraabstand und Durchzoom-Schwellen sind frei gewählt
-- [ ] **Ausbau 3: Netz** „Ring mit fünf Städten“ (33,5 km Ring aus Demo-Strecke, Geislingen und
-      Teststrecke, dazu die flache Talbahn als Abkürzung). Noch nicht vom Nutzer bewertet
+- [x] **Ausbau 3: Netz** „Ring mit fünf Städten“ (33,5 km Ring aus Demo-Strecke, Geislingen und
+      Teststrecke, dazu die flache Talbahn als Abkürzung). Nutzertest an PC und Handy
+      (2027-01-02) sehr gut, immer die maximalen FPS. Einzelstrecken sind aus dem Menü entfernt,
+      ihre Dateien bleiben, weil das Netz daraus besteht
   - `content/networks/`: Abschnitte aus Streckendateien, Nachfolger, Kartenlinien, Ringzüge.
-    Strecken mit weniger als zwei Bahnhöfen sind reine Verbindungen und nicht einzeln wählbar
   - `src/data/route.ts` setzt Abschnitte zu einem durchgehenden Fahrweg zusammen (kürzester Weg),
     `src/app/journey.ts` legt ihn bei neuem Ziel neu und verlängert ihn unterwegs. Kennungen
     im Fahrweg heißen `id@n`. Unter 700 m vor einer Weiche liegt sie fest
+    (im Stand 150 m)
   - An Abschnittsgrenzen müssen Höhe und Lage aller Gleise zusammenpassen (Test in
     `tests/network.test.ts`); Kreuzungen mit dem Gegengleis werden selbst gefunden und gesichert
   - Ringzüge (`src/sim/ring.ts`) fahren dauerhaft in Gegenrichtung, halten Abstand und warten vor
     belegten Kreuzungen. Sie beachten die gezeichneten Signale nicht. Ausgelöste Züge
     (`npcTrains`) gibt es weiterhin zusätzlich
-  - Gefahren wird nur in einer Richtung um den Ring; Gegenrichtung kommt später
   - Verbindungsstrecken, Talbahn und Ringzüge sind erfunden; Geislingen hat dafür angenommene
     Nebengleise, Kurven und Landschaft bekommen
-  - Karte (`src/ui/mapView.ts`, Taste M, Gamepad X) und Wegweiser (`src/ui/guide.ts`)
+  - Karte (`src/ui/mapView.ts`, Taste M, Gamepad X) und Wegweiser (`src/ui/guide.ts`). Auf der
+    Karte zweigt nichts nach hinten ab (Test), sonst sieht es aus, als müsste man wenden
+- [ ] **Ausbau 4: Gegenrichtung und mehr Züge** (noch nicht vom Nutzer bewertet)
+  - In der Gegenrichtung fährt der Zug im Bild nach links, auf dem hinteren Gleis, gesehen vom
+    selben Standpunkt. `src/data/mirror.ts` spiegelt dafür die Strecke (Lage x → −x, Tiefe ab dem
+    eigenen Gleis); Physik und Signale zählen weiter aufwärts, nur `flipped` dreht das Bild um
+  - Was nur dort gilt, steht in der Streckendatei unter `back` (Fahrweg, Signale, kreuzende
+    Züge), im Netz unter `back` je Abschnitt. Alle Lagen zählen wie im Rest der Datei
+  - Wenden geht im Stand am Bahnsteig (Knopf in der Karte). Die Lok steht danach sofort am
+    anderen Ende, und die Ringzüge fahren ebenfalls anders herum: vereinfacht
+  - Bahnsteigdächer vor dem eigenen Zug werden nicht gezeichnet, sie würden ihn verdecken
+  - Zugauswahl: jeder Triebzug und jede Lok mit jeder Wagenart (`src/app/choice.ts`). Eine neue
+    Datei in `content/wagons/` ist also ein neuer Zug. ICE 3 nach Wikipedia; Doppelstockwagen
+    und der ICE-Führerstand sind Schätzungen
+  - Nächster Schritt laut Nutzer: Erweiterungen der Spielmenüs und -mechaniken besprechen
 
 ### Regeln für den Vordergrund (vom Nutzer, bei Richtung V die rechte Zugseite)
 - Nichts dauerhaft halb durchsichtig. Ein Zug davor darf den eigenen kurz verdecken; den

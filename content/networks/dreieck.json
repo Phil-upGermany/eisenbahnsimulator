@@ -11,6 +11,7 @@
       "fromM": -1300,
       "toM": 6430,
       "next": [ { "to": "altenbrueck", "turn": "straight", "label": "Altenbrück" }, { "to": "talbahn", "turn": "left", "label": "Talbahn", "via": "bergbahn" } ],
+      "back": [ { "to": "west", "turn": "straight", "label": "Teststadt" } ],
       "map": [ [ 58, 322 ], [ 66, 342 ], [ 86, 350 ], [ 430, 350 ] ]
     },
     {
@@ -19,6 +20,7 @@
       "fromM": 6430,
       "toM": 9400,
       "next": [ { "to": "ost", "turn": "straight", "label": "Geislingen" } ],
+      "back": [ { "to": "rheinfurt", "turn": "straight", "label": "Waldtal" } ],
       "map": [ [ 430, 350 ], [ 570, 350 ], [ 594, 340 ] ]
     },
     {
@@ -27,6 +29,7 @@
       "fromM": 0,
       "toM": 2400,
       "next": [ { "to": "steige", "turn": "straight", "label": "Geislingen" } ],
+      "back": [ { "to": "altenbrueck", "turn": "straight", "label": "Altenbrück" } ],
       "map": [ [ 594, 340 ], [ 612, 322 ], [ 614, 296 ] ]
     },
     {
@@ -35,6 +38,7 @@
       "fromM": -900,
       "toM": 7200,
       "next": [ { "to": "nord", "turn": "straight", "label": "Amstetten" } ],
+      "back": [ { "to": "ost", "turn": "straight", "label": "Altenbrück" } ],
       "map": [ [ 614, 296 ], [ 600, 262 ], [ 500, 110 ], [ 474, 84 ] ]
     },
     {
@@ -43,7 +47,8 @@
       "fromM": 0,
       "toM": 6200,
       "next": [ { "to": "teststadt", "turn": "straight", "label": "Teststadt" } ],
-      "map": [ [ 474, 84 ], [ 430, 62 ], [ 320, 58 ], [ 255, 78 ], [ 228, 98 ] ]
+      "back": [ { "to": "steige", "turn": "straight", "label": "Amstetten" } ],
+      "map": [ [ 474, 84 ], [ 430, 62 ], [ 320, 58 ], [ 262, 74 ], [ 228, 98 ] ]
     },
     {
       "id": "teststadt",
@@ -51,6 +56,7 @@
       "fromM": -700,
       "toM": 2400,
       "next": [ { "to": "west", "turn": "straight", "label": "Rheinfurt" } ],
+      "back": [ { "to": "nord", "turn": "straight", "label": "Amstetten" }, { "to": "talbahn", "turn": "right", "label": "Talbahn" } ],
       "map": [ [ 228, 98 ], [ 190, 134 ], [ 140, 204 ] ]
     },
     {
@@ -59,6 +65,7 @@
       "fromM": 0,
       "toM": 3000,
       "next": [ { "to": "rheinfurt", "turn": "straight", "label": "Rheinfurt" } ],
+      "back": [ { "to": "teststadt", "turn": "straight", "label": "Teststadt" } ],
       "map": [ [ 140, 204 ], [ 90, 270 ], [ 60, 312 ], [ 58, 322 ] ]
     },
     {
@@ -67,7 +74,8 @@
       "fromM": 0,
       "toM": 4000,
       "next": [ { "to": "teststadt", "turn": "straight", "label": "Teststadt" } ],
-      "map": [ [ 430, 350 ], [ 392, 338 ], [ 368, 290 ], [ 348, 170 ], [ 318, 116 ], [ 278, 96 ], [ 228, 98 ] ],
+      "back": [ { "to": "rheinfurt", "turn": "straight", "label": "Waldtal" } ],
+      "map": [ [ 430, 350 ], [ 452, 347 ], [ 470, 337 ], [ 480, 320 ], [ 480, 298 ], [ 470, 274 ], [ 440, 232 ], [ 404, 190 ], [ 368, 152 ], [ 336, 126 ], [ 304, 110 ], [ 276, 102 ], [ 250, 99 ], [ 228, 98 ] ],
       "shared": [ { "atM": 0, "lengthM": 630, "section": "altenbrueck", "fromM": 6430 }, { "atM": 3370, "lengthM": 630, "section": "nord", "fromM": 5570 } ]
     }
   ],

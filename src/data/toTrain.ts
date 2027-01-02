@@ -25,15 +25,17 @@ export function vehicleLooks(unit: TractionFile, order?: WagonOrder): VehicleLoo
     lengthM: car.value,
   }));
   if (order) {
-    const { wagon, count, loaded } = order;
-    for (let i = 0; i < count; i++) {
-      looks.push({
-        sprite: loaded ? wagon.loadedSprite : wagon.sprite,
-        lengthM: wagon.lengthM.value,
-      });
-    }
+    looks.push(...wagonLooks(order));
   }
   return looks;
+}
+
+function wagonLooks({ wagon, count, loaded }: WagonOrder): VehicleLook[] {
+  const sprites = loaded ? wagon.loadedSprites : wagon.sprites;
+  return Array.from({ length: count }, (_, i) => ({
+    sprite: sprites[i % sprites.length]!,
+    lengthM: wagon.lengthM.value,
+  }));
 }
 
 /** Bilder und Längen eines fremden Zuges, von vorn nach hinten. */
@@ -51,13 +53,9 @@ export function looksOfConsist(
       if (!unit) throw new Error(`${consist.id}: Triebfahrzeug "${vehicle.trainId}" fehlt`);
       return vehicleLooks(unit);
     }
-    if ("wagonId" in vehicle) {
-      const wagon = wagons.find((w) => w.id === vehicle.wagonId);
-      if (!wagon) throw new Error(`${consist.id}: Wagen "${vehicle.wagonId}" fehlt`);
-      const sprite = vehicle.loaded ? wagon.loadedSprite : wagon.sprite;
-      return Array(vehicle.count).fill({ sprite, lengthM: wagon.lengthM.value });
-    }
-    return Array(vehicle.count).fill({ sprite: vehicle.sprite, lengthM: vehicle.lengthM.value });
+    const wagon = wagons.find((w) => w.id === vehicle.wagonId);
+    if (!wagon) throw new Error(`${consist.id}: Wagen "${vehicle.wagonId}" fehlt`);
+    return wagonLooks({ wagon, count: vehicle.count, loaded: vehicle.loaded });
   });
 }
 

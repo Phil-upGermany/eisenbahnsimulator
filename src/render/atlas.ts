@@ -1,6 +1,6 @@
 import { CanvasSource, Rectangle, Texture } from "pixi.js";
 import { drawScenery, SCENERY, type SceneryName } from "./pixelArt/scenery";
-import { drawVehicle, VEHICLE_HEIGHT_M, WINDOW_COLORS } from "./pixelArt/vehicles";
+import { drawVehicle, hasTurnedImage, VEHICLE_HEIGHT_M, WINDOW_COLORS } from "./pixelArt/vehicles";
 import type { VehicleLook } from "../data/toTrain";
 
 /** Bildpunkte je Meter in den Platzhaltergrafiken. */
@@ -9,6 +9,9 @@ export const PIXELS_PER_M = 16;
 export const lookKey = (look: VehicleLook) => `${look.sprite}:${look.lengthM}`;
 /** Dasselbe Bild mit durchsichtigen Fenstern. */
 export const glassKey = (look: VehicleLook) => `glass:${lookKey(look)}`;
+/** Dasselbe Bild für die Fahrt nach links, wo es eines gibt. */
+export const turnedKey = (key: string, look: VehicleLook) =>
+  hasTurnedImage(look.sprite) ? `turned:${key}` : key;
 /** Breite der gemeinsamen Fläche; so groß darf eine Textur auf jedem Gerät sein. */
 const ATLAS_WIDTH = 2048;
 /** Deckkraft einer durchsichtigen Scheibe (0 bis 255). */
@@ -45,17 +48,20 @@ export function createAtlas(
   scenery: readonly SceneryName[] = ["tree", "fir", "house"],
 ) {
   const gap = 2;
-  const vehicleRow = (look: VehicleLook, glass: boolean) => ({
-    key: glass ? glassKey(look) : lookKey(look),
-    glass,
-    w: Math.round(look.lengthM * PIXELS_PER_M),
-    h: VEHICLE_HEIGHT_M * PIXELS_PER_M,
-    draw: (ctx: CanvasRenderingContext2D, w: number, h: number) =>
-      drawVehicle(ctx, look.sprite, w, h),
-  });
+  const vehicleRows = (look: VehicleLook, glass: boolean) => {
+    const key = glass ? glassKey(look) : lookKey(look);
+    return (hasTurnedImage(look.sprite) ? [false, true] : [false]).map((turned) => ({
+      key: turned ? turnedKey(key, look) : key,
+      glass,
+      w: Math.round(look.lengthM * PIXELS_PER_M),
+      h: VEHICLE_HEIGHT_M * PIXELS_PER_M,
+      draw: (ctx: CanvasRenderingContext2D, w: number, h: number) =>
+        drawVehicle(ctx, look.sprite, w, h, turned),
+    }));
+  };
   const rows = [
-    ...distinct(looks).map((look) => vehicleRow(look, false)),
-    ...distinct(seeThrough).map((look) => vehicleRow(look, true)),
+    ...distinct(looks).flatMap((look) => vehicleRows(look, false)),
+    ...distinct(seeThrough).flatMap((look) => vehicleRows(look, true)),
     ...[...new Set(scenery)].map((name) => ({
       key: name as string,
       glass: false,

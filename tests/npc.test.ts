@@ -56,7 +56,7 @@ describe("Signal vor einem kreuzenden Zug", () => {
   const talent = loadTrains().find((t) => t.id === "talent2-442-2")!;
   const cab = buildCab(loadCabs().find((c) => c.id === talent.cab)!);
   const track = {
-    ...loadTracks()[0]!,
+    ...loadTracks().find((t) => t.id === "geislingen-amstetten")!,
     signals: [
       {
         id: "abzweig",

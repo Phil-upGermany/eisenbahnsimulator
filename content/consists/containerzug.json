@@ -1,86 +1,15 @@
 {
   "id": "containerzug",
   "name": "Containerzug",
-  "sources": {
-    "vtg": {
-      "title": "VTG: Datenblatt Containerwagen Sgns(s) 60'",
-      "url": "https://www.vtg.de/fileadmin/VTG/Dokumente/waggon_datenblaetter/Containerwagen-Sgns_s_60.pdf",
-      "accessed": "2026-12-31"
-    }
-  },
+  "sources": {},
   "vehicles": [
     {
       "trainId": "vectron-193"
     },
     {
-      "sprite": "containerRed",
-      "lengthM": {
-        "value": 19.64,
-        "source": "vtg"
-      }
-    },
-    {
-      "sprite": "containerMixed",
-      "lengthM": {
-        "value": 19.64,
-        "source": "vtg"
-      }
-    },
-    {
-      "sprite": "containerBlue",
-      "lengthM": {
-        "value": 19.64,
-        "source": "vtg"
-      }
-    },
-    {
-      "sprite": "containerRed",
-      "lengthM": {
-        "value": 19.64,
-        "source": "vtg"
-      }
-    },
-    {
-      "sprite": "containerBlue",
-      "lengthM": {
-        "value": 19.64,
-        "source": "vtg"
-      }
-    },
-    {
-      "sprite": "containerMixed",
-      "lengthM": {
-        "value": 19.64,
-        "source": "vtg"
-      }
-    },
-    {
-      "sprite": "containerBlue",
-      "lengthM": {
-        "value": 19.64,
-        "source": "vtg"
-      }
-    },
-    {
-      "sprite": "containerRed",
-      "lengthM": {
-        "value": 19.64,
-        "source": "vtg"
-      }
-    },
-    {
-      "sprite": "containerMixed",
-      "lengthM": {
-        "value": 19.64,
-        "source": "vtg"
-      }
-    },
-    {
-      "sprite": "containerRed",
-      "lengthM": {
-        "value": 19.64,
-        "source": "vtg"
-      }
+      "wagonId": "sgns-60",
+      "count": 10,
+      "loaded": true
     }
   ]
 }

@@ -65,6 +65,8 @@ export function setupMenu(
   function open() {
     for (const field of fields) write(field, field.value);
     onReset();
+    // Was zur Wahl steht, kann sich dadurch geändert haben (z. B. die Wagenzahlen).
+    for (const field of fields) write(field, field.value);
     dialog.showModal();
   }
 

@@ -74,8 +74,16 @@ export const wagonSchema = z.strictObject({
   maxPayloadT: value,
   pneumaticBrakeForceEmptyKn: value,
   pneumaticBrakeForceLoadedKn: value,
-  sprite: z.enum(SPRITE_NAMES),
-  loadedSprite: z.enum(SPRITE_NAMES),
+  /** So heißt ein Zug aus Lok und diesen Wagen in der Zugauswahl. */
+  trainName: z.string().min(1),
+  /** Bilder leer und beladen; mehrere wechseln sich im Zug ab. */
+  sprites: z.array(z.enum(SPRITE_NAMES)).min(1),
+  loadedSprites: z.array(z.enum(SPRITE_NAMES)).min(1),
+  emptyName: z.string().min(1).default("leer"),
+  loadedName: z.string().min(1).default("beladen"),
+  /** Wählbare Wagenzahlen und die übliche. */
+  counts: z.array(z.number().int().nonnegative()).min(1),
+  usualCount: z.number().int().positive(),
 });
 
 /** Herkunft einer Angabe: `source` oder `estimate`. */
@@ -124,7 +132,7 @@ export const cabSchema = z
 
 export type CabFile = z.infer<typeof cabSchema>;
 
-const signal = z
+const signalShape = z
   .strictObject({
     id: z.string().regex(/^[a-z0-9-]+$/),
     name: z.string().min(1),
@@ -144,10 +152,17 @@ const signal = z
     ]),
     ...origin,
   })
-  .refine((v) => hasOrigin(v as { source?: string; estimate?: string }), originMessage)
-  .refine((s) => s.distantPositionM === null || s.distantPositionM < s.positionM, {
-    message: "Das Vorsignal muss vor dem Hauptsignal stehen",
-  });
+  .refine((v) => hasOrigin(v as { source?: string; estimate?: string }), originMessage);
+const distantMessage = { message: "Das Vorsignal muss vor dem Hauptsignal stehen" };
+const signal = signalShape.refine(
+  (s) => s.distantPositionM === null || s.distantPositionM < s.positionM,
+  distantMessage,
+);
+/** Signal der Gegenrichtung: Der Zug kommt von der anderen Seite. */
+const backSignal = signalShape.refine(
+  (s) => s.distantPositionM === null || s.distantPositionM > s.positionM,
+  distantMessage,
+);
 
 /** Kurve in Fahrtrichtung steigender Lage; `left` biegt vom Betrachter weg. */
 const curve = z.strictObject({
@@ -172,7 +187,16 @@ const sideTrack = z
      */
     path: z.array(z.strictObject({ positionM: z.number(), depthM })).min(2),
     /** Züge aus `content/consists/`, die hier stehen. */
-    parked: z.array(z.strictObject({ consist: id, frontM: z.number() })).default([]),
+    parked: z
+      .array(
+        z.strictObject({
+          consist: id,
+          frontM: z.number(),
+          /** Wohin die Spitze zeigt: 1 = in Fahrtrichtung, -1 = entgegen. */
+          facing: z.union([z.literal(1), z.literal(-1)]).default(1),
+        }),
+      )
+      .default([]),
     /** Signale an diesem Gleis, nur als Bild. */
     signals: z.array(z.strictObject({ positionM: z.number(), stop: z.boolean() })).default([]),
   })
@@ -198,6 +222,19 @@ const npcTrain = z
     waiting: z.boolean().default(false),
   })
   .refine((t) => t.startM !== t.endM, { message: "startM und endM müssen verschieden sein" });
+
+/**
+ * Was nur für die Gegenrichtung gilt. Alle Lagen zählen wie im Rest der Datei, ein Zug
+ * der Gegenrichtung fährt also zu kleineren Werten.
+ */
+const backDirection = z.strictObject({
+  /** Gleise, die er nacheinander befährt; "haupt" ist das Gleis der Hauptrichtung. */
+  route: z.array(id).min(1),
+  /** Gleise, auf denen ihm andere Züge entgegenkommen. */
+  opposite: z.array(id).default(["haupt"]),
+  signals: z.array(backSignal).default([]),
+  npcTrains: z.array(npcTrain).default([]),
+});
 
 /** Landschaft ab einer Stelle, bis die nächste beginnt. */
 export const ZONE_KINDS = [
@@ -247,6 +284,7 @@ export const trackSchema = z
     curves: z.array(curve).default([]),
     sideTracks: z.array(sideTrack).default([]),
     npcTrains: z.array(npcTrain).default([]),
+    back: backDirection.optional(),
     zones: z.array(z.strictObject({ startM: z.number(), kind: z.enum(ZONE_KINDS) })).default([]),
     platforms: z.array(platform).default([]),
     /** Lärmschutzwände, nur hinter den Gleisen. */
@@ -265,9 +303,13 @@ export const trackSchema = z
           /** Name einer Zeichnung in `content/graphics/` (ohne .svg). */
           building: id.optional(),
           buildingDepthM: z.number().positive().default(12),
+          /** Ohne Angabe ein Viertel der Bahnsteiglänge vor dem Haltepunkt. */
+          buildingPositionM: z.number().optional(),
           /** Platz, den das Gebäude braucht; dort steht sonst nichts. */
           buildingWidthM: z.number().positive().default(30),
           platformWidthM: z.number().positive().default(2.7),
+          /** Vordere Kante des Bahnsteigs; negativ = vor dem eigenen Gleis. */
+          platformDepthM: depthM.default(1.8),
           platformRoof: z.boolean().default(false),
         }),
       )
@@ -299,6 +341,8 @@ const section = z
     fromM: z.number(),
     toM: z.number(),
     next: z.array(nextSection).min(1),
+    /** Dasselbe für die Gegenrichtung, also am Anfang des Abschnitts. */
+    back: z.array(nextSection).default([]),
     /** Verlauf auf der Karte, in beliebigen Einheiten. */
     map: z.array(z.tuple([z.number(), z.number()])).min(2),
     /**
@@ -362,11 +406,6 @@ export const consistSchema = z.strictObject({
         z.strictObject({ trainId: id }),
         /** Wagen aus `content/wagons/`. */
         z.strictObject({ wagonId: id, count: z.number().int().positive(), loaded: z.boolean() }),
-        z.strictObject({
-          sprite: z.enum(SPRITE_NAMES),
-          lengthM: value,
-          count: z.number().int().positive().default(1),
-        }),
       ]),
     )
     .min(1),

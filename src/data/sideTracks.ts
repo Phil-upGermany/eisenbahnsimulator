@@ -111,10 +111,10 @@ export function routeDepth(sides: SideTrack[], route: string[], direction: 1 | -
   const first = used[0];
   const last = used[used.length - 1];
   return (positionM) => {
-    const here = byLength.find((u) => positionM >= u.fromM && positionM <= u.toM);
-    if (here) return sideDepthM(here.side, positionM);
+    // Vor dem ersten und hinter dem letzten Gleis geht es geradeaus weiter.
     if (first && positionM < first.fromM) return sideDepthM(first.side, positionM);
     if (last && positionM > last.toM) return sideDepthM(last.side, positionM);
-    return 0;
+    const here = byLength.find((u) => positionM >= u.fromM && positionM <= u.toM);
+    return here ? sideDepthM(here.side, positionM) : 0;
   };
 }

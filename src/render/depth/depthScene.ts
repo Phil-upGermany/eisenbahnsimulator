@@ -15,15 +15,16 @@ import {
 import type { VehicleLook } from "../../data/toTrain";
 import type { NpcView } from "../../sim/npc";
 import type { SignalState } from "../../sim/signals";
-import { createAtlas, glassKey, lookKey, PIXELS_PER_M, type Atlas } from "../atlas";
+import { createAtlas, glassKey, lookKey, PIXELS_PER_M, turnedKey, type Atlas } from "../atlas";
 import { createBackground } from "../background";
 import { cameraCentreM } from "../camera";
 import { SCENERY, type SceneryName } from "../pixelArt/scenery";
-import { VEHICLE_HEIGHT_M } from "../pixelArt/vehicles";
+import { isMirrored, VEHICLE_HEIGHT_M } from "../pixelArt/vehicles";
 import { drawDistant, drawMain } from "../signalView";
 import { createStationSigns } from "../stationSigns";
 import { textureFromSvg } from "../svg";
-import { buildingPositionM, drawGround, zonesOf, type Standing } from "./landscape";
+import { buildingPositionM, platformSpan } from "../../data/stations";
+import { drawGround, zonesOf, type Standing } from "./landscape";
 import { createProjection, passViewM, type Project } from "./projection";
 import { createStripMesh } from "./stripMesh";
 import { createTracksView, partsWithin, stepFor, type Rails } from "./tracksView";
@@ -32,6 +33,7 @@ export interface ParkedTrain {
   /** Das Gleis, auf dem der Zug steht. */
   side: SideTrack;
   frontM: number;
+  direction: 1 | -1;
   looks: VehicleLook[];
 }
 
@@ -51,8 +53,8 @@ const WALL_M = 3;
 const BELOW_RAIL = 0.1;
 /** Wie steil man von oben schaut: Abstand Gleis–Horizont im Verhältnis zur Höhe darüber. */
 const TILT = 0.8;
-/** Vordere Kante des Bahnsteigs am eigenen Gleis. */
-const OWN_PLATFORM_DEPTH_M = 1.8;
+/** Der Fahrdraht hängt an Masten hinter dem eigenen Gleis, vor einem Bahnsteig dort. */
+const CATENARY_DEPTH_M = 1.7;
 /** Wie schnell etwas beim Vorbeifahren der Kamera verschwindet (je Sekunde). */
 const FADE_PER_S = 3;
 /** So steil fällt der Hang hinter der Bodenkante ab; Züge versinken dahinter. */
@@ -127,13 +129,16 @@ export interface SceneContent {
   parked: ParkedTrain[];
   moving: MovingTrain[];
   scenery: Standing[];
+  flipped: boolean;
 }
 
 export function createDepthScene(
   { atlas, buildings, background }: SceneKit,
   looks: VehicleLook[],
-  { track, parked, moving, scenery }: SceneContent,
+  { track, parked, moving, scenery, flipped }: SceneContent,
 ) {
+  /** Wohin im Bild die Fahrtrichtung zeigt: 1 = rechts, -1 = links. */
+  const facingRight = flipped ? -1 : 1;
   const groundM = track.groundDepthM;
   const isFront = (side: SideTrack) => side.path.some((p) => p.depthM < 0);
 
@@ -149,12 +154,9 @@ export function createDepthScene(
   /** Ein Zug auf einem Gleis mit veränderlicher Tiefe; jeder Wagen ist ein eigenes Ding. */
   function createTrain(vehicles: VehicleLook[], depthAt: DepthAt, own: boolean, glass: boolean) {
     const cars = vehicles.map((look) => {
-      const solid = atlas(lookKey(look));
-      const seeThrough = glass ? atlas(glassKey(look)) : solid;
-      const strip = createStripMesh(solid, look.lengthM, VEHICLE_HEIGHT_M);
+      const keys = { solid: lookKey(look), seeThrough: glass ? glassKey(look) : lookKey(look) };
+      const strip = createStripMesh(atlas(keys.solid), look.lengthM, VEHICLE_HEIGHT_M);
       if (!own) strip.mesh.tint = OTHER_TRAIN_TINT;
-      // Nur Wagen mit Bug werden für die Gegenrichtung gespiegelt, sonst stünde Schrift verkehrt.
-      const mirrored = /Head|Tail/.test(look.sprite);
       let leftM = 0;
       let rightM = 0;
       const thing = add({
@@ -181,9 +183,12 @@ export function createDepthScene(
           const tailM = noseM - direction * look.lengthM;
           thing.fromM = Math.min(noseM, tailM);
           thing.toM = Math.max(noseM, tailM);
-          const turned = direction === -1 && mirrored;
-          leftM = turned ? thing.toM : thing.fromM;
-          rightM = turned ? thing.fromM : thing.toM;
+          const toLeft = direction * facingRight === -1;
+          const turned = toLeft && isMirrored(look.sprite);
+          // Linkes Bildende des Wagens; in der Gegenrichtung liegt es an der höheren Stelle.
+          const swapped = turned !== flipped;
+          leftM = swapped ? thing.toM : thing.fromM;
+          rightM = swapped ? thing.fromM : thing.toM;
           const depths = [depthAt(noseM), depthAt(tailM)];
           // Ganz hinter der Kante: nicht mehr zeichnen.
           if ((Math.min(...depths) - groundM) * SLOPE > VEHICLE_HEIGHT_M) thing.fromM = Infinity;
@@ -192,7 +197,8 @@ export function createDepthScene(
           const z = -Math.round(thing.depthM * 2) / 2;
           if (thing.view.zIndex !== z) thing.view.zIndex = z;
           // Durch die Fenster sieht man nur bei Zügen, die vor dem eigenen stehen.
-          const texture = z > 0 ? seeThrough : solid;
+          const key = z > 0 ? keys.seeThrough : keys.solid;
+          const texture = atlas(toLeft ? turnedKey(key, look) : key);
           if (strip.mesh.texture !== texture) strip.mesh.texture = texture;
         },
       };
@@ -211,8 +217,9 @@ export function createDepthScene(
     };
   }
 
-  for (const { side, frontM, looks: vehicles } of parked) {
-    createTrain(vehicles, (x) => sideDepthM(side, x), false, isFront(side)).update(frontM, 1);
+  for (const { side, frontM, direction, looks: vehicles } of parked) {
+    const train = createTrain(vehicles, (x) => sideDepthM(side, x), false, isFront(side));
+    train.update(frontM, direction);
   }
   const movingTrains = moving.map((m) => createTrain(m.looks, m.depthAt, false, m.comesInFront));
 
@@ -255,9 +262,8 @@ export function createDepthScene(
   }
 
   const ownPlatforms = track.stations.map((s) => ({
-    startM: s.positionM - s.platformLengthM,
-    endM: s.positionM + 10,
-    depthM: OWN_PLATFORM_DEPTH_M,
+    ...platformSpan(s),
+    depthM: s.platformDepthM,
     widthM: s.platformWidthM,
     roof: s.platformRoof,
   }));
@@ -278,7 +284,8 @@ export function createDepthScene(
         area([depthM, 0], [depthM, PLATFORM_M], 0x8f8c85);
         area([depthM, PLATFORM_M], [farM, PLATFORM_M], 0xb9b6ae);
         area([depthM, PLATFORM_M], [depthM + 0.35, PLATFORM_M], 0xf2f2f2);
-        if (!roof) return;
+        // Ein Dach vor dem eigenen Zug würde ihn die ganze Zeit verdecken.
+        if (!roof || depthM < 0) return;
         // Das Dach endet vor den Bahnsteigenden.
         const covered = overlap({ fromM: startM + 15, toM: endM - 25 }, span);
         if (covered.toM <= covered.fromM) return;
@@ -344,7 +351,7 @@ export function createDepthScene(
   for (const { side, positionM, facing } of deadEnds(track)) {
     const g = new Graphics();
     // Der Balken steht am Gleisende, die Stütze dahinter.
-    g.poly([0, 0, 0, -1.1, facing * 1.4, 0]).fill(0x4b515a);
+    g.poly([0, 0, 0, -1.1, facing * facingRight * 1.4, 0]).fill(0x4b515a);
     g.rect(-0.25, -1.45, 0.5, 0.6).fill(0xc8322b);
     g.rect(-0.25, -1.25, 0.5, 0.2).fill(0xf2f2f2);
     const depthM = sideDepthM(side, positionM) + 0.4;
@@ -365,7 +372,7 @@ export function createDepthScene(
   const catenary = new Graphics();
   add({
     view: catenary,
-    depthM: OWN_PLATFORM_DEPTH_M - 0.1,
+    depthM: CATENARY_DEPTH_M,
     fromM: -Infinity,
     toM: Infinity,
     draw(project, _boost, visible, stepM) {
@@ -455,9 +462,10 @@ export function createDepthScene(
         centreM,
         curves: track.curves,
         grades: track.grades,
+        flipped,
       });
       // Feste Höhe, damit der Hintergrund beim Zoomen nicht neu gezeichnet wird.
-      background.update(screenW, Math.round(railY - dropPx * 0.2), centreM * 10, viewWidthM);
+      background.update(screenW, Math.round(railY - dropPx * 0.2), facingRight * centreM * 10, viewWidthM);
 
       const stepM = stepFor(viewWidthM);
       /** Sichtbarer Abschnitt; auf ein festes Raster gerundet, damit Linienpunkte nicht wandern. */

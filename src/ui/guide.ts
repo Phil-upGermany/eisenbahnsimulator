@@ -10,19 +10,16 @@ const OVERRUN_M = 5;
 const ASPECTS = { stop: "rot", go: "grün", unknown: "" };
 
 export interface GuideData {
-  /** `null` = ohne Ziel; `undefined` = einzelne Strecke, dort gibt es keine Ziele. */
-  target: { name: string; distanceM: number } | null | undefined;
+  target: { name: string; distanceM: number } | null;
   turn: { turn: Turn["turn"]; label: string; distanceM: number } | null;
   signal: AheadItem | null;
 }
 
 export function guideTexts({ target, turn, signal }: GuideData): [string, string, string] {
   const first =
-    target === undefined
-      ? ""
-      : target === null
-        ? "Kein Ziel – auf der Karte wählen"
-        : target.distanceM < -OVERRUN_M
+    target === null
+      ? "Kein Ziel – auf der Karte wählen"
+      : target.distanceM < -OVERRUN_M
           ? `${target.name} überfahren: ${formatDistance(-target.distanceM)} zurück`
           : `✓ Nach ${target.name} · ${formatDistance(Math.max(target.distanceM, 0))}`;
   const second = turn

@@ -7,7 +7,8 @@ import {
   loadTrains,
   loadWagons,
 } from "../data/load";
-import { buildNetwork, gradesBetween, networkStations } from "../data/route";
+import { mirrorNetwork } from "../data/mirror";
+import { buildNetwork, gradesBetween, networkStations, stationAfter } from "../data/route";
 import { buildCab, buildTrain, looksOfConsist, vehicleLooks } from "../data/toTrain";
 import type { Command } from "../input/commands";
 import { setupGamepad } from "../input/gamepad";
@@ -20,6 +21,7 @@ import { canClimb, maxWagons, steepestPermille } from "../sim/climb";
 import { describeHalt, haltAt } from "../sim/stations";
 import { maxBrakeForceN } from "../sim/brakes";
 import { STANDSTILL_MPS } from "../sim/cab";
+import type { TractionFile, WagonFile } from "../data/schema";
 import type { GradeSection } from "../sim/types";
 import { createCabView } from "../ui/cabView";
 import { createDebugOverlay } from "../ui/debugOverlay";
@@ -30,9 +32,9 @@ import { setupFullscreenButton } from "../ui/screenButtons";
 import { createTrackStrip, formatDistance, stripRangeM } from "../ui/trackStrip";
 import { fillSelect } from "../ui/trainSelect";
 import { setupZoom } from "../ui/zoomButtons";
-import { readChoice, WAGON_COUNTS } from "./choice";
+import { readChoice, trainOptions, trainValue, wagonCount } from "./choice";
 import { createFpsTest, describeResult } from "./fpsTest";
-import { createNetworkJourney, lengthOf, trackLeg } from "./journey";
+import { createNetworkJourney, lengthOf } from "./journey";
 import { createSimulation } from "./simulation";
 import { loadSettings, saveSettings } from "../storage/db";
 import { effectiveParams } from "../storage/settings";
@@ -43,6 +45,8 @@ const ZOOM_STEP = 1.2;
 const WATCH_VIEW_M = 170;
 /** Führt über die Talbahn und zeigt gleich, wie die Weiche abzweigt. */
 const DEFAULT_TARGET = "Teststadt Nord";
+/** Werte der Richtungswahl: in Zählrichtung der Streckendateien oder entgegen. */
+const DIRECTIONS = { forward: "hin", back: "gegen" };
 /** So oft wird die offene Karte neu gezeichnet. */
 const MAP_EVERY_S = 0.1;
 /** So weit hinter dem Haltepunkt gilt das Ziel als verpasst. */
@@ -59,15 +63,10 @@ async function start() {
   const units = loadTrains();
   const wagonFiles = loadWagons();
   const choice = readChoice(params, units, wagonFiles);
-  const allTracks = loadTracks();
-  const networks = loadNetworks().map((file) => buildNetwork(file, allTracks));
-  // Einzeln wählbar ist, was mindestens zwei Bahnhöfe hat; der Rest sind Verbindungen im Netz.
-  const tracks = allTracks.filter((t) => t.stations.length > 1);
-  const wantedTrack = params.get("strecke");
-  const singleTrack = tracks.find((t) => t.id === wantedTrack);
-  const network = singleTrack
-    ? undefined
-    : (networks.find((n) => n.file.id === wantedTrack) ?? networks[0]!);
+  const network = buildNetwork(loadNetworks()[0]!, loadTracks());
+  /** Dasselbe Netz in Gegenrichtung, für Auskünfte im Menü. */
+  const backNetwork = mirrorNetwork(network);
+  const inDirection = (value: string) => (value === DIRECTIONS.back ? backNetwork : network);
   const order = { wagon: choice.wagon, count: choice.count, loaded: choice.loaded };
   const train = buildTrain(choice.unit, order);
   const massT = train.vehicles.reduce((sum, v) => sum + v.massKg, 0) / 1000;
@@ -83,42 +82,58 @@ async function start() {
   const kit = await createSceneKit(looks, consists.flatMap((c) => looksOf(c.id)), loadGraphics());
   const trainLengthM = lengthOf(looks);
 
-  const journey = network
-    ? createNetworkJourney(
-        network,
-        looksOf,
-        trainLengthM,
-        params.get("start") ?? "",
-        params.get("ziel") ?? DEFAULT_TARGET,
-      )
-    : null;
-  let leg = journey ? journey.leg : trackLeg(singleTrack!, looksOf);
+  let journey = createNetworkJourney(network, looksOf, trainLengthM, {
+    station: params.get("start") ?? "",
+    target: params.get("ziel") ?? DEFAULT_TARGET,
+    back: params.get("richtung") === DIRECTIONS.back,
+  });
+  let { leg } = journey;
   let scene = createDepthScene(kit, looks, leg);
   app.stage.addChild(scene.view);
-  const simulation = createSimulation(
-    train,
-    leg.track,
-    buildCab(cabFile),
-    Math.random,
-    leg.npcs,
-    journey?.options,
-  );
-  /** Übernimmt den neuen Fahrweg aus der Reise. */
-  const useNewLeg = () => {
-    leg = journey!.leg;
-    simulation.changeRoute(leg);
+  const cabSpec = buildCab(cabFile);
+  const beginRide = () =>
+    createSimulation(train, leg.track, cabSpec, Math.random, leg.npcs, journey.options);
+  let simulation = beginRide();
+  const showLeg = () => {
     scene.destroy();
     scene = createDepthScene(kit, looks, leg);
     app.stage.addChildAt(scene.view, 0);
   };
+  /** Übernimmt den neuen Fahrweg aus der Reise. */
+  const useNewLeg = () => {
+    leg = journey.leg;
+    simulation.changeRoute(leg);
+    showLeg();
+  };
   /** Neues Ziel während der Fahrt, aus Karte oder Menü. */
   const chooseTarget = (name: string) => {
-    if (!journey) return;
-    journey.setTarget(name, simulation.state.positionM);
+    journey.setTarget(name, simulation.state.positionM, isStanding());
     useNewLeg();
     targetField.value = name;
     const distanceM = leg.target!.positionM - simulation.state.positionM;
     showMessage(`Neues Ziel: ${name}, ${formatDistance(distanceM)}`);
+    warnAboutClimb();
+  };
+  const isStanding = () => Math.abs(simulation.state.speedMps) <= STANDSTILL_MPS;
+  /** Führerstand wechseln und in die andere Richtung weiterfahren. */
+  const turnAround = () => {
+    const { positionM } = simulation.state;
+    const halt = haltAt(leg.track.stations, positionM, trainLengthM);
+    if (!isStanding() || !halt) {
+      showMessage("Wenden geht nur im Stand an einem Bahnsteig");
+      return;
+    }
+    if (journey.isTrafficNear(simulation.ring, simulation.npcs, positionM)) {
+      showMessage("Neben dir ist gerade ein anderer Zug. Gleich noch einmal versuchen");
+      return;
+    }
+    const { name } = halt.station;
+    journey = journey.turned(name, simulation.ring, positionM);
+    ({ leg } = journey);
+    simulation = beginRide();
+    showLeg();
+    reportedHalt = name;
+    showMessage(`Gewendet: Jetzt geht es Richtung ${stationAfter(journey.network, name)}`, false, 6);
     warnAboutClimb();
   };
   const camera = createCamera();
@@ -129,44 +144,59 @@ async function start() {
   const wagonSelect = element<HTMLSelectElement>("wagen");
   const loadSelect = element<HTMLSelectElement>("ladung");
   const rendererSelect = element<HTMLSelectElement>("renderer");
-  const trackSelect = element<HTMLSelectElement>("strecke");
   const startSelect = element<HTMLSelectElement>("start");
+  const directionSelect = element<HTMLSelectElement>("richtung");
   const targetSelect = element<HTMLSelectElement>("ziel");
-  fillSelect(trackSelect, [
-    ...networks.map(({ file }) => ({ value: file.id, label: file.name })),
-    ...tracks.map((t) => ({ value: t.id, label: `Einzeln: ${t.name}` })),
-  ]);
-  const stationNames = networks.flatMap((n) => networkStations(n).map((s) => s.station.name));
+  const stations = networkStations(network);
+  const stationNames = stations.map((s) => s.station.name);
   fillSelect(startSelect, stationNames.map((name) => ({ value: name, label: `Start: ${name}` })));
   fillSelect(targetSelect, stationNames.map((name) => ({ value: name, label: `Ziel: ${name}` })));
-  fillSelect(trainSelect, units.map((u) => ({ value: u.id, label: u.name })));
-  fillSelect(wagonSelect, WAGON_COUNTS.map((n) => ({ value: String(n), label: `${n} Wagen` })));
-  fillSelect(loadSelect, [
-    { value: "leer", label: "leer" },
-    { value: "beladen", label: "beladen" },
-  ]);
-  // Wagen hängen nur an einer Lok.
-  const lockWagons = () => {
-    const unit = units.find((u) => u.id === trainSelect.value);
-    wagonSelect.disabled = loadSelect.disabled = unit?.kind !== "locomotive";
+  const trains = trainOptions(units, wagonFiles);
+  fillSelect(trainSelect, trains);
+  /** Die Richtung heißt nach dem nächsten Bahnhof; die Pfeile zeigen, wohin der Zug im Bild fährt. */
+  const nameDirections = () => {
+    const { value } = directionSelect;
+    const next = (direction: string) => stationAfter(inDirection(direction), startSelect.value);
+    fillSelect(directionSelect, [
+      { value: DIRECTIONS.forward, label: `→ Richtung ${next(DIRECTIONS.forward)}` },
+      { value: DIRECTIONS.back, label: `← Richtung ${next(DIRECTIONS.back)}` },
+    ]);
+    directionSelect.value = value || DIRECTIONS.forward;
   };
+  nameDirections();
+  /** Wagenzahl und Ladung passend zur Wagenart; an einen Triebzug kommen keine Wagen. */
+  const offerWagons = (count: number, load: string) => {
+    const wagon = trains.find((t) => t.value === trainSelect.value)?.wagon;
+    wagonSelect.disabled = loadSelect.disabled = !wagon;
+    fillSelect(
+      wagonSelect,
+      (wagon?.counts ?? [0]).map((n) => ({ value: String(n), label: `${n} Wagen` })),
+    );
+    fillSelect(loadSelect, [
+      { value: "leer", label: wagon?.emptyName ?? "leer" },
+      { value: "beladen", label: wagon?.loadedName ?? "beladen" },
+    ]);
+    wagonSelect.value = String(wagon ? wagonCount(wagon, count) : 0);
+    loadSelect.value = load;
+  };
+  trainSelect.value = trainValue(choice, trains);
+  offerWagons(choice.count, choice.loaded ? "beladen" : "leer");
   const updateMenu = () => {
-    lockWagons();
-    const chosen = tracks.find((t) => t.id === trackSelect.value);
-    const chosenNetwork = networks.find((n) => n.file.id === trackSelect.value);
-    startSelect.disabled = targetSelect.disabled = !chosenNetwork;
+    nameDirections();
+    offerWagons(Number(wagonSelect.value), loadSelect.value);
+    const { unit, wagon } = trains.find((t) => t.value === trainSelect.value)!;
     const text = climbWarning(
-      trainSelect.value,
+      unit,
+      wagon,
       Number(wagonSelect.value),
       loadSelect.value === "beladen",
-      chosen?.grades ??
-        (chosenNetwork ? gradesBetween(chosenNetwork, startSelect.value, targetSelect.value) : []),
+      gradesBetween(inDirection(directionSelect.value), startSelect.value, targetSelect.value),
     );
     const box = element("steigungswarnung");
     box.textContent = text;
     box.hidden = !text;
   };
-  for (const select of [trackSelect, startSelect, targetSelect, trainSelect, wagonSelect, loadSelect]) {
+  for (const select of [startSelect, directionSelect, targetSelect, trainSelect, wagonSelect, loadSelect]) {
     select.addEventListener("change", updateMenu);
   }
 
@@ -197,10 +227,15 @@ async function start() {
       keep: element("weiter-bearbeiten"),
     },
     [
-      { param: "strecke", control: trackSelect, value: network?.file.id ?? singleTrack!.id },
-      { param: "start", control: startSelect, value: journey?.startName ?? stationNames[0]! },
+      { param: "start", control: startSelect, value: journey.startName },
+      {
+        param: "richtung",
+        control: directionSelect,
+        value: journey.back ? DIRECTIONS.back : DIRECTIONS.forward,
+      },
       targetField,
-      { param: "zug", control: trainSelect, value: choice.unit.id },
+      // Vor Wagenzahl und Ladung, denn die Wagenart bestimmt, was dort zur Wahl steht.
+      { param: "zug", control: trainSelect, value: trainValue(choice, trains) },
       { param: "wagen", control: wagonSelect, value: String(choice.count) },
       { param: "ladung", control: loadSelect, value: choice.loaded ? "beladen" : "leer" },
       // Gespeichert wird der Wunsch, nicht der Rückfall auf WebGL.
@@ -264,7 +299,7 @@ async function start() {
   const send = (command: Command) => {
     if (command.type === "menu") menu.toggle();
     else if (menu.isOpen) menu.handle(command);
-    else if (command.type === "map") mapView?.toggle();
+    else if (command.type === "map") mapView.toggle();
     else if (command.type === "zoomIn") camera.zoomBy(1 / ZOOM_STEP);
     else if (command.type === "zoomOut") camera.zoomBy(ZOOM_STEP);
     else if (command.type === "zoomAuto") camera.useAuto();
@@ -296,18 +331,19 @@ async function start() {
 
   // Steigungswarnung: im Menü zur gewählten Zusammenstellung, beim Start zum Zug.
   const climbWarning = (
-    unitId: string,
+    unit: TractionFile,
+    wagon: WagonFile | null,
     count: number,
     loaded: boolean,
     grades: GradeSection[],
   ): string => {
     const steepest = steepestPermille(grades);
-    const unit = units.find((u) => u.id === unitId)!;
-    const build = (n: number) => buildTrain(unit, { wagon: choice.wagon, count: n, loaded });
-    const wagons = unit.kind === "locomotive" ? count : 0;
-    if (canClimb(build(wagons), steepest)) return "";
-    const most = unit.kind === "locomotive" ? maxWagons(build, steepest) : 0;
-    const advice = most > 0 ? ` Möglich sind etwa ${most} ${loaded ? "beladene" : "leere"} Wagen.` : "";
+    const build = (n: number) =>
+      wagon ? buildTrain(unit, { wagon, count: n, loaded }) : buildTrain(unit);
+    if (canClimb(build(count), steepest)) return "";
+    const most = wagon ? maxWagons(build, steepest) : 0;
+    const load = loaded ? wagon?.loadedName : wagon?.emptyName;
+    const advice = most > 0 ? ` Möglich sind etwa ${most} Wagen (${load}).` : "";
     return `Dieser Zug schafft die Steigung von ${String(steepest).replace(".", ",")} ‰ nicht.${advice}`;
   };
   const keyboard = setupKeyboard(send, () => menu.isOpen);
@@ -337,24 +373,22 @@ async function start() {
   const strip = createTrackStrip(stripRoot);
   const guideRoot = element("wegweiser");
   const guide = createGuide(guideRoot);
-  const mapView = journey
-    ? createMapView(
-        element("karte"),
-        journey.network.file.sections,
-        journey.stations.map(({ station, section }) => ({
-          name: station.name,
-          sectionId: section.id,
-          positionM: station.positionM,
-        })),
-        (name) => {
-          mapView?.close();
-          chooseTarget(name);
-        },
-      )
-    : null;
-  const mapButton = element("karte-auf");
-  mapButton.hidden = !journey;
-  mapButton.addEventListener("click", () => send({ type: "map" }));
+  const mapView = createMapView(
+    element("karte"),
+    network.file.sections,
+    stations.map(({ station, section }) => ({
+      name: station.name,
+      sectionId: section.id,
+      // Bahnsteigmitte, denn je nach Richtung hält man am einen oder anderen Ende
+      positionM: station.positionM - station.platformLengthM / 2,
+    })),
+    (name) => {
+      mapView.close();
+      chooseTarget(name);
+    },
+    turnAround,
+  );
+  element("karte-auf").addEventListener("click", () => send({ type: "map" }));
 
   setupZoom(element("zoom"), element("spiel"), send);
   setupFullscreenButton(element<HTMLButtonElement>("vollbild"));
@@ -367,12 +401,13 @@ async function start() {
         (all[i + 1]?.startM ?? Infinity) > simulation.state.positionM &&
         (!leg.target || g.startM < leg.target.positionM),
     );
-    const warning = climbWarning(choice.unit.id, choice.count, choice.loaded, grades);
+    const wagon = choice.unit.kind === "locomotive" ? choice.wagon : null;
+    const warning = climbWarning(choice.unit, wagon, choice.count, choice.loaded, grades);
     if (warning) showMessage(warning, true, 10);
   };
   warnAboutClimb();
   // Am Start steht der Zug schon am Bahnsteig; dort gibt es keine Meldung.
-  let reportedHalt: string | null = journey?.startName ?? leg.track.stations[0]!.name;
+  let reportedHalt: string | null = journey.startName;
 
   let rangeM = stripRangeM(0);
   let mapAgeS = 0;
@@ -383,7 +418,7 @@ async function start() {
     gamepad.update(frameS);
     // Im Menü steht die Fahrt still.
     const frontM = simulation.advance(menu.isOpen ? 0 : frameS);
-    if (journey?.extendIfNeeded(frontM)) useNewLeg();
+    if (journey.extendIfNeeded(frontM)) useNewLeg();
     const { track } = leg;
     const state = simulation.state;
     const cab = simulation.cab;
@@ -398,9 +433,7 @@ async function start() {
       simulation.signals,
       camera.lookTowards(cab.direction, frameS),
       frameS,
-      journey
-        ? [...simulation.npcs, ...journey.ringViews(simulation.ring, frontM)]
-        : simulation.npcs,
+      [...simulation.npcs, ...journey.ringViews(simulation.ring, frontM)],
       camera.watchAhead(watching, frameS),
     );
 
@@ -421,7 +454,7 @@ async function start() {
     else if (Math.abs(state.speedMps) <= STANDSTILL_MPS && reportedHalt !== halt.station.name) {
       reportedHalt = halt.station.name;
       const atTarget = leg.target?.name === halt.station.name;
-      if (atTarget) journey?.arrive();
+      if (atTarget) journey.arrive();
       showMessage(
         describeHalt(halt) + (atTarget ? ". Ziel erreicht! Neues Ziel auf der Karte wählen" : ""),
         false,
@@ -429,7 +462,7 @@ async function start() {
       );
     }
 
-    if (journey && leg.target && frontM > leg.target.positionM + MISSED_M) {
+    if (leg.target && frontM > leg.target.positionM + MISSED_M) {
       const { name } = leg.target;
       journey.setTarget(name, frontM);
       useNewLeg();
@@ -444,15 +477,16 @@ async function start() {
     const nextTurn = leg.turns.find((t) => t.positionM > frontM && t.positionM < lastM);
     if (!guideRoot.hidden) {
       guide.update({
-        target: journey
-          ? leg.target && { name: leg.target.name, distanceM: leg.target.positionM - frontM }
-          : undefined,
+        target: leg.target && {
+          name: leg.target.name,
+          distanceM: leg.target.positionM - frontM,
+        },
         turn: nextTurn ? { ...nextTurn, distanceM: nextTurn.positionM - frontM } : null,
         signal: signals[0] ?? null,
       });
     }
     mapAgeS += frameS;
-    if (journey && mapView?.isOpen && mapAgeS > MAP_EVERY_S) {
+    if (mapView.isOpen && mapAgeS > MAP_EVERY_S) {
       mapAgeS = 0;
       mapView.update(journey.mapState(simulation.ring, simulation.npcs, frontM));
     }
@@ -494,7 +528,7 @@ async function start() {
         const next = itemsAhead(track, frontM, direction, Infinity).find((i) => i.kind === "station");
         if (next) farStation = { name: next.label, distanceM: next.distanceM };
       }
-      strip.update({ items, rangeM: shownM, limitKmh, farStation });
+      strip.update({ items, rangeM: shownM, limitKmh, farStation, flipped: leg.flipped });
     }
 
     overlay.update(frameS, () => [

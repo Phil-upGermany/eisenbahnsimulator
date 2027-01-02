@@ -62,6 +62,8 @@ export interface ViewSetup {
   centreM: number;
   curves: Curve[];
   grades: TrackFile["grades"];
+  /** Fahrtrichtung zeigt nach links statt nach rechts. */
+  flipped?: boolean;
 }
 
 export interface Point {
@@ -94,6 +96,7 @@ interface Sample {
 export function createProjection(view: ViewSetup) {
   const { centreM, viewWidthM } = view;
   const halfViewM = viewWidthM / 2;
+  const facing = view.flipped ? -1 : 1;
   const stepM = viewWidthM / SAMPLES_PER_VIEW;
   const bendPerM = CURVE_STRENGTH / (Math.max(viewWidthM, FLATTEST_VIEW_M) / 2) ** 2;
   const elevation = createElevation(view.grades);
@@ -137,7 +140,7 @@ export function createProjection(view: ViewSetup) {
     const size = view.scale * layer * factor;
     const riseM = elevation(positionM) - centreElevationM;
     return {
-      x: view.screenW / 2 + alongM * view.scale * layer,
+      x: view.screenW / 2 + facing * alongM * view.scale * layer,
       y: view.railY + view.dropPx * (layer - 1) - riseM * view.scale * layer - heightM * size,
       size,
     };

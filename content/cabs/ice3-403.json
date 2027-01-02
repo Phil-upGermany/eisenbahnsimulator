@@ -1,0 +1,17 @@
+{
+  "id": "ice3-403",
+  "name": "Führerstand ICE 3 (BR 403)",
+  "sources": {},
+  "controls": [
+    {
+      "type": "driveLever",
+      "step": 0.1,
+      "pneumaticShare": 0.5,
+      "estimate": "Keine Quelle ausgewertet; gemeinsamer Hebel für Fahren und Bremsen wie beim Talent 2 angenommen"
+    },
+    { "type": "trainBrake", "step": 0.2, "estimate": "Keine Quelle ausgewertet; angenommen" },
+    { "type": "reverser", "style": "lever", "estimate": "Keine Quelle ausgewertet; angenommen" },
+    { "type": "afb", "stepKmh": 10, "maxKmh": 330, "estimate": "Keine Quelle ausgewertet; Schrittweite angenommen" }
+  ],
+  "displays": ["speed", "tractiveForce", "power", "current"]
+}

@@ -1,6 +1,7 @@
 {
   "id": "eaos-5334",
   "name": "Offener Güterwagen Eaos (5334)",
+  "trainName": "Kohlezug",
   "kind": "wagon",
   "sources": {
     "rcg": {
@@ -9,8 +10,10 @@
       "accessed": "2026-12-29"
     }
   },
-  "sprite": "gondolaEmpty",
-  "loadedSprite": "gondolaLoaded",
+  "sprites": ["gondolaEmpty"],
+  "loadedSprites": ["gondolaLoaded"],
+  "counts": [0, 5, 10, 20, 30, 40],
+  "usualCount": 10,
   "lengthM": { "value": 14.04, "source": "rcg" },
   "emptyMassT": {
     "value": 21.6,
