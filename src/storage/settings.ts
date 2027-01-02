@@ -3,21 +3,24 @@
  * sind dieselben wie in der Adresse, "" bedeutet Standardwert.
  */
 import { z } from "zod";
+import { VOLUME_NAMES, volumeParam } from "../audio/volumes";
 
 /** Bei einer Änderung des Formats erhöhen und in `parseSettings` die alte Fassung umwandeln. */
 export const SETTINGS_VERSION = 1;
-export const SETTING_NAMES = [
+export const SETTING_NAMES: readonly string[] = [
   "zug",
   "wagen",
   "ladung",
   "renderer",
+  "bildrate",
   "leiste",
   "wegweiser",
   "fps",
   "start",
   "richtung",
   "ziel",
-] as const;
+  ...VOLUME_NAMES.map(volumeParam),
+];
 
 export type Values = Record<string, string>;
 

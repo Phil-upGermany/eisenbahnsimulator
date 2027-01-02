@@ -5,6 +5,7 @@ import { buildCab, buildTrain } from "../src/data/toTrain";
 import { itemsAhead, speedLimitAt } from "../src/sim/ahead";
 import { applyCommand, controlsFrom, createCabState, type CabCommand, type CabSpec } from "../src/sim/cab";
 import { STEP_S } from "../src/sim/fixedStep";
+import { hasPower, stepPantograph } from "../src/sim/pantograph";
 import { createTrainState, stepTrain } from "../src/sim/step";
 
 const cab = (id: string) => buildCab(loadCabs().find((c) => c.id === id)!);
@@ -60,6 +61,48 @@ describe("Hebel", () => {
 
   it("hat beim Talent keine direkte Bremse", () => {
     expect(run(talentCab, [{ type: "set", lever: "directBrake", value: 1 }]).directBrake).toBe(0);
+  });
+});
+
+describe("Stromabnehmer", () => {
+  const lower: CabCommand = { type: "pantograph", up: false };
+
+  it("stellt den Zug im Stand ab", () => {
+    expect(run(vectron, [drive(1), { type: "afbToggle" }, lower])).toMatchObject({
+      pantographUp: false,
+      drive: 0,
+      trainBrake: 1,
+      direction: 0,
+      afbOn: false,
+    });
+  });
+
+  it("lässt während der Fahrt alle Hebel stehen", () => {
+    const state = run(vectron, [drive(1), lower], 20);
+    expect(state).toMatchObject({ pantographUp: false, drive: 0.1, trainBrake: 0, direction: 1 });
+    expect(applyCommand(vectron, state, { type: "pantograph" }, 20).pantographUp).toBe(true);
+  });
+
+  it("braucht Zeit und gibt erst ganz oben Strom", () => {
+    let level = 0;
+    for (let s = 0; s < 4; s += STEP_S) level = stepPantograph(level, true, STEP_S);
+    expect(hasPower(level)).toBe(false);
+    for (let s = 0; s < 2; s += STEP_S) level = stepPantograph(level, true, STEP_S);
+    expect(hasPower(level)).toBe(true);
+  });
+
+  it("nimmt Antrieb, elektrische Bremse und Verbrauch weg, die Druckluft bremst weiter", () => {
+    const state = createTrainState(talent, 0, 20);
+    const pull = controlsFrom(talentCab, run(talentCab, [{ type: "set", lever: "drive", value: 1 }]), 20, false);
+    expect(stepTrain(talent, [], state, pull, STEP_S)).toMatchObject({
+      tractiveForceN: 0,
+      electricPowerW: 0,
+      currentA: 0,
+    });
+    const brake = controlsFrom(talentCab, run(talentCab, [{ type: "set", lever: "drive", value: -1 }]), 20, false);
+    expect(brake.pneumaticBrake).toBe(1);
+    const braked = stepTrain(talent, [], state, brake, STEP_S);
+    expect(braked.wheelPowerW).toBe(0);
   });
 });
 

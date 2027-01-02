@@ -22,7 +22,7 @@ import {
 } from "./parts";
 
 /** `turned`: Die Lok fährt nach links, also gehört das weiße Licht dorthin. */
-export function electricLoco(ctx: Ctx, w: number, h: number, turned = false) {
+export function electricLoco(ctx: Ctx, w: number, h: number, turned = false, raised = 1) {
   const middle = w / 2;
   // Trafo und Behälter zwischen den Drehgestellen
   box(ctx, DARK, middle - 38, h - 18, 76, 11);
@@ -79,8 +79,8 @@ export function electricLoco(ctx: Ctx, w: number, h: number, turned = false) {
     bogie(ctx, middle + 76, h, 24, 10);
   });
 
-  pantograph(ctx, 70, true);
-  pantograph(ctx, w - 70, false);
+  pantograph(ctx, 70, raised);
+  pantograph(ctx, w - 70, 0);
   ctx.fillStyle = "#ffffff";
   ctx.font = "bold 13px sans-serif";
   ctx.textAlign = "center";

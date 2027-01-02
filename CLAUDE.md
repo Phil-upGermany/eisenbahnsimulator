@@ -29,7 +29,7 @@ interpoliert. Karte und Strecke nutzen dieselben Daten. Welt in Chunks.
 
 ## Ordner
 `src/sim` Physik, `src/data` Schemas und Laden, `src/render` PixiJS (Platzhaltergrafik in
-`pixelArt/`, Darstellung mit Tiefe in `depth/`), `src/ui` HTML-Bedienoberfläche, `src/input` Eingabegeräte, `src/app` Verbindung,
+`pixelArt/`, Darstellung mit Tiefe in `depth/`), `src/ui` HTML-Bedienoberfläche, `src/input` Eingabegeräte, `src/audio` Geräusche und Radio, `src/app` Verbindung,
 `src/storage` gespeicherte Einstellungen, `content/` Datendateien; später `assets/`.
 `public/test.html` ist die Geräte-Testseite.
 
@@ -133,7 +133,7 @@ Danach: zehn Speicherplätze mit Export/Import, einfachere Entspannt-Modi.
     Nebengleise, Kurven und Landschaft bekommen
   - Karte (`src/ui/mapView.ts`, Taste M, Gamepad X) und Wegweiser (`src/ui/guide.ts`). Auf der
     Karte zweigt nichts nach hinten ab (Test), sonst sieht es aus, als müsste man wenden
-- [ ] **Ausbau 4: Gegenrichtung und mehr Züge** (noch nicht vom Nutzer bewertet)
+- [x] **Ausbau 4: Gegenrichtung und mehr Züge** (vom Nutzer am PC getestet, 165 FPS, 2027-01-02)
   - In der Gegenrichtung fährt der Zug im Bild nach links, auf dem hinteren Gleis, gesehen vom
     selben Standpunkt. `src/data/mirror.ts` spiegelt dafür die Strecke (Lage x → −x, Tiefe ab dem
     eigenen Gleis); Physik und Signale zählen weiter aufwärts, nur `flipped` dreht das Bild um
@@ -145,7 +145,41 @@ Danach: zehn Speicherplätze mit Export/Import, einfachere Entspannt-Modi.
   - Zugauswahl: jeder Triebzug und jede Lok mit jeder Wagenart (`src/app/choice.ts`). Eine neue
     Datei in `content/wagons/` ist also ein neuer Zug. ICE 3 nach Wikipedia; Doppelstockwagen
     und der ICE-Führerstand sind Schätzungen
-  - Nächster Schritt laut Nutzer: Erweiterungen der Spielmenüs und -mechaniken besprechen
+
+## Weg zur 1.0 (mit dem Nutzer vereinbart, 2027-01-02)
+Nach jeder Etappe testet der Nutzer. Was noch fehlt, steht im Menü als „kommt noch“. Danach
+kommen nur noch Karten, Züge, Wagen und Missionen dazu.
+
+- [ ] **Etappe 0: Controller, Bildrate, Stromabnehmer, Ton, Radio** (noch nicht vom Nutzer bewertet)
+  - Controller-Belegung vom Nutzer vorgegeben, angelehnt an TSW (`src/input/gamepad.ts`); im Menü
+    gilt eine eigene. Direkte Bremse, Horn und Radio an/aus hat Claude ergänzt
+  - Stromabnehmer (`src/sim/pantograph.ts`): ohne ihn kein Antrieb und keine elektrische Bremse.
+    Senken im Stand stellt den Zug ab, während der Fahrt bleiben die Hebel stehen. Gedacht auch
+    für spätere Wechsel des Stromsystems; Trennstellen gibt es noch nicht
+  - Geräusche entstehen im Browser aus Rauschen und Tönen (`src/audio`), ohne Aufnahmen. Alle
+    Werte nach Gefühl; Claude kann nicht hören, nur Pegel messen
+  - Radio: keine Sender im Spiel hinterlegt. Der Nutzer sucht sie in radio-browser.info oder gibt
+    eine https-Adresse ein. SomaFM ist gesperrt, weil es das Einbinden verbietet
+  - Die Bildrate begrenzt `src/app/frameLimit.ts`, nicht PixiJS (dessen `maxFPS` rundet ab)
+- [ ] Etappe 1: Hauptmenü, zehn Spielstände, Auto-Speichern, Einstellungen, Signalmasten verdecken nichts
+- [ ] Etappe 2: Zugbaukasten mit Vorschau, neue Wagenarten, mehrere Loks (nur vorn und hinten),
+      Höchstlänge (Güterzug 740 m) mit Warnung bei zu kurzen Bahnsteigen
+- [ ] Etappe 3: Fahrdienstleiter, Überholgleise, Vorrang (ICE, dann Regional- und S-Bahn, dann
+      Güterzüge, eilige Güterzüge vor), Arcade-Vorfahrt, ferne Züge als Punkte aus Fahrplan und Uhrzeit
+- [ ] Etappe 4: Wenden mit Umsetzen der Lok und Wartezeit, gleiche Triebzüge kuppeln.
+      Einzelne Wagen rangieren erst nach der 1.0
+- [ ] Etappe 5: berechnete Übergänge zwischen Landschaften, Tunnel (aufgeschnitten), Viadukt, Wetter
+      (Schnee ist Wetter, kein Gebiet), Nacht mit Licht
+- [ ] Etappe 6: Routen mit Halten, Fahrgäste, Fracht, Linienbetrieb
+- [ ] Etappe 7: Karriere mit Strafen für zu schnelles Fahren, Führerscheine je Baureihe und Strecke
+- [ ] Etappe 8: Fahrschule
+
+Festlegungen dazu:
+- **Arcade** heißt jetzt der freie Modus, **Karriere** der wirtschaftliche (in
+  `docs/PROJEKTBESCHREIBUNG.md` noch „Freie Fahrt“ und „Arcade“)
+- Eurasien kommt nach der 1.0, vorher nur als Platzhalter. Wunsch des Nutzers: Maßstab 1:1.
+  Nachgemessen: Die Lagen sind auch bei 13.000 km genau genug. Nötig ist, dass nur die Umgebung des
+  Zuges aufgebaut wird (rund 200 Dinge je km), nicht wie jetzt der ganze Abschnitt
 
 ### Regeln für den Vordergrund (vom Nutzer, bei Richtung V die rechte Zugseite)
 - Nichts dauerhaft halb durchsichtig. Ein Zug davor darf den eigenen kurz verdecken; den

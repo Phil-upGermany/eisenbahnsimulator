@@ -15,7 +15,15 @@ import {
 import type { VehicleLook } from "../../data/toTrain";
 import type { NpcView } from "../../sim/npc";
 import type { SignalState } from "../../sim/signals";
-import { createAtlas, glassKey, lookKey, PIXELS_PER_M, turnedKey, type Atlas } from "../atlas";
+import {
+  createAtlas,
+  glassKey,
+  lookKey,
+  pantographKey,
+  PIXELS_PER_M,
+  turnedKey,
+  type Atlas,
+} from "../atlas";
 import { createBackground } from "../background";
 import { cameraCentreM } from "../camera";
 import { SCENERY, type SceneryName } from "../pixelArt/scenery";
@@ -117,6 +125,7 @@ export async function createSceneKit(
     atlas: createAtlas(
       [...looks, ...otherTrains],
       otherTrains,
+      looks,
       Object.keys(SCENERY) as SceneryName[],
     ),
     buildings: new Map(buildings),
@@ -142,6 +151,8 @@ export function createDepthScene(
   const groundM = track.groundDepthM;
   const isFront = (side: SideTrack) => side.path.some((p) => p.depthM < 0);
 
+  /** Stellung des Stromabnehmers am eigenen Zug. */
+  let pantograph = 1;
   const things: Thing[] = [];
   const world = new Container({ sortableChildren: true });
   const add = (thing: Omit<Thing, "shown">): Thing => {
@@ -198,7 +209,8 @@ export function createDepthScene(
           if (thing.view.zIndex !== z) thing.view.zIndex = z;
           // Durch die Fenster sieht man nur bei Zügen, die vor dem eigenen stehen.
           const key = z > 0 ? keys.seeThrough : keys.solid;
-          const texture = atlas(toLeft ? turnedKey(key, look) : key);
+          const facing = toLeft ? turnedKey(key, look) : key;
+          const texture = atlas(own ? pantographKey(facing, look, pantograph) : facing);
           if (strip.mesh.texture !== texture) strip.mesh.texture = texture;
         },
       };
@@ -431,6 +443,10 @@ export function createDepthScene(
 
   return {
     view,
+    /** 0 = Stromabnehmer unten, 1 = am Fahrdraht. */
+    setPantograph(level: number) {
+      pantograph = level;
+    },
     /** Räumt auf, wenn eine Szene für einen neuen Fahrweg übernimmt. */
     destroy() {
       view.removeChild(background.view);

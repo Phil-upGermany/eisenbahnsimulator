@@ -29,14 +29,15 @@ export function stepTrain(
   controls: Controls,
   dtS: number,
 ): StepResult {
-  const electric = clamp01(controls.electricBrake);
+  const powered = controls.powered ?? true;
+  const electric = powered ? clamp01(controls.electricBrake) : 0;
   const pneumatic = clamp01(controls.pneumaticBrake);
   const direct = clamp01(controls.directBrake ?? 0);
   const forward = controls.direction ?? 1;
   const braking = electric > 0 || pneumatic > 0 || direct > 0;
 
   const tractiveForceN =
-    braking || forward === 0
+    braking || forward === 0 || !powered
       ? 0
       : clamp01(controls.throttle) *
         availableTractionN(train.traction, state.speedMps * forward);
@@ -72,7 +73,7 @@ export function stepTrain(
 
   const drivePowerW = tractiveForceN * Math.abs(speedMps);
   const brakePowerW = electricForceN * Math.abs(speedMps);
-  const powerW = electricPowerW(train.supply, drivePowerW, brakePowerW);
+  const powerW = powered ? electricPowerW(train.supply, drivePowerW, brakePowerW) : 0;
 
   return {
     positionM: state.positionM + speedMps * dtS,

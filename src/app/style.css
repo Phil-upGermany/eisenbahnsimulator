@@ -347,7 +347,7 @@ button[aria-pressed="true"] { background: #1c6dd0; }
   align-items: center;
   gap: 6px 14px;
 }
-.afb, .richtung { display: flex; align-items: center; gap: 4px; }
+.afb, .richtung, .schalter { display: flex; align-items: center; gap: 4px; }
 .afb strong { min-width: 2.2em; text-align: center; }
 .richtung input { width: 90px; height: 44px; }
 .tasten button { background: #39404c; }
@@ -385,6 +385,35 @@ dialog select.waehlt { background: #1c6dd0; }
 .unten { justify-content: space-between; margin-bottom: 10px; }
 .auswahl select, .unten button, #messen { background: #39404c; }
 .auswahl select:disabled { opacity: 0.4; }
+#menue section button, .reiter button { background: #39404c; }
+#menue button[aria-pressed="true"] { background: #1c6dd0; }
+#menue button:disabled { opacity: 0.4; }
+.reiter { margin-bottom: 10px; }
+#menue h3 { margin: 16px 0 8px; }
+.regler {
+  display: grid;
+  grid-template-columns: auto 1fr 3.2em;
+  align-items: center;
+  gap: 0 12px;
+}
+.regler input { min-width: 0; height: 40px; }
+.regler output { text-align: right; }
+#radio { display: grid; gap: 8px; justify-items: start; }
+#radio p { margin: 0; }
+#radio p:empty { display: none; }
+.sender { display: flex; flex-wrap: wrap; gap: 6px 10px; }
+.sender button { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.paar { display: flex; gap: 2px; max-width: 100%; }
+input[type="search"] {
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 0 10px;
+  border: 1px solid #4a515e;
+  border-radius: 6px;
+  background: #0c0e11;
+  color: #fff;
+  font: inherit;
+}
 
 /* Niedrige Bildschirme (Handy quer): flaches Pult, Tasten neben den Anzeigen. */
 @media (max-height: 460px) {

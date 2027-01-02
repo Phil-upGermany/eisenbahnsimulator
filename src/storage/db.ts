@@ -1,12 +1,14 @@
 /**
- * Einstellungen in IndexedDB. Ist der Speicher nicht nutzbar (z. B. privates
+ * Einstellungen und Radiosender in IndexedDB. Ist der Speicher nicht nutzbar (z. B. privates
  * Fenster), läuft das Spiel mit Standardwerten weiter.
  */
+import { parseRadio, toStoredRadio, type RadioChoice } from "../data/radioStations";
 import { parseSettings, toStored, type Values } from "./settings";
 
 const DATABASE = "eisenbahnsimulator";
 const STORE = "einstellungen";
 const KEY = "aktuell";
+const RADIO_KEY = "radio";
 /** Länger darf das Speichern den Start nicht aufhalten. */
 const TIMEOUT_MS = 2000;
 
@@ -58,5 +60,22 @@ export async function saveSettings(values: Values): Promise<boolean> {
     return true;
   } catch {
     return false;
+  }
+}
+
+export async function loadRadio(): Promise<RadioChoice> {
+  try {
+    return parseRadio(await withTimeout(run("readonly", (store) => store.get(RADIO_KEY))));
+  } catch {
+    return parseRadio(null);
+  }
+}
+
+/** Geht das Speichern nicht, gilt die Auswahl bis zum nächsten Laden. */
+export async function saveRadio(choice: RadioChoice): Promise<void> {
+  try {
+    await run("readwrite", (store) => store.put(toStoredRadio(choice), RADIO_KEY));
+  } catch {
+    // siehe oben
   }
 }

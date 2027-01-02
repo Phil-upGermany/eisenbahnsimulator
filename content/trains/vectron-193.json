@@ -38,5 +38,11 @@
   "brakeSignalSpeedMps": { "value": 250, "estimate": "Übliche Durchschlagsgeschwindigkeit der Druckluftbremse, nicht an einer Quelle geprüft" },
   "supplyVoltageKv": { "value": 15, "source": "akiem" },
   "drivetrainEfficiency": { "value": 0.85, "estimate": "Keine Quelle gefunden; angenommen" },
-  "auxiliaryPowerKw": { "value": 100, "estimate": "Keine Quelle gefunden; angenommen" }
+  "auxiliaryPowerKw": { "value": 100, "estimate": "Keine Quelle gefunden; angenommen" },
+  "sound": {
+    "inverterHz": 480,
+    "motorHzPerKmh": 1.1,
+    "hornHz": [370],
+    "estimate": "Nach Gefühl gewählt, keine Aufnahme ausgewertet; Horntöne 370 und 660 Hz als übliche Werte angenommen"
+  }
 }

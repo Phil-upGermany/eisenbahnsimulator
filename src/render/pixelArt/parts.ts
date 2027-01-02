@@ -64,16 +64,17 @@ export function bothEnds(ctx: Ctx, w: number, draw: (front: boolean) => void) {
   ctx.restore();
 }
 
-export function pantograph(ctx: Ctx, x: number, raised: boolean) {
+/** `raised`: 0 = liegt auf dem Dach, 1 = am Fahrdraht. */
+export function pantograph(ctx: Ctx, x: number, raised: number) {
   for (const foot of [-12, 8]) box(ctx, "#b8a38c", x + foot, 13, 3, 4);
   box(ctx, DARK, x - 14, 12, 28, 2);
   ctx.strokeStyle = "#7c2b26";
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(x - 10, 12);
-  ctx.lineTo(x + 12, raised ? 7 : 11);
-  ctx.lineTo(x - 4, raised ? 2 : 9);
+  ctx.lineTo(x + 12, 11 - 4 * raised);
+  ctx.lineTo(x - 4, 9 - 7 * raised);
   ctx.stroke();
-  box(ctx, "#1b1b1b", x - 13, raised ? 0 : 8, 18, 2);
+  box(ctx, "#1b1b1b", x - 13, 8 - 8 * raised, 18, 2);
 }
 

@@ -20,6 +20,7 @@ import {
   type RingZone,
 } from "../sim/ring";
 import { createFixedStepper } from "../sim/fixedStep";
+import { hasPower, stepPantograph } from "../sim/pantograph";
 import { createTrainState, stepTrain } from "../sim/step";
 import type { StepResult, Train } from "../sim/types";
 
@@ -90,6 +91,7 @@ export function createSimulation(
   let events: SimEvent[] = [];
   const lengthM = train.vehicles.reduce((sum, v) => sum + v.lengthM, 0);
   let cabState = createCabState();
+  let pantograph = 1;
   let current: StepResult = {
     ...createTrainState(train, startM),
     accelerationMps2: 0,
@@ -157,7 +159,8 @@ export function createSimulation(
   const stepper = createFixedStepper((dtS) => {
     const { track, npcs } = route;
     previousM = current.positionM;
-    const controls = controlsFrom(cab, cabState, current.speedMps);
+    pantograph = stepPantograph(pantograph, cabState.pantographUp, dtS);
+    const controls = controlsFrom(cab, cabState, current.speedMps, hasPower(pantograph));
     current = stepTrain(train, track.grades, current, controls, dtS);
     // Gleisende: Der Zug bleibt stehen.
     const minM = track.startM + lengthM;
@@ -246,6 +249,10 @@ export function createSimulation(
     },
     get cab() {
       return cabState;
+    },
+    /** Stellung des Stromabnehmers, 0 bis 1. */
+    get pantograph() {
+      return pantograph;
     },
     get state() {
       return current;

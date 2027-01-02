@@ -20,6 +20,11 @@ const BY_CODE: Record<string, ActionName> = {
   KeyV: "afbUp",
   KeyC: "afbDown",
   Backspace: "emergency",
+  KeyP: "pantographToggle",
+  KeyH: "horn",
+  KeyJ: "radioToggle",
+  KeyN: "radioNext",
+  KeyB: "radioPrevious",
   KeyM: "map",
   Escape: "menu",
 };

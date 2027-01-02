@@ -2,7 +2,7 @@
  * Menü: Änderungen gelten und werden gespeichert erst bei „Übernehmen“. Wer
  * ohne Übernehmen schließt, wird vorher gefragt.
  */
-import type { Command } from "../input/commands";
+import type { MenuCommand } from "../input/commands";
 import { applySettings } from "./settings";
 
 export interface Field {
@@ -16,6 +16,7 @@ export interface Field {
 }
 
 interface Parts {
+  /** Enthält Knöpfe mit `data-tab` und dazu Seiten mit `data-page`. */
   dialog: HTMLDialogElement;
   question: HTMLDialogElement;
   open: HTMLButtonElement;
@@ -25,13 +26,18 @@ interface Parts {
   keep: HTMLButtonElement;
 }
 
+const isCheckbox = (control: Element): control is HTMLInputElement =>
+  control instanceof HTMLInputElement && control.type === "checkbox";
+const isSlider = (control: Element): control is HTMLInputElement =>
+  control instanceof HTMLInputElement && control.type === "range";
+
 function read({ control }: Field): string {
-  if (control instanceof HTMLInputElement) return control.checked ? "" : "aus";
+  if (isCheckbox(control)) return control.checked ? "" : "aus";
   return control.value;
 }
 
 function write({ control }: Field, value: string) {
-  if (control instanceof HTMLInputElement) control.checked = value !== "aus";
+  if (isCheckbox(control)) control.checked = value !== "aus";
   else control.value = value;
 }
 
@@ -41,8 +47,19 @@ export function setupMenu(
   onReset: () => void,
   /** Speichert alle Werte dauerhaft; `false`, wenn das nicht geht. */
   save: (values: Record<string, string>) => Promise<boolean>,
+  /** Nach jedem Schließen, mit oder ohne Übernehmen. */
+  onClose: () => void,
 ) {
   const { dialog, question } = parts;
+  const tabs = [...dialog.querySelectorAll<HTMLButtonElement>("[data-tab]")];
+  const pages = [...dialog.querySelectorAll<HTMLElement>("[data-page]")];
+  const showPage = (name: string) => {
+    for (const tab of tabs) tab.setAttribute("aria-pressed", String(tab.dataset["tab"] === name));
+    for (const page of pages) page.hidden = page.dataset["page"] !== name;
+    dialog.scrollTop = 0;
+  };
+  for (const tab of tabs) tab.addEventListener("click", () => showPage(tab.dataset["tab"]!));
+  showPage(tabs[0]!.dataset["tab"]!);
   /** Auswahlfeld, das gerade mit dem Gamepad verstellt wird. */
   let editing: { select: HTMLSelectElement; before: number } | null = null;
 
@@ -60,6 +77,7 @@ export function setupMenu(
     stopEditing(true);
     question.close();
     dialog.close();
+    onClose();
   }
 
   function open() {
@@ -98,11 +116,12 @@ export function setupMenu(
     else open();
   }
 
-  /** Gamepad im Menü: Die Fahrbefehle werden dort zur Menüsteuerung umgedeutet. */
-  function handle(command: Command) {
+  /** Bedienung mit dem Gamepad. */
+  function handle(command: MenuCommand) {
     const top = question.open ? question : dialog;
+    // Was auf einer anderen Seite steht, ist nicht sichtbar und nicht wählbar.
     const items = [...top.querySelectorAll<HTMLElement>("button, select, input")].filter(
-      (item) => !(item as HTMLButtonElement).disabled,
+      (item) => !(item as HTMLButtonElement).disabled && item.offsetParent !== null,
     );
     const current = document.activeElement as HTMLElement;
     const move = (by: number) => {
@@ -117,23 +136,30 @@ export function setupMenu(
       items[next]?.focus();
     };
 
-    // Steuerkreuz und linker Stick wählen, der rechte Stick rollt die Seite.
-    if (command.type === "afbStep") move(-command.dir);
-    else if (command.type === "directionStep") move(command.dir);
-    else if (command.type === "step" && command.lever === "trainBrake") move(command.dir);
-    else if (command.type === "step" && command.lever === "drive") {
-      top.scrollBy({ top: -command.dir * 60 });
-    } else if (command.type === "driveZero") {
-      // A: auswählen bzw. bestätigen
-      if (editing) stopEditing(false);
-      else if (current instanceof HTMLSelectElement && items.includes(current)) {
-        editing = { select: current, before: current.selectedIndex };
-        current.classList.add("waehlt");
-      } else if (items.includes(current)) current.click();
-    } else if (command.type === "emergency") {
-      // B: einen Schritt zurück
-      if (editing) stopEditing(true);
-      else toggle();
+    switch (command.type) {
+      case "menuMove":
+        move(command.dir);
+        break;
+      case "menuAdjust":
+        if (!editing && isSlider(current)) {
+          if (command.dir === 1) current.stepUp();
+          else current.stepDown();
+          current.dispatchEvent(new Event("input"));
+        } else move(command.dir);
+        break;
+      case "menuScroll":
+        top.scrollBy({ top: command.dir * 60 });
+        break;
+      case "menuOk":
+        if (editing) stopEditing(false);
+        else if (current instanceof HTMLSelectElement && items.includes(current)) {
+          editing = { select: current, before: current.selectedIndex };
+          current.classList.add("waehlt");
+        } else if (items.includes(current)) current.click();
+        break;
+      case "menuBack":
+        if (editing) stopEditing(true);
+        else toggle();
     }
   }
 

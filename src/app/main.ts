@@ -1,3 +1,7 @@
+import { bogieOffsetsM, closeness, countClacks, curveRadiusAt } from "../audio/levels";
+import { createRadio } from "../audio/radio";
+import { createSound, type SoundFrame } from "../audio/sound";
+import { readVolumes, VOLUME_NAMES, volumeParam, type VolumeName } from "../audio/volumes";
 import {
   loadCabs,
   loadConsists,
@@ -8,9 +12,11 @@ import {
   loadWagons,
 } from "../data/load";
 import { mirrorNetwork } from "../data/mirror";
+import { searchStations } from "../data/radioStations";
+import { switchPositionsM } from "../data/sideTracks";
 import { buildNetwork, gradesBetween, networkStations, stationAfter } from "../data/route";
 import { buildCab, buildTrain, looksOfConsist, vehicleLooks } from "../data/toTrain";
-import type { Command } from "../input/commands";
+import type { Command, MenuCommand } from "../input/commands";
 import { setupGamepad } from "../input/gamepad";
 import { setupKeyboard } from "../input/keyboard";
 import { createCamera } from "../render/camera";
@@ -19,6 +25,7 @@ import { createDepthScene, createSceneKit } from "../render/depth/depthScene";
 import { itemsAhead, signalsAhead, speedLimitAt } from "../sim/ahead";
 import { canClimb, maxWagons, steepestPermille } from "../sim/climb";
 import { describeHalt, haltAt } from "../sim/stations";
+import type { NpcView } from "../sim/npc";
 import { maxBrakeForceN } from "../sim/brakes";
 import { STANDSTILL_MPS } from "../sim/cab";
 import type { TractionFile, WagonFile } from "../data/schema";
@@ -28,15 +35,17 @@ import { createDebugOverlay } from "../ui/debugOverlay";
 import { createGuide } from "../ui/guide";
 import { createMapView } from "../ui/mapView";
 import { setupMenu, type Field } from "../ui/menu";
+import { createRadioView } from "../ui/radioView";
 import { setupFullscreenButton } from "../ui/screenButtons";
 import { createTrackStrip, formatDistance, stripRangeM } from "../ui/trackStrip";
 import { fillSelect } from "../ui/trainSelect";
 import { setupZoom } from "../ui/zoomButtons";
 import { readChoice, trainOptions, trainValue, wagonCount } from "./choice";
 import { createFpsTest, describeResult } from "./fpsTest";
+import { createFrameLimiter } from "./frameLimit";
 import { createNetworkJourney, lengthOf } from "./journey";
 import { createSimulation } from "./simulation";
-import { loadSettings, saveSettings } from "../storage/db";
+import { loadRadio, loadSettings, saveRadio, saveSettings } from "../storage/db";
 import { effectiveParams } from "../storage/settings";
 import "./style.css";
 
@@ -51,6 +60,13 @@ const DIRECTIONS = { forward: "hin", back: "gegen" };
 const MAP_EVERY_S = 0.1;
 /** So weit hinter dem Haltepunkt gilt das Ziel als verpasst. */
 const MISSED_M = 120;
+/** So lange wartet der Hinweis, dass der Ton erst nach einer Bedienung startet. */
+const SOUND_HINT_S = 4;
+/** Springt der Zug weiter (nach dem Wenden), ist er nicht über Weichen gefahren. */
+const JUMP_M = 50;
+
+const isMenuCommand = (command: Command): command is MenuCommand =>
+  command.type !== "menu" && command.type.startsWith("menu");
 
 function element<T extends HTMLElement>(id: string): T {
   const found = document.getElementById(id);
@@ -137,6 +153,15 @@ async function start() {
     warnAboutClimb();
   };
   const camera = createCamera();
+  const volumes = readVolumes((param) => params.get(param));
+  const sound = createSound(choice.unit.sound, volumes);
+  const radio = createRadio(await loadRadio(), volumes.radio, {
+    onChange: () => radioView.update(),
+    save: (chosen) => void saveRadio(chosen),
+    say: (text) => showMessage(text),
+  });
+  const radioView = createRadioView(element("radio"), radio, searchStations);
+  radioView.update();
   const overlay = createDebugOverlay(element("debug"));
   const renderer = activeRenderer(app);
 
@@ -210,6 +235,47 @@ async function start() {
       onApply: (next) => (target.hidden = next === "aus"),
     };
   };
+  const volumeFields = VOLUME_NAMES.map((name) => ({
+    name,
+    param: volumeParam(name),
+    control: element<HTMLInputElement>(volumeParam(name)),
+    value: String(volumes[name]),
+  }));
+  /** Gilt sofort zum Mithören; gespeichert wird erst bei „Übernehmen“. */
+  const useVolumes = (valueOf: (field: (typeof volumeFields)[number]) => string) => {
+    for (const field of volumeFields) volumes[field.name] = Number(valueOf(field));
+    sound.setVolumes({ ...volumes });
+    radio.setVolume((volumes.radio * volumes.gesamt) / 100);
+  };
+  const showVolumes = () => {
+    for (const { control } of volumeFields) {
+      control.nextElementSibling!.textContent = `${control.value} %`;
+    }
+  };
+  const playSample = (name: VolumeName) => {
+    if (name !== "radio") sound.preview(name === "gesamt" ? "horn" : name);
+  };
+  for (const { name, control } of volumeFields) {
+    control.addEventListener("input", () => {
+      useVolumes((field) => field.control.value);
+      showVolumes();
+      playSample(name);
+    });
+  }
+  useVolumes((field) => field.value);
+
+  const rateSelect = element<HTMLSelectElement>("bildrate");
+  const rates = [...rateSelect.options].map((o) => o.value);
+  /** Höchste Bildrate; 0 = offen. */
+  let maxFps = 0;
+  const rateField: Field = {
+    param: "bildrate",
+    control: rateSelect,
+    value: rates.find((rate) => rate === params.get("bildrate")) ?? "",
+    onApply: (rate) => (maxFps = Number(rate)),
+  };
+  maxFps = Number(rateField.value);
+
   const targetField: Field = {
     param: "ziel",
     control: targetSelect,
@@ -240,12 +306,18 @@ async function start() {
       { param: "ladung", control: loadSelect, value: choice.loaded ? "beladen" : "leer" },
       // Gespeichert wird der Wunsch, nicht der Rückfall auf WebGL.
       { param: "renderer", control: rendererSelect, value: wantedRenderer },
+      rateField,
+      ...volumeFields,
       toggleField("zeige-leiste", "leiste", element("leiste")),
       toggleField("zeige-wegweiser", "wegweiser", element("wegweiser")),
       toggleField("zeige-debug", "fps", element("debug")),
     ],
-    updateMenu,
+    () => {
+      updateMenu();
+      showVolumes();
+    },
     saveSettings,
+    () => useVolumes((field) => field.value),
   );
   element("grafik-aktiv").textContent =
     renderer === "webgpu"
@@ -298,16 +370,29 @@ async function start() {
 
   const send = (command: Command) => {
     if (command.type === "menu") menu.toggle();
-    else if (menu.isOpen) menu.handle(command);
+    else if (command.type === "horn") sound.setHorn(command.on);
+    else if (isMenuCommand(command)) {
+      if (menu.isOpen) menu.handle(command);
+    } else if (menu.isOpen) return;
     else if (command.type === "map") mapView.toggle();
+    else if (command.type === "radioToggle") radio.toggle();
+    else if (command.type === "radioStep") radio.step(command.dir);
     else if (command.type === "zoomIn") camera.zoomBy(1 / ZOOM_STEP);
     else if (command.type === "zoomOut") camera.zoomBy(ZOOM_STEP);
     else if (command.type === "zoomAuto") camera.useAuto();
-    else {
-      const before = simulation.cab.direction;
+    else if (command.type === "zoomAutoToggle") {
+      camera.toggleAuto();
+      showMessage(camera.isAuto ? "Auto-Zoom an" : "Auto-Zoom aus", false, 2);
+    } else {
+      const before = simulation.cab;
       simulation.command(command);
+      const { cab } = simulation;
       const wantsDirection = command.type === "direction" || command.type === "directionStep";
-      if (wantsDirection && simulation.cab.direction === before) explainDirection();
+      if (wantsDirection && cab.direction === before.direction) explainDirection();
+      if (cab.pantographUp !== before.pantographUp) explainPantograph(cab.pantographUp);
+      else if (cab.drive > before.drive && cab.drive > 0 && !cab.pantographUp) {
+        showMessage("Ohne Strom kein Antrieb: erst den Stromabnehmer heben (P, Kreuz hoch)");
+      }
     }
   };
   let hintTimer = 0;
@@ -320,6 +405,16 @@ async function start() {
     hint.hidden = false;
     clearTimeout(hintTimer);
     hintTimer = window.setTimeout(() => (hint.hidden = true), seconds * 1000);
+  };
+  const explainPantograph = (up: boolean) => {
+    if (up) {
+      const parked = isStanding() && simulation.cab.direction === 0;
+      showMessage(
+        `Stromabnehmer wird gehoben${parked ? ". Dann Richtung wählen und Zugbremse lösen" : ""}`,
+      );
+    } else if (isStanding()) {
+      showMessage("Zug abgestellt: Stromabnehmer unten, Zugbremse angelegt", false, 6);
+    } else showMessage("Stromabnehmer gesenkt: kein Antrieb und keine elektrische Bremse", false, 6);
   };
   const explainDirection = () => {
     const moving = Math.abs(simulation.state.speedMps) > STANDSTILL_MPS;
@@ -347,7 +442,7 @@ async function start() {
     return `Dieser Zug schafft die Steigung von ${String(steepest).replace(".", ",")} ‰ nicht.${advice}`;
   };
   const keyboard = setupKeyboard(send, () => menu.isOpen);
-  const gamepad = setupGamepad(send);
+  const gamepad = setupGamepad(send, () => menu.isOpen);
 
   const { traction, supply } = train;
   const panel = element("pult");
@@ -409,6 +504,55 @@ async function start() {
   // Am Start steht der Zug schon am Bahnsteig; dort gibt es keine Meldung.
   let reportedHalt: string | null = journey.startName;
 
+  const bogiesM = bogieOffsetsM(train.vehicles.map((v) => v.lengthM));
+  let soundLeg = leg;
+  let switchesM = switchPositionsM(leg.track);
+  let heardM = simulation.state.positionM;
+  let heardBrake = 0;
+  let heardTrains: number[] = [];
+  let views: NpcView[] = [];
+  /** Was seit dem letzten Aufruf zu hören war. */
+  const listen = (dtS: number): SoundFrame => {
+    const { positionM, speedMps, brakeLevels, tractiveForceN, wheelPowerW } = simulation.state;
+    if (soundLeg !== leg) {
+      soundLeg = leg;
+      switchesM = switchPositionsM(leg.track);
+      heardTrains = [];
+    }
+    const movedM = positionM - heardM;
+    // Der vordere Teil des Zuges, denn dort sitzt man.
+    const near = brakeLevels.slice(0, 4);
+    const brakeLevel = near.reduce((sum, level) => sum + level, 0) / near.length;
+    const passing = { closeness: 0, speedMps: 0 };
+    views.forEach(({ visible, frontM: at }, i) => {
+      const { looks: cars, direction } = leg.moving[i]!;
+      const close = visible ? closeness(positionM, { frontM: at, direction, lengthM: lengthOf(cars) }) : 0;
+      const before = heardTrains[i];
+      if (close <= passing.closeness || before === undefined) return;
+      const relativeMps = Math.abs(at - before - movedM) / dtS;
+      if (relativeMps < 200) Object.assign(passing, { closeness: close, speedMps: relativeMps });
+    });
+    heardTrains = views.map((v) => v.frontM);
+    const frame: SoundFrame = {
+      speedMps: Math.abs(speedMps),
+      effort: Math.max(
+        tractiveForceN / traction.startingForceN,
+        wheelPowerW / traction.maxPowerW,
+        -wheelPowerW / traction.electricBrakePowerW,
+      ),
+      brakeLevel,
+      brakeChangePerS: (brakeLevel - heardBrake) / dtS,
+      powered: simulation.pantograph >= 1,
+      curveRadiusM: curveRadiusAt(leg.track.curves, positionM),
+      passing,
+      clacks: Math.abs(movedM) < JUMP_M ? countClacks(bogiesM, switchesM, heardM, positionM) : 0,
+    };
+    heardM = positionM;
+    heardBrake = brakeLevel;
+    return frame;
+  };
+  let soundHintS = SOUND_HINT_S;
+
   let rangeM = stripRangeM(0);
   let mapAgeS = 0;
   app.ticker.add((ticker) => {
@@ -420,6 +564,13 @@ async function start() {
     const frontM = simulation.advance(menu.isOpen ? 0 : frameS);
     if (journey.extendIfNeeded(frontM)) useNewLeg();
     const { track } = leg;
+    views = [...simulation.npcs, ...journey.ringViews(simulation.ring, frontM)];
+    scene.setPantograph(simulation.pantograph);
+    sound.update(frameS, menu.isOpen, listen);
+    if (soundHintS > 0 && !sound.isRunning && volumes.gesamt > 0) {
+      soundHintS -= frameS;
+      if (soundHintS <= 0) showMessage("Einmal klicken oder tippen, dann ist der Ton an");
+    }
     const state = simulation.state;
     const cab = simulation.cab;
     // Wartet man auf einen kreuzenden Zug, zeigt die Kamera die Stelle voraus.
@@ -433,13 +584,14 @@ async function start() {
       simulation.signals,
       camera.lookTowards(cab.direction, frameS),
       frameS,
-      [...simulation.npcs, ...journey.ringViews(simulation.ring, frontM)],
+      views,
       camera.watchAhead(watching, frameS),
     );
 
     for (const event of simulation.takeEvents()) {
       const { name, behaviour } = event.signal;
       if (event.type === "passedAtStop") {
+        sound.warn();
         showMessage(`Zwangsbremsung: „${name}“ zeigte Halt. Im Stand die Schnellbremsung lösen.`, true, 8);
       } else if (event.type === "trainAhead") {
         showMessage(`„${name}“ zeigt Halt: ${event.trainName} hat Vorrang`, false, 8);
@@ -535,6 +687,16 @@ async function start() {
       `${renderer === "webgpu" ? "WebGPU" : "WebGL"} · ${Math.round(massT)} t · Sicht ${Math.round(viewWidthM)} m ${camera.isAuto ? "(auto)" : "(manuell)"}`,
     ]);
   });
+
+  const limiter = createFrameLimiter();
+  app.ticker.lastTime = performance.now();
+  const nextFrame = (nowMs: number) => {
+    requestAnimationFrame(nextFrame);
+    // Gemessen wird ohne Begrenzung.
+    limiter.limitFps = fpsTest ? 0 : maxFps;
+    if (limiter.shouldDraw(nowMs)) app.ticker.update(nowMs);
+  };
+  requestAnimationFrame(nextFrame);
 }
 
 start().catch((error: unknown) => {

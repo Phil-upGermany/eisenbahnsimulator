@@ -62,7 +62,7 @@ export function iceCar(ctx: Ctx, w: number, h: number) {
 }
 
 /** Endwagen; die Spitze zeigt nach rechts. */
-export function iceHead(ctx: Ctx, w: number, h: number, front: boolean) {
+export function iceHead(ctx: Ctx, w: number, h: number, front: boolean, raised = 1) {
   const cab = w - 128;
   iceBody(ctx, 3, cab, h);
   const nose = () => {
@@ -103,7 +103,7 @@ export function iceHead(ctx: Ctx, w: number, h: number, front: boolean) {
 
   box(ctx, SHADE, 96, 14, 130, 4);
   box(ctx, STEEL, 96, 17, 130, 1);
-  pantograph(ctx, 130, front);
+  pantograph(ctx, 130, front ? raised : 0);
   iceWindows(ctx, 44, cab - 40);
   iceDoor(ctx, 14, h);
   iceDoor(ctx, cab - 32, h);

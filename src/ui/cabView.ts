@@ -1,7 +1,7 @@
 /** Baut das Führerpult aus der Führerstanddatei zusammen. */
 import type { CabFile } from "../data/schema";
 import type { Send } from "../input/commands";
-import { bindButton, bindLever } from "../input/pointer";
+import { bindButton, bindHold, bindLever } from "../input/pointer";
 import type { CabState, Lever } from "../sim/cab";
 import type { Direction } from "../sim/types";
 import { make, textWriter, writer } from "./dom";
@@ -150,8 +150,17 @@ export function createCabView(
     }
   }
 
+  const switches = make("div", "schalter");
   const emergency = button("Schnell­bremsung", send, { type: "emergency" }, "schnellbremse");
-  keys.appendChild(emergency);
+  const pantograph = button("Strom", send, { type: "pantograph" });
+  pantograph.setAttribute("aria-label", "Stromabnehmer");
+  const horn = make("button", "", "Horn");
+  horn.type = "button";
+  bindHold(horn, { type: "horn", on: true }, { type: "horn", on: false }, send);
+  switches.append(pantograph, emergency, horn);
+  keys.appendChild(switches);
+  const setPantograph = writer((v) => pantograph.setAttribute("aria-pressed", v));
+  updates.push((s) => setPantograph(String(s.pantographUp)));
   const setEmergency = writer((v) => emergency.setAttribute("aria-pressed", v));
   updates.push((s) => setEmergency(String(s.emergency)));
 

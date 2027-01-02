@@ -17,13 +17,40 @@ describe("Eingabe", () => {
     expect(actionForKey("BracketRight", "+")).toBe("zoomIn");
   });
 
-  it("übersetzt Gamepad-Knöpfe und Sticks in dieselben Aktionen", () => {
-    expect([...padActions(pad([1], [0, 0.9, 0, -0.9])).values()]).toEqual([
-      "emergency",
-      "brakeApply",
-      "driveUp",
+  it("belegt den Controller wie vom Nutzer gewünscht (angelehnt an TSW)", () => {
+    const pressed = (...buttons: number[]) => [...padActions(pad(buttons)).values()];
+    expect(pressed(7, 6, 5, 4)).toEqual(["brakeRelease", "brakeApply", "driveDown", "driveUp"]);
+    expect(pressed(12, 13, 14, 15)).toEqual([
+      "pantographUp",
+      "pantographDown",
+      "radioPrevious",
+      "radioNext",
     ]);
-    expect(padActions(pad([], [0, 0.2, 0, -0.2])).size).toBe(0);
+    expect(pressed(10, 11)).toEqual(["zoomAutoToggle", "afbToggle"]);
+    const sticks = (...axes: number[]) => [...padActions(pad([], axes)).values()];
+    expect(sticks(0, -0.9, 0, -0.9)).toEqual(["zoomIn", "afbUp"]);
+    expect(sticks(0.9, 0, 0, 0.9)).toEqual(["forward", "afbDown"]);
+    expect(sticks(0.2, 0.2, 0, -0.2)).toEqual([]);
+  });
+
+  it("wertet einen schräg gehaltenen Stick nur in der stärkeren Richtung", () => {
+    expect([...padActions(pad([], [-0.6, 0.8, 0, 0])).values()]).toEqual(["zoomOut"]);
+  });
+
+  it("bedient im Menü das Menü und nicht den Zug", () => {
+    expect([...padActions(pad([7, 13, 0]), true).values()]).toEqual(["menuOk", "menuNext"]);
+  });
+
+  it("lässt das Horn beim Loslassen verstummen", () => {
+    const sent: Command[] = [];
+    const repeater = createRepeater((c) => sent.push(c));
+    repeater.press("KeyH", "horn");
+    repeater.update(3);
+    repeater.releaseAll();
+    expect(sent).toEqual([
+      { type: "horn", on: true },
+      { type: "horn", on: false },
+    ]);
   });
 
   it("wiederholt gehaltene Tasten und meldet nur den ersten Druck als neu", () => {

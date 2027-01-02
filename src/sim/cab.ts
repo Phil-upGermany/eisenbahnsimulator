@@ -27,6 +27,8 @@ export interface CabState {
   afbOn: boolean;
   afbTargetKmh: number;
   emergency: boolean;
+  /** Gewünschte Stellung; bis der Stromabnehmer dort ist, vergehen einige Sekunden. */
+  pantographUp: boolean;
 }
 
 export type Lever = "drive" | "trainBrake" | "directBrake";
@@ -40,6 +42,8 @@ export type CabCommand =
   | { type: "direction"; value: Direction }
   | { type: "afbToggle" }
   | { type: "afbStep"; dir: 1 | -1 }
+  /** Ohne `up` in die jeweils andere Stellung. */
+  | { type: "pantograph"; up?: boolean }
   | { type: "emergency" };
 
 /** Langsamer gilt der Zug als stehend. */
@@ -54,6 +58,7 @@ export function createCabState(): CabState {
     afbOn: false,
     afbTargetKmh: 0,
     emergency: false,
+    pantographUp: true,
   };
 }
 
@@ -75,6 +80,24 @@ function withDirection(state: CabState, value: Direction, speedMps: number): Cab
   // Wie beim Original nur im Stand und mit Fahrschalter in Nullstellung.
   if (Math.abs(speedMps) > STANDSTILL_MPS || state.drive !== 0) return state;
   return { ...state, direction: value };
+}
+
+/**
+ * Während der Fahrt bleiben alle Hebel stehen, damit es nach dem Heben von selbst
+ * weitergeht. Im Stand wird der Zug dabei abgestellt.
+ */
+function withPantograph(state: CabState, up: boolean, speedMps: number): CabState {
+  if (up === state.pantographUp) return state;
+  if (up || Math.abs(speedMps) > STANDSTILL_MPS) return { ...state, pantographUp: up };
+  return {
+    ...state,
+    pantographUp: false,
+    drive: 0,
+    trainBrake: 1,
+    directBrake: 0,
+    direction: 0,
+    afbOn: false,
+  };
 }
 
 export function applyCommand(
@@ -110,6 +133,8 @@ export function applyCommand(
       const target = state.afbTargetKmh + command.dir * spec.afb.stepKmh;
       return { ...state, afbTargetKmh: clamp(target, 0, spec.afb.maxKmh) };
     }
+    case "pantograph":
+      return withPantograph(state, command.up ?? !state.pantographUp, speedMps);
     case "emergency":
       if (!state.emergency) return { ...state, emergency: true, drive: 0 };
       // Lösen erst im Stand.
@@ -127,10 +152,15 @@ export function afbIsActive(state: CabState): boolean {
   return state.afbOn && !state.emergency && state.drive >= 0 && state.trainBrake === 0;
 }
 
-export function controlsFrom(spec: CabSpec, state: CabState, speedMps: number): Controls {
+export function controlsFrom(
+  spec: CabSpec,
+  state: CabState,
+  speedMps: number,
+  powered = true,
+): Controls {
   const { direction } = state;
   if (state.emergency) {
-    return { throttle: 0, electricBrake: 1, pneumaticBrake: 1, directBrake: 0, direction };
+    return { throttle: 0, electricBrake: 1, pneumaticBrake: 1, directBrake: 0, direction, powered };
   }
   let throttle = Math.max(state.drive, 0);
   let brake = Math.max(-state.drive, 0);
@@ -139,15 +169,16 @@ export function controlsFrom(spec: CabSpec, state: CabState, speedMps: number): 
     throttle = afb.throttle;
     brake = afb.brake;
   }
-  // Unterhalb von 3 m/s lässt die elektrische Bremse nach: Wo der Fahrschalter die
-  // Druckluftbremse mitnimmt, übernimmt sie dann ganz.
+  // Unterhalb von 3 m/s lässt die elektrische Bremse nach, ohne Strom fällt sie aus: Wo der
+  // Fahrschalter die Druckluftbremse mitnimmt, übernimmt sie dann ganz.
   const share = spec.driveLever.pneumaticShare;
-  const blended = share > 0 ? brake * (Math.abs(speedMps) < 3 ? 1 : share) : 0;
+  const blended = share > 0 ? brake * (Math.abs(speedMps) < 3 || !powered ? 1 : share) : 0;
   return {
     throttle,
     electricBrake: brake,
     pneumaticBrake: Math.max(state.trainBrake, blended),
     directBrake: state.directBrake,
     direction,
+    powered,
   };
 }

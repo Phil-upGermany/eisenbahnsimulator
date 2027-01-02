@@ -8,6 +8,19 @@ export function bindButton(button: HTMLButtonElement, command: Command, send: Se
   });
 }
 
+/** Wirkt, solange Finger oder Maustaste unten sind. */
+export function bindHold(button: HTMLButtonElement, pressed: Command, released: Command, send: Send) {
+  button.addEventListener("pointerdown", (event) => {
+    button.setPointerCapture(event.pointerId);
+    send(pressed);
+  });
+  // Kommt nach Loslassen und nach Abbruch gleichermaßen.
+  button.addEventListener("lostpointercapture", () => {
+    send(released);
+    button.blur();
+  });
+}
+
 /**
  * Senkrechter Hebel: Die Lage des Fingers in der Bahn ergibt `top` (ganz oben)
  * bis `bottom` (ganz unten), gerundet auf die Rasten.

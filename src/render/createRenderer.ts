@@ -12,6 +12,8 @@ export async function createRenderer(preference: RendererName): Promise<Applicat
     autoDensity: true,
     antialias: false,
     background: 0x87b8e8,
+    // Den Takt gibt die Bildschleife vor, damit sich die Bildrate begrenzen lässt.
+    autoStart: false,
   });
   return app;
 }

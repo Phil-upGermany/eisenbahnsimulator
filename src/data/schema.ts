@@ -64,6 +64,13 @@ export const tractionSchema = z.strictObject({
   supplyVoltageKv: value,
   drivetrainEfficiency: value,
   auxiliaryPowerKw: value,
+  /** Klang, siehe `SoundProfile` in `src/audio/levels.ts`. */
+  sound: z.strictObject({
+    inverterHz: z.number().positive(),
+    motorHzPerKmh: z.number().positive(),
+    hornHz: z.array(z.number().positive()).min(1),
+    estimate: z.string().min(1),
+  }),
 });
 
 export const wagonSchema = z.strictObject({

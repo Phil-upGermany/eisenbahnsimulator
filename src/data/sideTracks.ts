@@ -91,6 +91,19 @@ export function deadEnds(track: Pick<TrackFile, "startM" | "endM" | "groundDepth
   );
 }
 
+/** Weichen im eigenen Gleis: wo ein anderes davon abzweigt oder es kreuzt. */
+export function switchPositionsM(track: Pick<TrackFile, "sideTracks">): number[] {
+  return track.sideTracks.flatMap(({ path }) =>
+    path.flatMap((b, i) => {
+      const a = path[i - 1];
+      if (!a) return [];
+      if ((a.depthM === 0) !== (b.depthM === 0)) return [a.depthM === 0 ? a.positionM : b.positionM];
+      if (a.depthM * b.depthM >= 0) return [];
+      return [a.positionM + ((b.positionM - a.positionM) * a.depthM) / (a.depthM - b.depthM)];
+    }),
+  );
+}
+
 /** Kennung des befahrenen Gleises in einem Fahrweg. */
 export const MAIN_TRACK = "haupt";
 

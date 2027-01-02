@@ -46,15 +46,17 @@ function windows(ctx: Ctx, from: number, to: number) {
   box(ctx, SHINE, from + 2, 27, to - from - 4, 2);
 }
 
-function pantograph(ctx: Ctx, x: number) {
+/** `raised`: 0 = liegt auf dem Dach, 1 = am Fahrdraht. */
+function pantograph(ctx: Ctx, x: number, raised: number) {
+  const top = Math.round(7 - 6 * raised);
   ctx.strokeStyle = "#1b1b1b";
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(x - 16, 9);
-  ctx.lineTo(x + 6, 5);
-  ctx.lineTo(x - 8, 1);
-  ctx.moveTo(x - 20, 1);
-  ctx.lineTo(x + 4, 1);
+  ctx.lineTo(x + 6, (9 + top) / 2);
+  ctx.lineTo(x - 8, top);
+  ctx.moveTo(x - 20, top);
+  ctx.lineTo(x + 4, top);
   ctx.stroke();
 }
 
@@ -83,7 +85,7 @@ export function talentCar(ctx: Ctx, w: number, h: number) {
 }
 
 /** Endwagen mit rundem Bug; die Spitze zeigt nach rechts. */
-export function talentHead(ctx: Ctx, w: number, h: number, powered: boolean) {
+export function talentHead(ctx: Ctx, w: number, h: number, powered: boolean, raised = 1) {
   const cab = w - 62;
   body(ctx, w, h, cab);
 
@@ -118,7 +120,7 @@ export function talentHead(ctx: Ctx, w: number, h: number, powered: boolean) {
   box(ctx, "#777d86", w - 6, 66, 6, 4);
 
   box(ctx, DARK, 0, 16, 4, h - 30);
-  if (powered) pantograph(ctx, Math.round(w * 0.42));
+  if (powered) pantograph(ctx, Math.round(w * 0.42), raised);
   bogie(ctx, 0, h);
   bogie(ctx, w - 58, h);
 }

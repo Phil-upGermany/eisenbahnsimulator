@@ -58,5 +58,11 @@
   "brakeSignalSpeedMps": { "value": 10000, "estimate": "Elektrisch angesteuert angenommen, wirkt praktisch gleichzeitig" },
   "supplyVoltageKv": { "value": 15, "source": "wiki403" },
   "drivetrainEfficiency": { "value": 0.85, "estimate": "Keine Quelle gefunden; angenommen" },
-  "auxiliaryPowerKw": { "value": 300, "estimate": "Keine Quelle gefunden; für acht klimatisierte Wagen angenommen" }
+  "auxiliaryPowerKw": { "value": 300, "estimate": "Keine Quelle gefunden; für acht klimatisierte Wagen angenommen" },
+  "sound": {
+    "inverterHz": 400,
+    "motorHzPerKmh": 0.7,
+    "hornHz": [370, 660],
+    "estimate": "Nach Gefühl gewählt, keine Aufnahme ausgewertet; Horntöne 370 und 660 Hz als übliche Werte angenommen"
+  }
 }

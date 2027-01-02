@@ -63,6 +63,8 @@ export interface Controls {
   directBrake?: number;
   /** Ohne Angabe vorwärts. */
   direction?: Direction;
+  /** Liegt der Stromabnehmer an? Ohne Strom gibt es weder Antrieb noch elektrische Bremse. */
+  powered?: boolean;
 }
 
 export interface TrainState {

@@ -52,6 +52,10 @@ export function createCamera() {
     useAuto() {
       manualM = null;
     },
+    /** Schaltet den automatischen Zoom aus (die jetzige Sicht bleibt) oder wieder ein. */
+    toggleAuto() {
+      manualM = manualM === null ? widthM : null;
+    },
     /** Blick in Fahrtrichtung: -1 bis 1, schwenkt weich. Richtung 0 behält den Blick bei. */
     lookTowards(direction: -1 | 0 | 1, dtS: number): number {
       if (direction !== 0) wantedHeading = direction;

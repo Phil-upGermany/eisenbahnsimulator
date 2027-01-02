@@ -1,6 +1,12 @@
 import { CanvasSource, Rectangle, Texture } from "pixi.js";
 import { drawScenery, SCENERY, type SceneryName } from "./pixelArt/scenery";
-import { drawVehicle, hasTurnedImage, VEHICLE_HEIGHT_M, WINDOW_COLORS } from "./pixelArt/vehicles";
+import {
+  drawVehicle,
+  hasPantograph,
+  hasTurnedImage,
+  VEHICLE_HEIGHT_M,
+  WINDOW_COLORS,
+} from "./pixelArt/vehicles";
 import type { VehicleLook } from "../data/toTrain";
 
 /** Bildpunkte je Meter in den Platzhaltergrafiken. */
@@ -12,6 +18,11 @@ export const glassKey = (look: VehicleLook) => `glass:${lookKey(look)}`;
 /** Dasselbe Bild für die Fahrt nach links, wo es eines gibt. */
 export const turnedKey = (key: string, look: VehicleLook) =>
   hasTurnedImage(look.sprite) ? `turned:${key}` : key;
+/** Gezeichnete Stellungen des Stromabnehmers unterhalb des Fahrdrahts. */
+const LOWERED = [0, 0.5];
+/** Dasselbe Bild mit ganz oder halb gesenktem Stromabnehmer; nur für den eigenen Zug. */
+export const pantographKey = (key: string, look: VehicleLook, level: number) =>
+  level >= 1 || !hasPantograph(look.sprite) ? key : `arm${level > 0 ? 0.5 : 0}:${key}`;
 /** Breite der gemeinsamen Fläche; so groß darf eine Textur auf jedem Gerät sein. */
 const ATLAS_WIDTH = 2048;
 /** Deckkraft einer durchsichtigen Scheibe (0 bis 255). */
@@ -45,22 +56,26 @@ const distinct = (looks: VehicleLook[]) => [
 export function createAtlas(
   looks: VehicleLook[],
   seeThrough: VehicleLook[] = [],
+  own: VehicleLook[] = [],
   scenery: readonly SceneryName[] = ["tree", "fir", "house"],
 ) {
   const gap = 2;
-  const vehicleRows = (look: VehicleLook, glass: boolean) => {
+  const vehicleRows = (look: VehicleLook, glass: boolean, level = 1) => {
     const key = glass ? glassKey(look) : lookKey(look);
     return (hasTurnedImage(look.sprite) ? [false, true] : [false]).map((turned) => ({
-      key: turned ? turnedKey(key, look) : key,
+      key: pantographKey(turned ? turnedKey(key, look) : key, look, level),
       glass,
       w: Math.round(look.lengthM * PIXELS_PER_M),
       h: VEHICLE_HEIGHT_M * PIXELS_PER_M,
       draw: (ctx: CanvasRenderingContext2D, w: number, h: number) =>
-        drawVehicle(ctx, look.sprite, w, h, turned),
+        drawVehicle(ctx, look.sprite, w, h, turned, level),
     }));
   };
   const rows = [
     ...distinct(looks).flatMap((look) => vehicleRows(look, false)),
+    ...distinct(own)
+      .filter((look) => hasPantograph(look.sprite))
+      .flatMap((look) => LOWERED.flatMap((level) => vehicleRows(look, false, level))),
     ...distinct(seeThrough).flatMap((look) => vehicleRows(look, true)),
     ...[...new Set(scenery)].map((name) => ({
       key: name as string,

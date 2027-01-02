@@ -29,40 +29,86 @@
       <button id="menue-abbrechen" type="button">Abbrechen</button>
       <button id="menue-ok" type="button">Übernehmen</button>
     </div>
-    <div class="auswahl">
-      <select id="start" aria-label="Start"></select>
-      <select id="richtung" aria-label="Fahrtrichtung"></select>
-      <select id="ziel" aria-label="Ziel"></select>
-      <select id="zug" aria-label="Zug"></select>
-      <select id="wagen" aria-label="Anzahl Wagen"></select>
-      <select id="ladung" aria-label="Ladung"></select>
-      <select id="renderer" aria-label="Grafik">
-        <option value="webgpu">Grafik: WebGPU</option>
-        <option value="webgl">Grafik: WebGL</option>
-      </select>
+    <div class="auswahl reiter">
+      <button type="button" data-tab="fahrt">Fahrt</button>
+      <button type="button" data-tab="bild">Bild</button>
+      <button type="button" data-tab="ton">Ton</button>
+      <button type="button" data-tab="steuerung">Steuerung</button>
     </div>
-    <p id="steigungswarnung" hidden></p>
-    <p>Start, Richtung, Zug, Wagen oder Grafik zu ändern startet die Fahrt neu. Ein neues Ziel gilt sofort.
-      <span id="grafik-aktiv"></span></p>
-    <label><input id="zeige-leiste" type="checkbox"> Streckenleiste anzeigen</label>
-    <label><input id="zeige-wegweiser" type="checkbox"> Wegweiser anzeigen</label>
-    <label><input id="zeige-debug" type="checkbox"> Messwerte (FPS) anzeigen</label>
-    <button id="messen" type="button">60-FPS-Messung starten (20 s)</button>
-    <p id="messergebnis" role="status" hidden></p>
-    <p>Gamepad im Menü: Steuerkreuz wählt, rechter Stick rollt, A (✕) bestätigt, B (○) geht zurück.</p>
-    <table>
-      <tr><th>Fahrschalter</th><td>W/S, Pfeil hoch/runter</td><td>rechter Stick</td></tr>
-      <tr><th>Fahrschalter auf 0</th><td>Leertaste</td><td>A</td></tr>
-      <tr><th>Zugbremse</th><td>D/A, Pfeil rechts/links</td><td>linker Stick</td></tr>
-      <tr><th>Direkte Bremse</th><td>E/Q</td><td>RB/LB</td></tr>
-      <tr><th>Richtung (im Stand)</th><td>R/F</td><td>Kreuz rechts/links</td></tr>
-      <tr><th>AFB an/aus</th><td>T</td><td>Y</td></tr>
-      <tr><th>AFB-Tempo</th><td>V/C</td><td>Kreuz hoch/runter</td></tr>
-      <tr><th>Schnellbremsung</th><td>Rücktaste</td><td>B</td></tr>
-      <tr><th>Zoom</th><td>+ / − / 0, Mausrad</td><td>RT/LT, rechter Stick drücken</td></tr>
-      <tr><th>Karte</th><td>M</td><td>X</td></tr>
-      <tr><th>Menü</th><td>Esc</td><td>Start</td></tr>
-    </table>
+    <section data-page="fahrt">
+      <div class="auswahl">
+        <select id="start" aria-label="Start"></select>
+        <select id="richtung" aria-label="Fahrtrichtung"></select>
+        <select id="ziel" aria-label="Ziel"></select>
+        <select id="zug" aria-label="Zug"></select>
+        <select id="wagen" aria-label="Anzahl Wagen"></select>
+        <select id="ladung" aria-label="Ladung"></select>
+      </div>
+      <p id="steigungswarnung" hidden></p>
+      <p>Start, Richtung, Zug oder Wagen zu ändern startet die Fahrt neu. Ein neues Ziel gilt sofort.</p>
+    </section>
+    <section data-page="bild">
+      <div class="auswahl">
+        <select id="bildrate" aria-label="Bildrate">
+          <option value="">Bildrate: offen</option>
+          <option value="30">Bildrate: 30 FPS</option>
+          <option value="60">Bildrate: 60 FPS</option>
+          <option value="90">Bildrate: 90 FPS</option>
+          <option value="120">Bildrate: 120 FPS</option>
+        </select>
+        <select id="renderer" aria-label="Grafik">
+          <option value="webgpu">Grafik: WebGPU</option>
+          <option value="webgl">Grafik: WebGL</option>
+        </select>
+      </div>
+      <p>Mehr Bilder, als dein Bildschirm zeigt, gibt es auch bei „offen“ nicht. Die Grafik zu ändern
+        startet die Fahrt neu. <span id="grafik-aktiv"></span></p>
+      <label><input id="zeige-leiste" type="checkbox"> Streckenleiste anzeigen</label>
+      <label><input id="zeige-wegweiser" type="checkbox"> Wegweiser anzeigen</label>
+      <label><input id="zeige-debug" type="checkbox"> Messwerte (FPS) anzeigen</label>
+      <button id="messen" type="button">60-FPS-Messung starten (20 s)</button>
+      <p id="messergebnis" role="status" hidden></p>
+    </section>
+    <section data-page="ton">
+      <div class="regler">
+      <label for="ton-gesamt">Gesamt</label><input id="ton-gesamt" type="range" min="0" max="100" step="5"><output for="ton-gesamt"></output>
+      <label for="ton-antrieb">Antrieb</label><input id="ton-antrieb" type="range" min="0" max="100" step="5"><output for="ton-antrieb"></output>
+      <label for="ton-rollen">Rollen und Weichen</label><input id="ton-rollen" type="range" min="0" max="100" step="5"><output for="ton-rollen"></output>
+      <label for="ton-bremsen">Bremsen</label><input id="ton-bremsen" type="range" min="0" max="100" step="5"><output for="ton-bremsen"></output>
+      <label for="ton-horn">Horn und Warntöne</label><input id="ton-horn" type="range" min="0" max="100" step="5"><output for="ton-horn"></output>
+      <label for="ton-umgebung">Kurven und andere Züge</label><input id="ton-umgebung" type="range" min="0" max="100" step="5"><output for="ton-umgebung"></output>
+      <label for="ton-radio">Radio</label><input id="ton-radio" type="range" min="0" max="100" step="5"><output for="ton-radio"></output>
+      </div>
+      <h3>Internetradio</h3>
+      <div id="radio"></div>
+      <p>Die Suche fragt das offene Verzeichnis radio-browser.info. Beim Hören verbindet sich dein Browser
+        direkt mit dem Sender, der dabei wie bei jeder Webseite deine IP-Adresse sieht.</p>
+    </section>
+    <section data-page="steuerung">
+      <table>
+        <tr><th></th><th>Tastatur</th><th>Gamepad (PlayStation)</th></tr>
+        <tr><th>Fahrschalter auf/ab</th><td>W/S, Pfeil hoch/runter</td><td>RT/LT (R2/L2)</td></tr>
+        <tr><th>Fahrschalter auf 0</th><td>Leertaste</td><td>A (✕)</td></tr>
+        <tr><th>Zugbremse anlegen/lösen</th><td>D/A, Pfeil rechts/links</td><td>RB/LB (R1/L1)</td></tr>
+        <tr><th>Direkte Bremse anlegen/lösen</th><td>E/Q</td><td>rechter Stick rechts/links</td></tr>
+        <tr><th>Schnellbremsung</th><td>Rücktaste</td><td>B (○)</td></tr>
+        <tr><th>Richtung V/R (im Stand)</th><td>R/F</td><td>linker Stick rechts/links</td></tr>
+        <tr><th>AFB an/aus</th><td>T</td><td>rechten Stick drücken</td></tr>
+        <tr><th>AFB-Tempo</th><td>V/C</td><td>rechter Stick hoch/runter</td></tr>
+        <tr><th>Stromabnehmer</th><td>P</td><td>Kreuz hoch/runter</td></tr>
+        <tr><th>Horn</th><td>H</td><td>Y (△)</td></tr>
+        <tr><th>Radiosender</th><td>N/B</td><td>Kreuz rechts/links</td></tr>
+        <tr><th>Radio an/aus</th><td>J</td><td>Ansicht (Create)</td></tr>
+        <tr><th>Zoom</th><td>+ / −, Mausrad</td><td>linker Stick hoch/runter</td></tr>
+        <tr><th>Auto-Zoom</th><td>0</td><td>linken Stick drücken</td></tr>
+        <tr><th>Karte</th><td>M</td><td>X (□)</td></tr>
+        <tr><th>Menü</th><td>Esc</td><td>Menü (Options)</td></tr>
+      </table>
+      <p>Im Stand stellt der gesenkte Stromabnehmer den Zug ab. Zum Weiterfahren: heben, Richtung wählen,
+        Zugbremse lösen.</p>
+      <p>Gamepad im Menü: Steuerkreuz wählt und verstellt Regler, rechter Stick rollt, A (✕) bestätigt,
+        B (○) geht zurück.</p>
+    </section>
   </dialog>
   <dialog id="rueckfrage">
     <p>Änderungen verwerfen?</p>

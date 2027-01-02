@@ -1,4 +1,4 @@
-import { ACTIONS, type ActionName, type Send } from "./commands";
+import { ACTIONS, type Action, type ActionName, type Send } from "./commands";
 
 const DELAY_S = 0.35;
 const INTERVAL_S = 0.12;
@@ -6,6 +6,13 @@ const INTERVAL_S = 0.12;
 /** Merkt sich gehaltene Tasten und wiederholt sie in gleichem Takt. */
 export function createRepeater(send: Send) {
   const held = new Map<string, { name: ActionName; waitS: number }>();
+  const release = (source: string) => {
+    const entry = held.get(source);
+    if (!entry) return;
+    held.delete(source);
+    const { released }: Action = ACTIONS[entry.name];
+    if (released) send(released);
+  };
 
   return {
     press(source: string, name: ActionName) {
@@ -13,11 +20,9 @@ export function createRepeater(send: Send) {
       held.set(source, { name, waitS: DELAY_S });
       send(ACTIONS[name].command(true));
     },
-    release(source: string) {
-      held.delete(source);
-    },
+    release,
     releaseAll() {
-      held.clear();
+      for (const source of [...held.keys()]) release(source);
     },
     update(dtS: number) {
       for (const entry of held.values()) {
