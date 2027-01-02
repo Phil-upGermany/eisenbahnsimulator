@@ -8,14 +8,23 @@ const ARROWS: Record<Turn["turn"], string> = { left: "↰", straight: "↑", rig
 /** Kleinere Überschreitungen des Haltepunkts zählen noch als Ankunft. */
 const OVERRUN_M = 5;
 const ASPECTS = { stop: "rot", go: "grün", unknown: "" };
+const DISTANT_ASPECTS = { stop: "gelb", go: "grün", unknown: "" };
 
 export interface GuideData {
   target: { name: string; distanceM: number } | null;
   turn: { turn: Turn["turn"]; label: string; distanceM: number } | null;
   signal: AheadItem | null;
+  /** Nächstes Vorsignal. */
+  distant: AheadItem | null;
 }
 
-export function guideTexts({ target, turn, signal }: GuideData): [string, string, string] {
+/** Ist das Vorsignal noch nicht erreicht, zählt zuerst dieses. */
+const nextSignal = ({ signal, distant }: GuideData) =>
+  distant && (!signal || distant.distanceM < signal.distanceM) ? distant : signal;
+
+export function guideTexts(data: GuideData): [string, string, string] {
+  const { target, turn } = data;
+  const signal = nextSignal(data);
   const first =
     target === null
       ? "Kein Ziel – auf der Karte wählen"
@@ -25,9 +34,10 @@ export function guideTexts({ target, turn, signal }: GuideData): [string, string
   const second = turn
     ? `${ARROWS[turn.turn]} ${turn.label} ${formatDistance(turn.distanceM)}`
     : "";
-  const aspect = ASPECTS[signal?.aspect ?? "unknown"];
+  const isDistant = signal?.kind === "distant";
+  const aspect = (isDistant ? DISTANT_ASPECTS : ASPECTS)[signal?.aspect ?? "unknown"];
   const third = signal
-    ? `Signal ${signal.label} ${formatDistance(signal.distanceM)}${aspect && ` (${aspect})`}`
+    ? `${isDistant ? "Vorsignal" : "Signal"} ${signal.label} ${formatDistance(signal.distanceM)}${aspect && ` (${aspect})`}`
     : "kein Signal voraus";
   return [first, second, third];
 }
@@ -39,8 +49,10 @@ export function createGuide(root: HTMLElement) {
   return {
     update(data: GuideData) {
       guideTexts(data).forEach((text, i) => write[i]!(text));
-      const aspect = data.signal?.aspect ?? "";
-      if (lines[2]!.className !== aspect) lines[2]!.className = aspect;
+      const signal = nextSignal(data);
+      const aspect = signal?.aspect ?? "";
+      const name = signal?.kind === "distant" && aspect === "stop" ? "warn" : aspect;
+      if (lines[2]!.className !== name) lines[2]!.className = name;
     },
   };
 }

@@ -10,7 +10,13 @@ import { buildCab, buildTrain, looksOfConsist, vehicleLooks } from "../data/toTr
 import type { Command, MenuCommand, Send } from "../input/commands";
 import { createCamera } from "../render/camera";
 import { createDepthScene, createSceneKit, type SceneStage } from "../render/depth/depthScene";
-import { itemsAhead, signalsAhead, speedLimitAt } from "../sim/ahead";
+import {
+  distantsAhead,
+  itemsAhead,
+  signalsAhead,
+  speedLimitAt,
+  type AheadItem,
+} from "../sim/ahead";
 import { maxBrakeForceN } from "../sim/brakes";
 import { STANDSTILL_MPS } from "../sim/cab";
 import type { NpcView } from "../sim/npc";
@@ -230,12 +236,26 @@ export function createRide(world: World, choice: Choice, begin: RideBegin, silen
     (consist) => kinds.get(consist)!,
   );
 
+  /** Signal, vor dem zuletzt ein Vorsignal gewarnt hat. */
+  let warnedOf: string | null = null;
   function reportEvents() {
     for (const event of simulation.takeEvents()) {
-      const { name, behaviour } = event.signal;
+      const { id, name, positionM, behaviour } = event.signal;
+      if (event.type === "signalCleared" && warnedOf === id) {
+        warnedOf = null;
+        if (!isStanding()) {
+          say(`„${name}“ zeigt jetzt Fahrt`);
+          continue;
+        }
+      }
       if (event.type === "passedAtStop") {
         sound.warn();
         say(`Zwangsbremsung: „${name}“ zeigte Halt. Im Stand die Schnellbremsung lösen.`, true, 8);
+      } else if (event.type === "warned") {
+        warnedOf = id;
+        sound.remind();
+        const distanceM = positionM - simulation.state.positionM;
+        say(`Vorsignal gelb: „${name}“ zeigt Halt in ${formatDistance(distanceM)}`, false, 6);
       } else if (event.type === "trainAhead") {
         say(`„${name}“ zeigt Halt: ${event.trainName} hat Vorrang`, false, 8);
       } else if (behaviour.type === "departure") {
@@ -268,7 +288,7 @@ export function createRide(world: World, choice: Choice, begin: RideBegin, silen
   }
 
   let rangeM = stripRangeM(0);
-  function updateStrip(frontM: number, frameS: number, signals: ReturnType<typeof signalsAhead>) {
+  function updateStrip(frontM: number, frameS: number, signals: AheadItem[], distants: AheadItem[]) {
     const { track } = leg;
     const direction = simulation.cab.direction === -1 ? -1 : 1;
     // Die Reichweite folgt dem Tempo weich, damit die Marken nicht springen.
@@ -283,6 +303,7 @@ export function createRide(world: World, choice: Choice, begin: RideBegin, silen
     const items = [
       ...itemsAhead(track, frontM, direction, shownM),
       ...signals.filter((s) => s.distanceM <= shownM),
+      ...distants.filter((s) => s.distanceM <= shownM),
       ...(direction === 1 ? leg.turns : [])
         .map(({ positionM, turn, label }) => ({
           kind: "turn" as const,
@@ -381,8 +402,9 @@ export function createRide(world: World, choice: Choice, begin: RideBegin, silen
       reportEvents();
       reportStations(frontM);
 
-      const signals =
-        cab.direction === -1 ? [] : signalsAhead(leg.track.signals, simulation.signals, frontM);
+      const ahead = (find: typeof signalsAhead) =>
+        cab.direction === -1 ? [] : find(leg.track.signals, simulation.signals, frontM);
+      const [signals, distants] = [ahead(signalsAhead), ahead(distantsAhead)];
       if (!roots.guide.hidden) {
         // Weichen hinter dem Ziel würden nur verwirren.
         const lastM = leg.target?.positionM ?? Infinity;
@@ -394,6 +416,7 @@ export function createRide(world: World, choice: Choice, begin: RideBegin, silen
           },
           turn: nextTurn ? { ...nextTurn, distanceM: nextTurn.positionM - frontM } : null,
           signal: signals[0] ?? null,
+          distant: distants[0] ?? null,
         });
       }
       mapAgeS += frameS;
@@ -411,7 +434,7 @@ export function createRide(world: World, choice: Choice, begin: RideBegin, silen
         electricPowerW: state.electricPowerW,
         currentA: state.currentA,
       });
-      if (!roots.strip.hidden) updateStrip(frontM, frameS, signals);
+      if (!roots.strip.hidden) updateStrip(frontM, frameS, signals, distants);
       shownFrontM = frontM;
       return movedM;
     },

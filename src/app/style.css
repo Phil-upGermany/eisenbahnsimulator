@@ -102,6 +102,17 @@ button[aria-pressed="true"] { background: #1c6dd0; }
 .marke.signal.stop b { background: #ff2a1a; }
 .marke.signal.go b { background: #2ed573; }
 .marke.signal span { bottom: 9px; font-weight: 700; }
+/* Vorsignal: Raute, gelb vor einem roten Signal */
+.marke.distant b {
+  width: 9px;
+  height: 9px;
+  border: 2px solid #000;
+  background: #999;
+  box-shadow: 0 0 0 1px #fff;
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+.marke.distant.stop b { background: #ffc21a; }
+.marke.distant.go b { background: #2ed573; }
 .marke.grade b { width: 2px; height: 8px; background: #fff; }
 .marke.grade span { top: 26px; }
 .marke.turn b { width: 8px; height: 8px; background: #ffd23f; box-shadow: 0 0 0 1px #000; }
@@ -154,6 +165,7 @@ button[aria-pressed="true"] { background: #1c6dd0; }
 #wegweiser strong { color: #bdf5c8; }
 #wegweiser > * { white-space: nowrap; }
 #wegweiser .stop { color: #ff9a8f; }
+#wegweiser .warn { color: #ffd23f; }
 #wegweiser .go { color: #8dee9f; }
 
 /* ---------- Karte ---------- */

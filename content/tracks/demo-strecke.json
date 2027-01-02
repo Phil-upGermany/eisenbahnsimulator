@@ -31,12 +31,12 @@
     { "name": "Altenbrück Hbf", "positionM": 8200, "platformLengthM": 330, "building": "altenbrueck-hbf", "buildingDepthM": 31, "buildingWidthM": 84, "platformWidthM": 4.8, "platformRoof": true }
   ],
   "signals": [
-    { "id": "ausfahrt-rheinfurt", "name": "Ausfahrt Rheinfurt", "trackNo": 1, "positionM": 12, "distantPositionM": null, "behaviour": { "type": "departure", "redS": 6 }, "estimate": "Für die Demo-Strecke festgelegt" },
+    { "id": "ausfahrt-rheinfurt", "name": "Ausfahrt Rheinfurt", "trackNo": 1, "positionM": 12, "distantPositionM": -898, "behaviour": { "type": "departure", "redS": 6 }, "estimate": "Für die Demo-Strecke festgelegt" },
     { "id": "abzweig-feldmark", "name": "Abzweig Feldmark", "trackNo": 1, "positionM": 3340, "distantPositionM": 2340, "behaviour": { "type": "train", "trainId": "ice-quer", "clearM": 3490 }, "estimate": "Für die Demo-Strecke festgelegt" },
-    { "id": "ausfahrt-waldtal", "name": "Ausfahrt Waldtal", "trackNo": 1, "positionM": 4512, "distantPositionM": 3900, "behaviour": { "type": "random", "chance": 1, "minWaitS": 10, "maxWaitS": 14 }, "estimate": "Für die Demo-Strecke festgelegt" },
-    { "id": "abzweig-hafen", "name": "Abzweig Hafen", "trackNo": 1, "positionM": 5930, "distantPositionM": 5000, "behaviour": { "type": "train", "trainId": "container-hafen", "clearM": 6500 }, "estimate": "Für die Demo-Strecke festgelegt" },
-    { "id": "abzweig-talbahn", "name": "Abzweig Talbahn", "trackNo": 1, "positionM": 6330, "distantPositionM": 5960, "behaviour": { "type": "junction" }, "estimate": "Für die Demo-Strecke festgelegt" },
-    { "id": "einfahrt-altenbrueck", "name": "Einfahrt Altenbrück", "trackNo": 1, "positionM": 7230, "distantPositionM": 6630, "behaviour": { "type": "random", "chance": 0.5, "minWaitS": 6, "maxWaitS": 12 }, "estimate": "Für die Demo-Strecke festgelegt" },
+    { "id": "ausfahrt-waldtal", "name": "Ausfahrt Waldtal", "trackNo": 1, "positionM": 4512, "distantPositionM": 3512, "behaviour": { "type": "random", "chance": 1, "minWaitS": 10, "maxWaitS": 14 }, "estimate": "Für die Demo-Strecke festgelegt" },
+    { "id": "abzweig-hafen", "name": "Abzweig Hafen", "trackNo": 1, "positionM": 5930, "distantPositionM": 4930, "behaviour": { "type": "train", "trainId": "container-hafen", "clearM": 6500 }, "estimate": "Für die Demo-Strecke festgelegt" },
+    { "id": "abzweig-talbahn", "name": "Abzweig Talbahn", "trackNo": 1, "positionM": 6330, "distantPositionM": 5330, "behaviour": { "type": "junction" }, "estimate": "Für die Demo-Strecke festgelegt" },
+    { "id": "einfahrt-altenbrueck", "name": "Einfahrt Altenbrück", "trackNo": 1, "positionM": 7230, "distantPositionM": 6230, "behaviour": { "type": "random", "chance": 0.5, "minWaitS": 6, "maxWaitS": 12 }, "estimate": "Für die Demo-Strecke festgelegt" },
     { "id": "ausfahrt-altenbrueck", "name": "Ausfahrt Altenbrück", "trackNo": 1, "positionM": 8212, "distantPositionM": 7400, "behaviour": { "type": "random", "chance": 1, "minWaitS": 8, "maxWaitS": 12 }, "estimate": "Für die Demo-Strecke festgelegt" }
   ],
   "curves": [
@@ -202,9 +202,9 @@
     "signals": [
       { "id": "einfahrt-altenbrueck-ost", "name": "Einfahrt Altenbrück", "trackNo": 1, "positionM": 9050, "distantPositionM": 10050, "behaviour": { "type": "random", "chance": 0.5, "minWaitS": 6, "maxWaitS": 12 }, "estimate": "Für die Gegenrichtung festgelegt" },
       { "id": "ausfahrt-altenbrueck-west", "name": "Ausfahrt Altenbrück", "trackNo": 1, "positionM": 7868, "distantPositionM": 8700, "behaviour": { "type": "random", "chance": 1, "minWaitS": 8, "maxWaitS": 12 }, "estimate": "Für die Gegenrichtung festgelegt" },
-      { "id": "abzweig-hafen-ost", "name": "Abzweig Hafen", "trackNo": 1, "positionM": 6600, "distantPositionM": 7480, "behaviour": { "type": "train", "trainId": "container-vom-hafen", "clearM": 6420 }, "estimate": "Für die Gegenrichtung festgelegt" },
-      { "id": "ausfahrt-waldtal-west", "name": "Ausfahrt Waldtal", "trackNo": 1, "positionM": 4338, "distantPositionM": 5100, "behaviour": { "type": "random", "chance": 1, "minWaitS": 10, "maxWaitS": 14 }, "estimate": "Für die Gegenrichtung festgelegt" },
-      { "id": "abzweig-feldmark-ost", "name": "Abzweig Feldmark", "trackNo": 1, "positionM": 3530, "distantPositionM": 4230, "behaviour": { "type": "train", "trainId": "ice-von-sueden", "clearM": 3340 }, "estimate": "Für die Gegenrichtung festgelegt" },
+      { "id": "abzweig-hafen-ost", "name": "Abzweig Hafen", "trackNo": 1, "positionM": 6600, "distantPositionM": 7600, "behaviour": { "type": "train", "trainId": "container-vom-hafen", "clearM": 6420 }, "estimate": "Für die Gegenrichtung festgelegt" },
+      { "id": "ausfahrt-waldtal-west", "name": "Ausfahrt Waldtal", "trackNo": 1, "positionM": 4338, "distantPositionM": 5338, "behaviour": { "type": "random", "chance": 1, "minWaitS": 10, "maxWaitS": 14 }, "estimate": "Für die Gegenrichtung festgelegt" },
+      { "id": "abzweig-feldmark-ost", "name": "Abzweig Feldmark", "trackNo": 1, "positionM": 3530, "distantPositionM": 4530, "behaviour": { "type": "train", "trainId": "ice-von-sueden", "clearM": 3340 }, "estimate": "Für die Gegenrichtung festgelegt" },
       { "id": "einfahrt-rheinfurt-ost", "name": "Einfahrt Rheinfurt", "trackNo": 1, "positionM": 900, "distantPositionM": 1900, "behaviour": { "type": "random", "chance": 0.5, "minWaitS": 6, "maxWaitS": 12 }, "estimate": "Für die Gegenrichtung festgelegt" },
       { "id": "ausfahrt-rheinfurt-west", "name": "Ausfahrt Rheinfurt", "trackNo": 1, "positionM": -332, "distantPositionM": 480, "behaviour": { "type": "random", "chance": 1, "minWaitS": 6, "maxWaitS": 10 }, "estimate": "Für die Gegenrichtung festgelegt" }
     ],

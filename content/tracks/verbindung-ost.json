@@ -11,7 +11,7 @@
   ],
   "signals": [
     { "id": "block-auwald", "name": "Blocksignal Auwald", "trackNo": 1, "positionM": 1450, "distantPositionM": 450, "behaviour": { "type": "random", "chance": 0.33, "minWaitS": 8, "maxWaitS": 15 }, "estimate": "Für das Streckennetz festgelegt" },
-    { "id": "einfahrt-geislingen", "name": "Einfahrt Geislingen", "trackNo": 1, "positionM": 2300, "distantPositionM": 1500, "behaviour": { "type": "random", "chance": 0.33, "minWaitS": 8, "maxWaitS": 15 }, "estimate": "Für das Streckennetz festgelegt" }
+    { "id": "einfahrt-geislingen", "name": "Einfahrt Geislingen", "trackNo": 1, "positionM": 2300, "distantPositionM": 1390, "behaviour": { "type": "random", "chance": 0.33, "minWaitS": 8, "maxWaitS": 15 }, "estimate": "Für das Streckennetz festgelegt" }
   ],
   "platforms": [
 

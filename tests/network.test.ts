@@ -25,6 +25,23 @@ const journey = (station: string, target: string, trainLengthM = 80, back = fals
 const ids = (j: ReturnType<typeof journey>) => j.placed.map((p) => p.section.id);
 const names = networkStations(network).map((s) => s.station.name);
 
+describe("Vorsignale", () => {
+  it("stehen vor jedem Hauptsignal, weit genug zum Anhalten aus dem erlaubten Tempo", () => {
+    for (const net of [network, mirrored]) {
+      for (const section of net.file.sections) {
+        const track = trackOf(net, section);
+        for (const { id, positionM, distantPositionM } of track.signals) {
+          expect(distantPositionM, id).not.toBeNull();
+          const distanceM = positionM - distantPositionM!;
+          const speedMps = speedLimitAt(track.speedLimits, distantPositionM!)! / 3.6;
+          expect(distanceM, id).toBeLessThanOrEqual(1000);
+          expect(speedMps ** 2 / (2 * distanceM), id).toBeLessThan(0.6);
+        }
+      }
+    }
+  });
+});
+
 describe("Netz", () => {
   it.each(bothWays)("schließt den Ring auf gleicher Höhe, auch über die Abkürzung (%s)", (_n, net) => {
     const rise = (id: string) => {
@@ -362,10 +379,14 @@ describe("Karte und Wegweiser", () => {
         target: { name: "Talmühle", distanceM: 12340 },
         turn: { turn: "left", label: "Talbahn", distanceM: 1240 },
         signal,
+        distant: null,
       }),
     ).toEqual(["✓ Nach Talmühle · 12,3 km", "↰ Talbahn 1,2 km", "Signal Abzweig Hafen 800 m (rot)"]);
-    const [passed] = guideTexts({ target: { name: "Talmühle", distanceM: -110 }, turn: null, signal: null });
+    const distant = { ...signal, kind: "distant" as const, distanceM: 250 };
+    expect(guideTexts({ target: null, turn: null, signal, distant })[2]).toBe("Vorsignal Abzweig Hafen 250 m (gelb)");
+    expect(guideTexts({ target: null, turn: null, signal, distant: { ...distant, distanceM: 900 } })[2]).toContain("Signal Abzweig");
+    const [passed] = guideTexts({ target: { name: "Talmühle", distanceM: -110 }, turn: null, signal: null, distant: null });
     expect(passed).toBe("Talmühle überfahren: 110 m zurück");
-    expect(guideTexts({ target: null, turn: null, signal: null })[2]).toBe("kein Signal voraus");
+    expect(guideTexts({ target: null, turn: null, signal: null, distant: null })[2]).toBe("kein Signal voraus");
   });
 });

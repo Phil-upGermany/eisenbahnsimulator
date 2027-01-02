@@ -54,7 +54,11 @@ export function createTrackStrip(root: HTMLElement) {
           node.style.left = `${left}%`;
           sign.textContent = kind === "limit" ? label! : "";
           text.textContent =
-            kind === "limit" || kind === "signal" ? distance! : `${label} · ${distance}`;
+            kind === "limit" || kind === "signal"
+              ? distance!
+              : kind === "distant"
+                ? ""
+                : `${label} · ${distance}`;
         }),
       );
     }

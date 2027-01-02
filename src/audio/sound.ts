@@ -84,6 +84,9 @@ export function createSound() {
     warn() {
       running?.graph.warn();
     },
+    remind() {
+      running?.graph.remind();
+    },
     /** `read` liefert die Fahrt seit dem letzten Aufruf von `read`, vor `dtS` Sekunden. */
     update(frameS: number, muted: boolean, read: (dtS: number) => SoundFrame) {
       ageS += frameS;

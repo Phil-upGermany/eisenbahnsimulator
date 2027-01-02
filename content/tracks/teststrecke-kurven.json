@@ -16,8 +16,8 @@
     { "name": "Teststadt Nord", "positionM": 2000, "platformLengthM": 200, "building": "bahnhof-amstetten", "buildingDepthM": 19, "buildingWidthM": 40, "platformWidthM": 4.8 }
   ],
   "signals": [
-    { "id": "ausfahrt-sued", "name": "Ausfahrt Teststadt Süd", "trackNo": 1, "positionM": 12, "distantPositionM": null, "behaviour": { "type": "departure", "redS": 6 }, "estimate": "Für die Teststrecke festgelegt" },
-    { "id": "block-mitte", "name": "Blocksignal Mitte", "trackNo": 1, "positionM": 1300, "distantPositionM": 800, "behaviour": { "type": "random", "chance": 0.33, "minWaitS": 8, "maxWaitS": 15 }, "estimate": "Für die Teststrecke festgelegt" }
+    { "id": "ausfahrt-sued", "name": "Ausfahrt Teststadt Süd", "trackNo": 1, "positionM": 12, "distantPositionM": -588, "behaviour": { "type": "departure", "redS": 6 }, "estimate": "Für die Teststrecke festgelegt" },
+    { "id": "block-mitte", "name": "Blocksignal Mitte", "trackNo": 1, "positionM": 1300, "distantPositionM": 700, "behaviour": { "type": "random", "chance": 0.33, "minWaitS": 8, "maxWaitS": 15 }, "estimate": "Für die Teststrecke festgelegt" }
   ],
   "curves": [
     { "startM": 200, "lengthM": 350, "radiusM": 300, "turn": "left" },

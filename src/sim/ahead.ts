@@ -9,11 +9,14 @@ export interface LineData {
   stations: { name: string; positionM: number }[];
 }
 
-/** "unknown": Das Vorsignal ist noch nicht erreicht. */
+/** "unknown": Das Signal ist noch nicht in Sicht bzw. sein Vorsignal noch nicht erreicht. */
 export type Aspect = "stop" | "go" | "unknown";
 
+/** Ab hier sieht man, was ein Vorsignal zeigt (frei gewählt). */
+const SIGHT_M = 400;
+
 export interface AheadItem {
-  kind: "station" | "limit" | "grade" | "signal" | "turn";
+  kind: "station" | "limit" | "grade" | "signal" | "distant" | "turn";
   aspect?: Aspect;
   distanceM: number;
   label: string;
@@ -38,6 +41,18 @@ export function signalsAhead(signals: Signal[], states: SignalState[], frontM: n
       return { kind: "signal", aspect, distanceM: signal.positionM - frontM, label: signal.name };
     })
     .filter((item) => item.distanceM > 0)
+    .sort((a, b) => a.distanceM - b.distanceM);
+}
+
+/** Vorsignale voraus, das nächste zuerst; sie heißen wie ihr Hauptsignal. */
+export function distantsAhead(signals: Signal[], states: SignalState[], frontM: number): AheadItem[] {
+  return signals
+    .flatMap(({ name, distantPositionM }, i): AheadItem[] => {
+      if (distantPositionM === null || distantPositionM <= frontM) return [];
+      const distanceM = distantPositionM - frontM;
+      const aspect: Aspect = distanceM > SIGHT_M ? "unknown" : states[i]!.stop ? "stop" : "go";
+      return [{ kind: "distant", aspect, distanceM, label: name }];
+    })
     .sort((a, b) => a.distanceM - b.distanceM);
 }
 

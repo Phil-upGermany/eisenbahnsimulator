@@ -96,6 +96,19 @@ export function createSoundGraph(ctx: BaseAudioContext, profile: SoundProfile) {
     source.onended = () => gain.disconnect();
   }
 
+  function beep(afterS: number, type: OscillatorType, hz: number, seconds: number, volume: number) {
+    const at = ctx.currentTime + afterS;
+    const gain = silent("horn");
+    gain.gain.setValueAtTime(volume, at);
+    // Kurz ausklingen lassen, sonst knackt es.
+    gain.gain.setTargetAtTime(0, at + seconds - 0.04, 0.012);
+    const tone = new OscillatorNode(ctx, { type, frequency: hz });
+    tone.connect(gain);
+    tone.start(at);
+    tone.stop(at + seconds + 0.05);
+    tone.onended = () => gain.disconnect();
+  }
+
   return {
     /** Beendet alles; danach ist diese Klangerzeugung unbrauchbar. */
     stop() {
@@ -129,17 +142,12 @@ export function createSoundGraph(ctx: BaseAudioContext, profile: SoundProfile) {
     },
     /** Kurzer Warnton, z. B. bei einer Zwangsbremsung. */
     warn() {
-      for (const afterS of [0, 0.25, 0.5]) {
-        const at = ctx.currentTime + afterS;
-        const gain = silent("horn");
-        gain.gain.setValueAtTime(0.25, at);
-        gain.gain.setValueAtTime(0, at + 0.15);
-        const tone = new OscillatorNode(ctx, { type: "square", frequency: 880 });
-        tone.connect(gain);
-        tone.start(at);
-        tone.stop(at + 0.16);
-        tone.onended = () => gain.disconnect();
-      }
+      for (const afterS of [0, 0.25, 0.5]) beep(afterS, "square", 880, 0.15, 0.25);
+    },
+    /** Sanfter Hinweiston, wenn ein Vorsignal Halt ankündigt. */
+    remind() {
+      beep(0, "sine", 660, 0.18, 0.5);
+      beep(0.22, "sine", 520, 0.3, 0.5);
     },
   };
 }

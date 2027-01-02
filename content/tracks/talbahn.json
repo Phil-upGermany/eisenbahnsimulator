@@ -10,8 +10,8 @@
     { "name": "Talmühle", "positionM": 2000, "platformLengthM": 140, "building": "bahnhof-amstetten", "buildingDepthM": 12, "buildingWidthM": 40 }
   ],
   "signals": [
-    { "id": "einfahrt-talmuehle", "name": "Einfahrt Talmühle", "trackNo": 1, "positionM": 1550, "distantPositionM": 750, "behaviour": { "type": "random", "chance": 0.33, "minWaitS": 8, "maxWaitS": 12 }, "estimate": "Für das Streckennetz festgelegt" },
-    { "id": "ausfahrt-talmuehle", "name": "Ausfahrt Talmühle", "trackNo": 1, "positionM": 2012, "distantPositionM": 1600, "behaviour": { "type": "random", "chance": 1, "minWaitS": 6, "maxWaitS": 10 }, "estimate": "Für das Streckennetz festgelegt" },
+    { "id": "einfahrt-talmuehle", "name": "Einfahrt Talmühle", "trackNo": 1, "positionM": 1550, "distantPositionM": 640, "behaviour": { "type": "random", "chance": 0.33, "minWaitS": 8, "maxWaitS": 12 }, "estimate": "Für das Streckennetz festgelegt" },
+    { "id": "ausfahrt-talmuehle", "name": "Ausfahrt Talmühle", "trackNo": 1, "positionM": 2012, "distantPositionM": 1102, "behaviour": { "type": "random", "chance": 1, "minWaitS": 6, "maxWaitS": 10 }, "estimate": "Für das Streckennetz festgelegt" },
     { "id": "einfahrt-dreieck", "name": "Einmündung Teststadt", "trackNo": 1, "positionM": 3520, "distantPositionM": 2520, "behaviour": { "type": "junction" }, "estimate": "Für das Streckennetz festgelegt" }
   ],
   "platforms": [
@@ -86,8 +86,8 @@
     "route": [ "verbindung-nord", "haupt", "verbindung-sued" ],
     "opposite": [ "ringgleis-ab", "ringgleis-an" ],
     "signals": [
-      { "id": "einfahrt-talmuehle-nord", "name": "Einfahrt Talmühle", "trackNo": 1, "positionM": 2420, "distantPositionM": 3220, "behaviour": { "type": "random", "chance": 0.33, "minWaitS": 8, "maxWaitS": 12 }, "estimate": "Für die Gegenrichtung festgelegt" },
-      { "id": "ausfahrt-talmuehle-sued", "name": "Ausfahrt Talmühle", "trackNo": 1, "positionM": 1858, "distantPositionM": 2350, "behaviour": { "type": "random", "chance": 1, "minWaitS": 6, "maxWaitS": 10 }, "estimate": "Für die Gegenrichtung festgelegt" },
+      { "id": "einfahrt-talmuehle-nord", "name": "Einfahrt Talmühle", "trackNo": 1, "positionM": 2420, "distantPositionM": 3330, "behaviour": { "type": "random", "chance": 0.33, "minWaitS": 8, "maxWaitS": 12 }, "estimate": "Für die Gegenrichtung festgelegt" },
+      { "id": "ausfahrt-talmuehle-sued", "name": "Ausfahrt Talmühle", "trackNo": 1, "positionM": 1858, "distantPositionM": 2768, "behaviour": { "type": "random", "chance": 1, "minWaitS": 6, "maxWaitS": 10 }, "estimate": "Für die Gegenrichtung festgelegt" },
       { "id": "einfahrt-rheinfurter-kurve", "name": "Einmündung Waldtal", "trackNo": 1, "positionM": 480, "distantPositionM": 1480, "behaviour": { "type": "junction" }, "estimate": "Für die Gegenrichtung festgelegt" }
     ]
   },

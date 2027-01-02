@@ -41,7 +41,8 @@ import type { StepResult, Train, TrainState } from "../sim/types";
 
 /** Meldung der Strecke an die Oberfläche. */
 export interface SimEvent {
-  type: "passedAtStop" | "signalCleared" | "trainAhead";
+  /** "warned": Das Vorsignal zeigte gerade, dass dieses Signal Halt zeigt. */
+  type: "passedAtStop" | "signalCleared" | "trainAhead" | "warned";
   signal: Signal;
   /** Bei "trainAhead": Name des Zuges, der Vorrang hat. */
   trainName?: string;
@@ -219,6 +220,11 @@ export function createSimulation(
       current = { ...current, positionM: limitedM, speedMps: 0 };
     }
 
+    track.signals.forEach((signal, i) => {
+      const at = signal.distantPositionM;
+      if (at === null || !(previousM <= at && current.positionM > at)) return;
+      if (signalStates[i]!.stop) events.push({ type: "warned", signal });
+    });
     const passed = passedAtStop(track.signals, signalStates, previousM, current.positionM);
     if (passed) {
       cabState = forceEmergency(cabState);
